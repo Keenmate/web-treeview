@@ -4,22 +4,15 @@
 <link rel="stylesheet" href="examples-local.css">
 
 <style>
-/* A resizable demo frame. The tree renders inline inside it; its own border-box
-   is what the NodeRenderContext reports as ctx.container. The native resize
-   handle (bottom-right) lets you drag across the breakpoints live. */
-.resize-box {
-    border: 1px solid var(--kmwc-border-color);
-    border-radius: var(--kmwc-radius-md);
-    padding: 0.5rem;
-    background: var(--kmwc-main-bg);
-    overflow: auto;
-    resize: horizontal;
+/* The demo frames are the devkit's .resize-frame (drag the bottom-right handle across the
+   breakpoints). The tree renders inline inside; its own border-box is what the
+   NodeRenderContext reports as ctx.container. A fixed height keeps the page still. */
+#rs01-box, #rs02-box, #rs03-box {
+    --kmwc-resize-frame-min-width: 280px;
     height: 360px;
-    min-width: 280px;
-    max-width: 100%;
     margin-bottom: 1rem;
 }
-.resize-box web-treeview { display: block; }
+.resize-frame web-treeview { display: block; }
 </style>
 
 <div class="card">
@@ -67,7 +60,7 @@
     <pre id="rs01-readout">measuring…</pre>
 </div>
 
-<div class="resize-box" id="rs01-box" style="width:620px">
+<div class="resize-frame" id="rs01-box" style="--kmwc-resize-frame-width: 620px">
     <web-treeview id="rs01-tree" expand-level="2"></web-treeview>
 </div>
 <p class="form-text">&harr; The box has a native resize handle (bottom-right) &mdash; drag it to cross 460px.</p>
@@ -116,7 +109,7 @@
     <pre id="rs02-readout">measuring…</pre>
 </div>
 
-<div class="resize-box" id="rs02-box" style="width:620px">
+<div class="resize-frame" id="rs02-box" style="--kmwc-resize-frame-width: 620px">
     <web-treeview id="rs02-tree" expand-level="2"></web-treeview>
 </div>
 <p class="form-text">&harr; Drag the handle below ~380px to collapse to major groups only.</p>
@@ -161,7 +154,7 @@ new ResizeObserver(([e]) =&gt; {
     <button id="rs03-ellipsis" onclick="setOverflow('ellipsis', this)">ellipsis</button>
 </div>
 
-<div class="resize-box" id="rs03-box" style="width:340px">
+<div class="resize-frame" id="rs03-box" style="--kmwc-resize-frame-width: 340px">
     <web-treeview id="rs03-tree" expand-level="3"></web-treeview>
 </div>
 <p class="form-text">In <code>ellipsis</code> mode, hover a clipped occupation title to see the full text.</p>

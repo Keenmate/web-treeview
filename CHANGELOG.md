@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - New attribute / property `key-bindings` / `keyBindings` rebinds keys on top of the preset: a key chord in the context-menu shortcut syntax (`'Plus'`, `'Shift+End'`, `'*'`) → the NAME of a navigation action, or `null` (the tree ignores the key). The names are a closed set (`NAVIGATION_ACTIONS`); anything else is warned about and ignored, so a binding never runs code of its own — what an action does stays `navigationOverrides`' job. Merged per chord over the preset; the built-in maps are exported frozen (`CLASSIC_KEY_BINDINGS`, `WAI_ARIA_KEY_BINDINGS`, `KEY_BINDING_PRESETS`) to spread into your own preset. A binding can also claim Ctrl+A, Space or Escape. Types `NavigationAction`, `TreeKeyBindings`. Guarded by e2e/keyboard-nav.spec.ts ("keyBindings").
 - The navigation keys now match their modifiers exactly: Ctrl+ArrowDown, Alt+Home, Shift+ArrowRight … no longer move focus as if the modifier weren't held (bind them in `key-bindings` if you want them).
 
+### Documented — `click-behavior` modes (2026-11-27)
+
+- `'expand'`: a plain click on a folder only expands / collapses (selection + focus stay), a leaf is selected + focused, Ctrl / Shift select on any row. That was already this library's behavior; svelte-treeview now does the same (it ignored every non-expanding click). docs/usage.md; e2e/interaction.spec.ts.
+
 ### Changed — node labels are regular weight; `--wtv-node-label-font-weight` (2026-11-27, = svelte-treeview)
 
 - The built-in label (`.wtv__node-label`) was drawn at medium weight (500, `--wtv-font-weight-medium`) and looked heavier than the same tree in svelte-treeview — and the `selected-bold` highlight (700) stood out less. It's now `--wtv-node-label-font-weight`, default `--wtv-font-weight-normal` → `--base-font-weight-normal` (400). Set `--wtv-node-label-font-weight: 500` (or `var(--wtv-font-weight-medium)`) for the old look. Guarded by e2e/basic.spec.ts.

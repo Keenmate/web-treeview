@@ -104,7 +104,7 @@ All attributes use kebab-case. Equivalent camelCase property setters exist on th
 | `expand-level` | `number` | `0` | Auto-expand nodes up to this depth (`0` = roots only) |
 | `tree-path-separator` | `string` | `'.'` | Separator character in paths |
 | `tree-id` | `string` | — | Unique tree identifier (for cross-tree DnD) |
-| `click-behavior` | `string` | `'expand-and-focus'` | `'select'` \| `'expand'` \| `'expand-and-focus'` |
+| `click-behavior` | `string` | `'expand-and-focus'` | What a plain click does: `'expand-and-focus'` selects + focuses the node and expands / collapses a folder; `'expand'` expands / collapses a folder **without** touching the selection or focus, while a leaf is selected + focused; `'select'` selects + focuses, a double-click (or the chevron) expands. Ctrl / Shift clicks select (toggle / range) in every mode and never expand. Same in svelte-treeview |
 | `expand-as-accordion` | `boolean` | `false` | Expanding via toggle auto-collapses siblings (config key: `shouldExpandAsAccordion`) |
 | `enable-sorting` | `boolean` | `true` | Automatic sibling sorting (config key: `isSortingEnabled`). `false` = never auto-sort: input order kept, `addNode` appends, insert / move / drop keep the exact position — see [Sorting](#sorting) |
 | `sorted` | `boolean` | `false` | Hint: data is already in insert order (parents first, siblings ordered) — skips sorting the input; faster on big data. A child listed before its parent is dropped (see `insertResult.failed`) |

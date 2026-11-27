@@ -69,17 +69,17 @@ tree.getContextMenuItemsCallback = ({ node }) =&gt; {
     <div class="controls">
         <label>
             <code>--wtv-context-menu-min-width</code>
-            <input type="range" id="cm2-min-width" min="8" max="30" step="0.5" value="22">
-            <span id="cm2-min-width-val" class="muted">22rem</span>
+            <input type="range" id="cm2-min-width" data-kmwc-css-variable="--wtv-context-menu-min-width" data-kmwc-css-unit="rem" data-kmwc-css-target="#cm2-tree" min="8" max="30" step="0.5" value="22">
+            <output id="cm2-min-width-val" class="muted" for="cm2-min-width">22rem</output>
         </label>
         <label>
             <code>--wtv-context-menu-item-gap</code>
-            <input type="range" id="cm2-gap" min="0" max="16" step="1" value="8">
-            <span id="cm2-gap-val" class="muted">8px</span>
+            <input type="range" id="cm2-gap" data-kmwc-css-variable="--wtv-context-menu-item-gap" data-kmwc-css-unit="px" data-kmwc-css-target="#cm2-tree" min="0" max="16" step="1" value="8">
+            <output id="cm2-gap-val" class="muted" for="cm2-gap">8px</output>
         </label>
         <label>
             <code>--wtv-context-menu-item-padding</code>
-            <select id="cm2-padding">
+            <select id="cm2-padding" data-kmwc-css-variable="--wtv-context-menu-item-padding" data-kmwc-css-target="#cm2-tree">
                 <option value="2px 8px">Tight</option>
                 <option value="4px 12px">Compact</option>
                 <option value="8px 16px" selected>Default</option>
@@ -354,37 +354,37 @@ tree.contextMenuYOffset = 0;   // px below the cursor (default)
     <div class="controls">
         <label>
             <code>--wtv-context-menu-min-width</code>
-            <input type="range" id="cm7-min-width" min="8" max="30" step="0.5" value="15">
-            <span id="cm7-min-width-val" class="muted">15rem</span>
+            <input type="range" id="cm7-min-width" data-kmwc-css-variable="--wtv-context-menu-min-width" data-kmwc-css-unit="rem" data-kmwc-css-target="#cm7-tree" min="8" max="30" step="0.5" value="15">
+            <output id="cm7-min-width-val" class="muted" for="cm7-min-width">15rem</output>
         </label>
         <label>
             <code>--wtv-context-menu-font-size</code>
-            <input type="range" id="cm7-font-size" min="10" max="24" step="1" value="14">
-            <span id="cm7-font-size-val" class="muted">14px</span>
+            <input type="range" id="cm7-font-size" data-kmwc-css-variable="--wtv-context-menu-font-size" data-kmwc-css-unit="px" data-kmwc-css-target="#cm7-tree" min="10" max="24" step="1" value="14">
+            <output id="cm7-font-size-val" class="muted" for="cm7-font-size">14px</output>
         </label>
         <label>
             <code>--wtv-context-menu-icon-width</code>
-            <input type="range" id="cm7-icon-size" min="12" max="32" step="1" value="16">
-            <span id="cm7-icon-size-val" class="muted">16px</span>
+            <input type="range" id="cm7-icon-size" data-kmwc-css-variable="--wtv-context-menu-icon-width" data-kmwc-css-unit="px" data-kmwc-css-target="#cm7-tree" min="12" max="32" step="1" value="16">
+            <output id="cm7-icon-size-val" class="muted" for="cm7-icon-size">16px</output>
         </label>
         <label>
             <code>--wtv-context-menu-border-radius</code>
-            <input type="range" id="cm7-radius" min="0" max="16" step="1" value="4">
-            <span id="cm7-radius-val" class="muted">4px</span>
+            <input type="range" id="cm7-radius" data-kmwc-css-variable="--wtv-context-menu-border-radius" data-kmwc-css-unit="px" data-kmwc-css-target="#cm7-tree" min="0" max="16" step="1" value="4">
+            <output id="cm7-radius-val" class="muted" for="cm7-radius">4px</output>
         </label>
         <label>
             <code>--wtv-context-menu-item-gap</code>
-            <input type="range" id="cm7-gap" min="0" max="16" step="1" value="8">
-            <span id="cm7-gap-val" class="muted">8px</span>
+            <input type="range" id="cm7-gap" data-kmwc-css-variable="--wtv-context-menu-item-gap" data-kmwc-css-unit="px" data-kmwc-css-target="#cm7-tree" min="0" max="16" step="1" value="8">
+            <output id="cm7-gap-val" class="muted" for="cm7-gap">8px</output>
         </label>
         <label>
             <code>--wtv-context-menu-disabled-opacity</code>
-            <input type="range" id="cm7-disabled-opacity" min="0" max="1" step="0.05" value="0.5">
-            <span id="cm7-disabled-opacity-val" class="muted">0.5</span>
+            <input type="range" id="cm7-disabled-opacity" data-kmwc-css-variable="--wtv-context-menu-disabled-opacity" data-kmwc-css-target="#cm7-tree" min="0" max="1" step="0.05" value="0.5">
+            <output id="cm7-disabled-opacity-val" class="muted" for="cm7-disabled-opacity">0.5</output>
         </label>
         <label>
             <code>--wtv-context-menu-box-shadow</code>
-            <select id="cm7-shadow">
+            <select id="cm7-shadow" data-kmwc-css-variable="--wtv-context-menu-box-shadow" data-kmwc-css-target="#cm7-tree">
                 <option value="0 2px 10px rgba(0,0,0,0.1)">Light</option>
                 <option value="0 4px 20px rgba(0,0,0,0.2)">Medium</option>
                 <option value="0 8px 30px rgba(0,0,0,0.3)">Heavy</option>
@@ -393,7 +393,7 @@ tree.contextMenuYOffset = 0;   // px below the cursor (default)
         </label>
         <label>
             <code>--wtv-context-menu-item-padding</code>
-            <select id="cm7-padding">
+            <select id="cm7-padding" data-kmwc-css-variable="--wtv-context-menu-item-padding" data-kmwc-css-target="#cm7-tree">
                 <option value="2px 8px">Tight</option>
                 <option value="4px 12px">Compact</option>
                 <option value="8px 16px" selected>Default</option>
@@ -403,7 +403,7 @@ tree.contextMenuYOffset = 0;   // px below the cursor (default)
         </label>
         <label>
             <code>--wtv-context-menu-padding</code>
-            <select id="cm7-menu-padding">
+            <select id="cm7-menu-padding" data-kmwc-css-variable="--wtv-context-menu-padding" data-kmwc-css-target="#cm7-tree">
                 <option value="0">None</option>
                 <option value="4px 0" selected>Default</option>
                 <option value="8px 0">Large</option>
@@ -411,7 +411,7 @@ tree.contextMenuYOffset = 0;   // px below the cursor (default)
         </label>
         <label>
             <code>--wtv-context-menu-border</code>
-            <select id="cm7-border">
+            <select id="cm7-border" data-kmwc-css-variable="--wtv-context-menu-border" data-kmwc-css-target="#cm7-tree">
                 <option value="1px solid #e2e8f0" selected>Default</option>
                 <option value="2px solid #94a3b8">Thick</option>
                 <option value="1px solid #3b82f6">Accent</option>
@@ -420,23 +420,23 @@ tree.contextMenuYOffset = 0;   // px below the cursor (default)
         </label>
         <label>
             <code>--wtv-context-menu-bg</code>
-            <input type="color" id="cm7-bg" value="#ffffff">
+            <input type="color" id="cm7-bg" data-kmwc-css-variable="--wtv-context-menu-bg" data-kmwc-css-target="#cm7-tree" value="#ffffff">
         </label>
         <label>
             <code>--wtv-context-menu-bg-hover</code>
-            <input type="color" id="cm7-bg-hover" value="#f1f5f9">
+            <input type="color" id="cm7-bg-hover" data-kmwc-css-variable="--wtv-context-menu-bg-hover" data-kmwc-css-target="#cm7-tree" value="#f1f5f9">
         </label>
         <label>
             <code>--wtv-context-menu-text-color</code>
-            <input type="color" id="cm7-text" value="#1e293b">
+            <input type="color" id="cm7-text" data-kmwc-css-variable="--wtv-context-menu-text-color" data-kmwc-css-target="#cm7-tree" value="#1e293b">
         </label>
         <label>
             <code>--wtv-context-menu-danger-color</code>
-            <input type="color" id="cm7-danger" value="#dc3545">
+            <input type="color" id="cm7-danger" data-kmwc-css-variable="--wtv-context-menu-danger-color" data-kmwc-css-target="#cm7-tree" value="#dc3545">
         </label>
         <label>
             <code>--wtv-context-menu-divider-color</code>
-            <input type="color" id="cm7-divider" value="#e2e8f0">
+            <input type="color" id="cm7-divider" data-kmwc-css-variable="--wtv-context-menu-divider-color" data-kmwc-css-target="#cm7-tree" value="#e2e8f0">
         </label>
     </div>
 
@@ -630,19 +630,7 @@ tree.contextMenuYOffset = 0;   // px below the cursor (default)
             // everything else: leave buttonElement empty → default rendering
         };
 
-        // CM02 live CSS-variable controls
-        const setVar2 = (name, value) => cm2.style.setProperty(name, value);
-        const cm2Ranges = [
-            ['cm2-min-width', '--wtv-context-menu-min-width', 'rem'],
-            ['cm2-gap',       '--wtv-context-menu-item-gap',  'px'],
-        ];
-        for (const [id, varName, unit] of cm2Ranges) {
-            document.getElementById(id).addEventListener('input', (e) => {
-                document.getElementById(id + '-val').textContent = e.target.value + unit;
-                setVar2(varName, e.target.value + unit);
-            });
-        }
-        document.getElementById('cm2-padding').addEventListener('change', (e) => setVar2('--wtv-context-menu-item-padding', e.target.value));
+        // CM02 live CSS-variable controls: the devkit's (data-kmwc-css-variable on #cm2-tree, <output for>).
 
         // ── CM06 · Menu position offset ─────────────────────────────
         const cm6 = document.getElementById('cm6-tree');
@@ -684,40 +672,7 @@ tree.contextMenuYOffset = 0;   // px below the cursor (default)
             ];
         };
 
-        const setVar7 = (name, value) => cm7.style.setProperty(name, value);
-        const cm7Ranges = [
-            ['cm7-min-width',        '--wtv-context-menu-min-width',        'rem'],
-            ['cm7-font-size',        '--wtv-context-menu-font-size',        'px'],
-            ['cm7-icon-size',        '--wtv-context-menu-icon-width',       'px'],
-            ['cm7-radius',           '--wtv-context-menu-border-radius',    'px'],
-            ['cm7-gap',              '--wtv-context-menu-item-gap',         'px'],
-            ['cm7-disabled-opacity', '--wtv-context-menu-disabled-opacity', ''],
-        ];
-        for (const [id, varName, unit] of cm7Ranges) {
-            document.getElementById(id).addEventListener('input', (e) => {
-                document.getElementById(id + '-val').textContent = e.target.value + unit;
-                setVar7(varName, e.target.value + unit);
-            });
-        }
-        const cm7Selects = [
-            ['cm7-shadow',       '--wtv-context-menu-box-shadow'],
-            ['cm7-padding',      '--wtv-context-menu-item-padding'],
-            ['cm7-menu-padding', '--wtv-context-menu-padding'],
-            ['cm7-border',       '--wtv-context-menu-border'],
-        ];
-        for (const [id, varName] of cm7Selects) {
-            document.getElementById(id).addEventListener('change', (e) => setVar7(varName, e.target.value));
-        }
-        const cm7Colors = [
-            ['cm7-bg',       '--wtv-context-menu-bg'],
-            ['cm7-bg-hover', '--wtv-context-menu-bg-hover'],
-            ['cm7-text',     '--wtv-context-menu-text-color'],
-            ['cm7-danger',   '--wtv-context-menu-danger-color'],
-            ['cm7-divider',  '--wtv-context-menu-divider-color'],
-        ];
-        for (const [id, varName] of cm7Colors) {
-            document.getElementById(id).addEventListener('input', (e) => setVar7(varName, e.target.value));
-        }
+        // CM07 live CSS-variable controls: the devkit's (data-kmwc-css-variable on #cm7-tree, <output for>).
 
         // Persist .controls across reloads (shared helper — parity with web-multiselect).
         attachControlsPersistence('context-menu');

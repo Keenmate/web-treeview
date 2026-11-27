@@ -7,8 +7,8 @@ When the tree body has focus (click any node first), keyboard navigation is acti
 | Key | Action |
 |-----|--------|
 | `ArrowDown` / `ArrowUp` | Focus next / previous visible node at the same level |
-| `ArrowRight` | Expand and focus first child |
-| `ArrowLeft` | Focus parent node |
+| `ArrowRight` | Expand and focus first child — `navigation-preset="wai-aria"`: see below |
+| `ArrowLeft` | Focus parent node — `navigation-preset="wai-aria"`: see below |
 | `Backspace` | Collapse parent and focus it |
 | `Enter` | Toggle expand / collapse on focused node (the node's default action) |
 | `Space` | Toggle selection: the focused node's checkbox when checkboxes are shown; otherwise toggle it in the selection (`multiple` mode) / select it (`single` mode) |
@@ -21,6 +21,56 @@ When the tree body has focus (click any node first), keyboard navigation is acti
 | `Ctrl/Cmd+C` / `Ctrl/Cmd+X` / `Ctrl/Cmd+V` | Copy / cut / paste |
 | `Delete` / `Shift+Delete` | Delete selected node(s) |
 | `Escape` | Cancel pending cut, or clear the selection |
+
+### Arrow-key presets (`navigation-preset`)
+
+| Key | `'classic'` (default) | `'wai-aria'` (the WAI-ARIA tree pattern) |
+|-----|-----------------------|------------------------------------------|
+| `ArrowRight` | Open the node if closed **and** move to its first child | Closed node: open it, focus stays. Open node: move to its first child. Leaf: nothing |
+| `ArrowLeft` | Move to the parent (no collapse) | Open node: collapse it, focus stays. Closed node or leaf: move to the parent |
+| `*` | — | Expand every sibling of the focused node (focus stays; nothing under `expand-as-accordion`) |
+
+Everything else (Enter, Backspace, Space, Home / End, PageUp / PageDown, the Shift variants) is the
+same in both. In a right-to-left tree (`dir="rtl"`) ArrowLeft and ArrowRight swap. The keys call
+`focusFirstChild` / `focusParent` (classic) or `expandOrFocusFirstChild` / `collapseOrFocusParent` /
+`expandSiblings` (wai-aria) — `navigationOverrides` can replace any of them. Same in svelte-treeview (`navigationPreset`).
+
+### Custom key bindings (`key-bindings`)
+
+`key-bindings` rebinds keys on top of the preset: a key chord, in the same syntax as context-menu
+shortcuts (`'Plus'`, `'Shift+End'`, `'Ctrl+ArrowUp'`, `'*'`, `'Right'` = `'ArrowRight'`), maps to the
+**name** of a navigation action, or to `null` (the tree ignores that key, so it reaches the page).
+Merged per chord, so you list only what changes:
+
+```html
+<web-treeview navigation-preset="wai-aria"
+  key-bindings='{"Plus": "expandSiblings", "-": "collapseOrFocusParent", "Backspace": null}'></web-treeview>
+
+<script type="module">
+  import { WAI_ARIA_KEY_BINDINGS } from '@keenmate/web-treeview';
+  tree.keyBindings = { ...WAI_ARIA_KEY_BINDINGS, Plus: 'expandSiblings' };
+</script>
+```
+
+- **Closed set.** A value must be one of `NAVIGATION_ACTIONS` — `focusNext`, `focusPrevious`,
+  `focusNextAtLevel`, `focusPreviousAtLevel`, `focusFirstChild`, `focusParent`, `collapseParent`,
+  `expandOrFocusFirstChild`, `collapseOrFocusParent`, `expandSiblings`, `toggleFocusedNodeExpanded`,
+  `focusFirst`, `focusLast`, `focusNextPage`, `focusPreviousPage`, `extendSelectionNext`,
+  `extendSelectionPrevious`, `extendSelectionToFirst`, `extendSelectionToLast`, `extendSelectionNextPage`,
+  `extendSelectionPreviousPage`. Anything else is warned about (UI logger) and ignored — a binding never
+  calls code of its own; what an action does is `navigationOverrides`' job.
+- **Your own preset.** The built-in maps are exported (frozen): `CLASSIC_KEY_BINDINGS`,
+  `WAI_ARIA_KEY_BINDINGS`, `KEY_BINDING_PRESETS`. Spread one and change entries:
+  `{ ...WAI_ARIA_KEY_BINDINGS, Plus: 'expandSiblings' }`.
+- **Modifiers match exactly** (`'ArrowDown'` doesn't fire on Ctrl+ArrowDown); a single character with
+  no modifier also matches with Shift (`'*'`, `'+'`).
+- **Written for left-to-right**: in a `dir="rtl"` tree ArrowLeft and ArrowRight swap before the lookup.
+- A binding also claims Ctrl+A, Space and Escape when you bind them. The clipboard / Delete shortcuts
+  (`enable-keyboard-shortcuts`), Shift+F10 / the ContextMenu key and `beforeKeydownCallback` run before the map —
+  use `beforeKeydownCallback` for anything that isn't a navigation action.
+
+Layers: ``navigation-preset`` + `key-bindings` pick the action for a key → `navigationOverrides` decide what
+the action does → `beforeKeydownCallback` runs first and can take any key over. Same in svelte-treeview (`keyBindings`).
 
 The clipboard and delete shortcuts (Ctrl/Cmd+C/X/V, Delete/Shift+Delete, Escape) are built-in and gated by `isKeyboardShortcutsEnabled` (default `true`) — set it `false` to opt out entirely. The `beforeKeydownCallback` interceptor (`ctx = { event, focusedNode, selectedNodes, controller, element }`, `controller` = the public `el.controller` facade) runs **first** on every keydown; returning `false` suppresses both the default navigation and the built-in shortcuts for that key. Individual navigation methods can be replaced via the `navigationOverrides` property (see [usage.md](./usage.md#keyboard-navigation-overrides)). Built-in delete honors `beforeDeleteCallback` and fires the `node-delete` event (+ `onNodeDelete`).
 

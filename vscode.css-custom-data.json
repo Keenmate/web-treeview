@@ -198,6 +198,11 @@
       "values": []
     },
     {
+      "name": "--wtv-font-weight-normal",
+      "description": "Normal weight (reads --base-font-weight-normal)",
+      "values": []
+    },
+    {
       "name": "--wtv-font-weight-medium",
       "description": "Medium weight (reads --base-font-weight-medium)",
       "values": []
@@ -320,6 +325,11 @@
     {
       "name": "--wtv-node-padding",
       "description": "Row pill padding",
+      "values": []
+    },
+    {
+      "name": "--wtv-node-label-font-weight",
+      "description": "Weight of the built-in label (default --wtv-font-weight-normal, 400)",
       "values": []
     },
     {

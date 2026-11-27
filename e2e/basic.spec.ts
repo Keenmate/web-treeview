@@ -127,6 +127,16 @@ test.describe('Simple Tree card', () => {
     await page.keyboard.press('Enter');
     await expect(nodeIn(card, '2.1')).toBeHidden();
   });
+
+  test('labels are regular weight (400); --wtv-node-label-font-weight changes it (= svelte-treeview)', async ({ page }) => {
+    await gotoBasic(page);
+    const card = simpleCard(page);
+    const weight = () => treeIn(card).evaluate((host) =>
+      getComputedStyle(host.shadowRoot!.querySelector('.wtv__node[data-tree-path="1"] .wtv__node-label')!).fontWeight);
+    expect(await weight()).toBe('400');
+    await treeIn(card).evaluate((el: HTMLElement) => el.style.setProperty('--wtv-node-label-font-weight', '500'));
+    expect(await weight()).toBe('500');
+  });
 });
 
 // ── Expand Controls ────────────────────────────────────────────────────────

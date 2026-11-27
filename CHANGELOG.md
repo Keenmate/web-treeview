@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [2.0.0-rc07] - 2026-11-03
 
+### Added — `navigation-preset`: the WAI-ARIA arrow keys (2026-11-27, = svelte-treeview)
+
+- New attribute / property `navigation-preset` / `navigationPreset`: `'classic' | 'wai-aria'`. `'classic'` (default) is the behavior so far: → opens a node and moves into it, ← goes to the parent without collapsing. `'wai-aria'` is the WAI-ARIA tree pattern screen-reader users expect: → on a closed node opens it and keeps focus, on an open node moves to its first child; ← on an open node collapses it and keeps focus, on a closed node or a leaf moves to the parent; `*` expands every sibling. Enter, Backspace, Space, Home / End and PageUp / PageDown are the same in both; in a `dir="rtl"` tree ← / → swap as before. Three new navigation methods carry it — `expandOrFocusFirstChild`, `collapseOrFocusParent`, `expandSiblings` — on the element, `el.controller` and `navigationOverrides`; type `NavigationPreset`. docs/accessibility.md; guarded by e2e/keyboard-nav.spec.ts (`?preset=wai-aria`).
+- New attribute / property `key-bindings` / `keyBindings` rebinds keys on top of the preset: a key chord in the context-menu shortcut syntax (`'Plus'`, `'Shift+End'`, `'*'`) → the NAME of a navigation action, or `null` (the tree ignores the key). The names are a closed set (`NAVIGATION_ACTIONS`); anything else is warned about and ignored, so a binding never runs code of its own — what an action does stays `navigationOverrides`' job. Merged per chord over the preset; the built-in maps are exported frozen (`CLASSIC_KEY_BINDINGS`, `WAI_ARIA_KEY_BINDINGS`, `KEY_BINDING_PRESETS`) to spread into your own preset. A binding can also claim Ctrl+A, Space or Escape. Types `NavigationAction`, `TreeKeyBindings`. Guarded by e2e/keyboard-nav.spec.ts ("keyBindings").
+- The navigation keys now match their modifiers exactly: Ctrl+ArrowDown, Alt+Home, Shift+ArrowRight … no longer move focus as if the modifier weren't held (bind them in `key-bindings` if you want them).
+
+### Changed — node labels are regular weight; `--wtv-node-label-font-weight` (2026-11-27, = svelte-treeview)
+
+- The built-in label (`.wtv__node-label`) was drawn at medium weight (500, `--wtv-font-weight-medium`) and looked heavier than the same tree in svelte-treeview — and the `selected-bold` highlight (700) stood out less. It's now `--wtv-node-label-font-weight`, default `--wtv-font-weight-normal` → `--base-font-weight-normal` (400). Set `--wtv-node-label-font-weight: 500` (or `var(--wtv-font-weight-medium)`) for the old look. Guarded by e2e/basic.spec.ts.
+
+### Documented — the library places a cross-tree copy drop; check `dropped` (2026-11-27)
+
+- A cross-tree COPY drop (Ctrl+drag, or `beforeDropCallback` returning `{ operation: 'copy' }`) is inserted by the library (`shouldAutoHandleCopy`, default `true`), and the `node-drop` detail's `dropped` holds the new copies. An app that still inserts the dragged nodes itself on `node-drop` gets two copies per drop. Insert only when `dropped` is `null`, or set `shouldAutoHandleCopy = false` to keep placing them yourself. A cross-tree MOVE is unchanged: `dropped` is `null` and the app places the nodes. docs/usage.md `node-drop`.
+
 ### Changed — the event order of a click (2026-11-27, = svelte-treeview)
 
 - A node click now fires, synchronously and in this order: `node-click` → `selection-change` (+ `checked-change` without checkboxes) → `focus-change` → with `click-behavior="expand-and-focus"`, `node-expand` / `node-collapse` + `expanded-change`. Before, `selection-change` came before `node-click`, `focus-change` arrived on a microtask after the click, and the expand events came first of all. The state (focus, selection) is applied before any of them, so every handler reads the new values — like a native click → change. Guarded by e2e/events.spec.ts.

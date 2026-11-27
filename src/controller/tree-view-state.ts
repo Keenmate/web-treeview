@@ -93,7 +93,8 @@ import {
   type PasteResult
 } from '../clipboard';
 import { defaultTreeLoggers, type TreeLoggers } from '../logger';
-import type { TreeNavigation, TreeNavigationOverrides } from '../navigation';
+import type { NavigationPreset, TreeNavigation, TreeNavigationOverrides } from '../navigation';
+import { compileKeyBindings, type CompiledKeyBinding, type NavigationAction, type TreeKeyBindings } from '../key-bindings';
 import { perf } from '../perf-logger';
 import { rowDomId } from '../helpers/string-helpers';
 import {
@@ -252,6 +253,28 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
   // Keyboard navigation: the defaults merged with the consumer's navigationOverrides.
   private _navigation!: TreeNavigation<T>;
   private _navigationOverrides: TreeNavigationOverrides<T> | null = null;
+  /** What the arrow keys call (read by the renderer's keydown). */
+  navigationPreset: NavigationPreset = 'classic';
+  /** Key chord → navigation action name, merged over the preset's map (see key-bindings.ts). */
+  keyBindings: TreeKeyBindings | null = null;
+  private _compiledKeyBindings: { preset: NavigationPreset; source: TreeKeyBindings | null; list: CompiledKeyBinding[] } | null = null;
+
+  /** The active key map (navigationPreset + keyBindings), compiled once per change. */
+  getActiveKeyBindings(): CompiledKeyBinding[] {
+    const preset = this.navigationPreset;
+    const source = this.keyBindings;
+    const cached = this._compiledKeyBindings;
+    if (cached && cached.preset === preset && cached.source === source) return cached.list;
+    const list = compileKeyBindings(preset, source, (message) => this.log.UI.warn(message));
+    this._compiledKeyBindings = { preset, source, list };
+    return list;
+  }
+
+  /** Run one navigation action (a name from the closed set) through the active navigation, so
+   *  `navigationOverrides` decide what it does. */
+  runNavigationAction(action: NavigationAction): void {
+    this._navigation[action]();
+  }
   private _shouldShowCheckboxes: boolean = false;
   private _checkboxMode: import('./types').CheckboxMode = 'independent';
   // Which paths the selection EMITS in cascade mode (a projection of the canonical
@@ -1102,6 +1125,8 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
     this._rangeSelectionMode = props.rangeSelectionMode ?? 'visual';
     this._selectionMode = props.selectionMode ?? 'single';
     this._setNavigationOverrides(props.navigationOverrides);
+    this.navigationPreset = props.navigationPreset ?? 'classic';
+    this.keyBindings = props.keyBindings ?? null;
     this._shouldShowCheckboxes = props.isCheckboxesShown ?? false;
     this._checkboxMode = props.checkboxMode ?? 'independent';
     this._cascadeCheckPolicy = props.cascadeCheckPolicy ?? 'rolled-up';
@@ -3106,6 +3131,12 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
   focusParent(): void { this._navigation.focusParent(); }
   /** Backspace — collapse the parent and move to it. */
   collapseParent(): void { this._navigation.collapseParent(); }
+  /** ArrowRight under navigationPreset 'wai-aria' — open a closed node (focus stays), enter an open one. */
+  expandOrFocusFirstChild(): void { this._navigation.expandOrFocusFirstChild(); }
+  /** ArrowLeft under navigationPreset 'wai-aria' — collapse an open node (focus stays), else go to the parent. */
+  collapseOrFocusParent(): void { this._navigation.collapseOrFocusParent(); }
+  /** `*` under navigationPreset 'wai-aria' — expand every sibling of the focused node. */
+  expandSiblings(): void { this._navigation.expandSiblings(); }
   /** Enter — toggle expand/collapse on the current node. */
   toggleFocusedNodeExpanded(): void { this._navigation.toggleFocusedNodeExpanded(); }
   /** Home — first visible node. */
@@ -3242,6 +3273,45 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
         if (!node) return;
         const parentPath = parentPathOf(node.path);
         if (parentPath) this._navigation.focusAndSelectNode(parentPath);
+      },
+
+      // WAI-ARIA →: a closed node opens like its toggle glyph (accordion, beforeExpandCallback,
+      // collapsible) and keeps focus; an open node moves to its first child; a leaf does nothing.
+      expandOrFocusFirstChild: () => {
+        const node = this._focusedNode;
+        if (!node || !node.hasChildren) return;
+        if (!node.isExpanded) {
+          this.toggleNodeExpanded(node.path);
+          this._scheduleNotify();
+          return;
+        }
+        const flat = visible();
+        const idx = indexOfFocused(flat);
+        if (idx >= 0 && idx + 1 < flat.length) this._navigation.focusAndSelectNode(flat[idx + 1].path);
+      },
+
+      // WAI-ARIA ←: an open (collapsible) node collapses and keeps focus; else go to the parent.
+      collapseOrFocusParent: () => {
+        const node = this._focusedNode;
+        if (!node) return;
+        if (node.hasChildren && node.isExpanded && this.getNodeIsCollapsible(node)) {
+          this.toggleNodeExpanded(node.path);
+          this._scheduleNotify();
+          return;
+        }
+        const parentPath = parentPathOf(node.path);
+        if (parentPath) this._navigation.focusAndSelectNode(parentPath);
+      },
+
+      // WAI-ARIA *: expand every sibling (the focused node included); focus stays. Skipped under
+      // the accordion, which allows one open sibling.
+      expandSiblings: () => {
+        const node = this._focusedNode;
+        if (!node || !this.tree || this._shouldExpandAsAccordion) return;
+        const paths = this.tree.getSiblings(node.path)
+          .filter(n => n.hasChildren && !n.isExpanded)
+          .map(n => n.path);
+        if (paths.length > 0) this.expandNodes(paths);
       },
 
       collapseParent: () => {
@@ -4270,6 +4340,8 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
       this._selectionMode = updates.selectionMode ?? 'single';
     if (updates.navigationOverrides !== undefined && (updates.navigationOverrides ?? null) !== this._navigationOverrides)
       this._setNavigationOverrides(updates.navigationOverrides);
+    if (updates.navigationPreset !== undefined) this.navigationPreset = updates.navigationPreset ?? 'classic';
+    if (updates.keyBindings !== undefined) this.keyBindings = updates.keyBindings ?? null;
     if (updates.isCheckboxesShown !== undefined) {
       this._shouldShowCheckboxes = updates.isCheckboxesShown ?? false;
       this._updateNodeConfig();

@@ -146,6 +146,9 @@ export interface TreeViewController<T = any> {
   focusFirstChild(): void;
   focusParent(): void;
   collapseParent(): void;
+  expandOrFocusFirstChild(): void;
+  collapseOrFocusParent(): void;
+  expandSiblings(): void;
   toggleFocusedNodeExpanded(): void;
   focusFirst(): void;
   focusLast(): void;

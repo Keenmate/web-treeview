@@ -43,7 +43,7 @@
                  tooltip-bg, tooltip-text-color, shadow-md (tooltip),
                  shadow-lg (touch-drag ghost)
      Type        font-family, font-family-mono, font-size-xs, font-size-sm,
-                 font-weight-medium, font-weight-semibold
+                 font-weight-normal, font-weight-medium, font-weight-semibold
      Sizing      rem, border-width, border-radius-sm, border-radius-lg,
                  checkbox-scale, icon-check-size
      Motion      duration-fast, -normal, -medium, -slow; ease-standard, -out, -in
@@ -178,6 +178,7 @@
   --wtv-font-size: var(--wtv-font-size-sm);
 
   /* Font Weights */
+  --wtv-font-weight-normal: var(--base-font-weight-normal, 400);
   --wtv-font-weight-medium: var(--base-font-weight-medium, 500);
   --wtv-font-weight-semibold: var(--base-font-weight-semibold, 600);
 
@@ -238,6 +239,8 @@
      instead of a flush-left block hard against the toggle. Applied on
      .wtv__node-content. */
   --wtv-node-padding: var(--wtv-spacing-sm) var(--wtv-spacing-md);
+  /* The built-in label's weight (= svelte-treeview); 500 for the heavier look. */
+  --wtv-node-label-font-weight: var(--wtv-font-weight-normal);
   /* Corner radius of the row pill (hover / selected / focused paint on it). */
   --wtv-node-border-radius: var(--wtv-border-radius-sm);
   /* Minimum row height, applied as min-height on the ROW (.wtv__node). Compact by

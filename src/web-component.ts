@@ -808,6 +808,9 @@ export class WebTreeViewElement<T = any> extends BlissElement<TreeViewEvents, Tr
   focusFirstChild(): void { this.#live?.focusFirstChild(); }
   focusParent(): void { this.#live?.focusParent(); }
   collapseParent(): void { this.#live?.collapseParent(); }
+  expandOrFocusFirstChild(): void { this.#live?.expandOrFocusFirstChild(); }
+  collapseOrFocusParent(): void { this.#live?.collapseOrFocusParent(); }
+  expandSiblings(): void { this.#live?.expandSiblings(); }
   toggleFocusedNodeExpanded(): void { this.#live?.toggleFocusedNodeExpanded(); }
   focusFirst(): void { this.#live?.focusFirst(); }
   focusLast(): void { this.#live?.focusLast(); }

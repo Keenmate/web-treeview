@@ -262,7 +262,7 @@
 }
 
 .wtv__node .wtv__node-label {
-  font-weight: var(--wtv-font-weight-medium);
+  font-weight: var(--wtv-node-label-font-weight);
   margin-inline-end: var(--wtv-spacing-md);
   /* Truncate instead of wrapping. web-treeview is the virtual-scroll package, so a
      wrapping label (which grew the row past --wtv-node-height) would desync the

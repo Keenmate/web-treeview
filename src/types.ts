@@ -111,7 +111,7 @@ export type {
 export type { ClipboardEntry, TreeClipboard, ClipboardOperation, PasteResult } from './clipboard';
 
 // Re-export navigation types
-export type { TreeNavigation, TreeNavigationOverrides } from './navigation';
+export type { TreeNavigation, TreeNavigationOverrides, NavigationPreset } from './navigation';
 
 // Re-export renderer types
 export type { TreeViewRenderer, RendererConfig, NodeTitleOverflow, ContainerSize } from './renderer/types';
@@ -131,7 +131,8 @@ import type {
   TreeViewScrollOptions,
 } from './controller/types';
 import type { PasteResult } from './clipboard';
-import type { TreeNavigationOverrides } from './navigation';
+import type { NavigationPreset, TreeNavigationOverrides } from './navigation';
+import type { TreeKeyBindings } from './key-bindings';
 import type { NodeTitleOverflow, ContainerSize } from './renderer/types';
 import type { TreeLayerOpener } from './renderer/layers';
 import type { SearchOptions } from 'flexsearch';
@@ -406,6 +407,15 @@ export interface TreeViewConfig<T = any> {
    *  extendSelectionNext, extendSelectionPrevious, extendSelectionToFirst, extendSelectionToLast, extendSelectionNextPage,
    *  extendSelectionPreviousPage. Reassign to swap at runtime; `null` restores the defaults. */
   navigationOverrides?: TreeNavigationOverrides<T> | null;
+  /** What the arrow keys do: `'classic'` (default — → enters a node, opening it first; ← goes to
+   *  the parent) or `'wai-aria'` (→ opens, a second → enters; ← collapses, a second ← goes up;
+   *  `*` expands the siblings). Live. */
+  navigationPreset?: NavigationPreset;
+  /** Rebind keys on top of the preset: key chord (core shortcut syntax — `'Plus'`, `'Shift+End'`,
+   *  `'*'`) → a navigation action NAME from the closed set `NAVIGATION_ACTIONS`, or `null` = the tree
+   *  ignores that key. Merged over the preset's map per chord; an unknown name is warned + ignored.
+   *  Spread `CLASSIC_KEY_BINDINGS` / `WAI_ARIA_KEY_BINDINGS` to build your own. Live. */
+  keyBindings?: TreeKeyBindings | null;
   /** Render a checkbox per selectable node. Default `false`. */
   isCheckboxesShown?: boolean;
   /** `'independent'` (default) — checkbox state is per-node; toggling a parent
@@ -706,6 +716,9 @@ export interface TreeViewMethods<T = any> {
   focusFirstChild(): void;
   focusParent(): void;
   collapseParent(): void;
+  expandOrFocusFirstChild(): void;
+  collapseOrFocusParent(): void;
+  expandSiblings(): void;
   toggleFocusedNodeExpanded(): void;
   focusFirst(): void;
   focusLast(): void;

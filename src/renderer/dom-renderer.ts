@@ -17,6 +17,7 @@ import type { DropPosition } from '../ltree/types';
 import type { TreeMenuContext, TreeMenuItem } from '../interaction';
 import { openMenu, type MenuHandle } from '@keenmate/web-components-core/menu';
 import { isTypingTarget, matchesShortcut } from '@keenmate/web-components-core/actions';
+import { findKeyBinding } from '../key-bindings';
 import { createActiveDescendant, type ActiveDescendant } from '@keenmate/web-components-core/a11y';
 import { createTooltip, createPopover, type TooltipHandle, type PopoverHandle } from '@keenmate/web-components-core/positioning';
 import {
@@ -807,7 +808,6 @@ export class DomRenderer<T = any> implements TreeViewRenderer<T> {
 
   private _handleBodyKeydown = (event: KeyboardEvent) => {
     if (!this.state || this._isDisabled) return;
-    const shift = event.shiftKey;
 
     // Consumer onTreeKeydown (can suppress everything) THEN the built-in
     // Ctrl/Cmd+C/X/V + Delete + Esc-cancel-cut shortcuts. When this consumes the
@@ -832,6 +832,19 @@ export class DomRenderer<T = any> implements TreeViewRenderer<T> {
       return;
     }
 
+    // The key map (navigation-preset + key-bindings; ArrowLeft / ArrowRight swapped in a right-to-left
+    // tree): a bound key runs its navigation action — through the active navigation, so
+    // navigationOverrides decide what it does — and a key bound to null is left to the page.
+    // Ctrl+A / Space / Escape below run only when the map doesn't claim them.
+    const binding = findKeyBinding(this.state.getActiveKeyBindings(), event, isRtl(this.bodyEl ?? this.container));
+    if (binding) {
+      if (binding.action) {
+        event.preventDefault();
+        this.state.runNavigationAction(binding.action);
+      }
+      return;
+    }
+
     // Ctrl/Cmd+A selects every node.
     if (matchesShortcut(event, 'Ctrl+A') || matchesShortcut(event, 'Meta+A')) {
       event.preventDefault();
@@ -840,37 +853,6 @@ export class DomRenderer<T = any> implements TreeViewRenderer<T> {
     }
 
     switch (event.key) {
-      // Shift variants extend the selected range (a no-op in single selection mode).
-      case 'ArrowDown':
-        event.preventDefault();
-        if (shift) this.state.extendSelectionNext();
-        else this.state.focusNextAtLevel();
-        break;
-      case 'ArrowUp':
-        event.preventDefault();
-        if (shift) this.state.extendSelectionPrevious();
-        else this.state.focusPreviousAtLevel();
-        break;
-      // ArrowRight / ArrowLeft = forward (into / expand) / back (out / collapse) along the
-      // reading direction: swapped in a right-to-left tree (WAI-ARIA tree RTL rule). Read live
-      // per key — follows a `dir` change anywhere up the tree, no directionChanged() needed.
-      case 'ArrowRight':
-      case 'ArrowLeft': {
-        event.preventDefault();
-        const isForward = (event.key === 'ArrowRight') !== isRtl(this.bodyEl ?? this.container);
-        if (isForward) this.state.focusFirstChild();
-        else this.state.focusParent();
-        break;
-      }
-      case 'Backspace':
-        event.preventDefault();
-        this.state.collapseParent();
-        break;
-      case 'Enter':
-        // WAI-ARIA tree: Enter = the node's default action (expand / collapse).
-        event.preventDefault();
-        this.state.toggleFocusedNodeExpanded();
-        break;
       case ' ': {
         // WAI-ARIA tree: Space toggles selection — the focused node's checkbox when
         // checkboxes are shown; otherwise the focused node in the selection
@@ -887,26 +869,6 @@ export class DomRenderer<T = any> implements TreeViewRenderer<T> {
         }
         break;
       }
-      case 'Home':
-        event.preventDefault();
-        if (shift) this.state.extendSelectionToFirst();
-        else this.state.focusFirst();
-        break;
-      case 'End':
-        event.preventDefault();
-        if (shift) this.state.extendSelectionToLast();
-        else this.state.focusLast();
-        break;
-      case 'PageDown':
-        event.preventDefault();
-        if (shift) this.state.extendSelectionNextPage();
-        else this.state.focusNextPage();
-        break;
-      case 'PageUp':
-        event.preventDefault();
-        if (shift) this.state.extendSelectionPreviousPage();
-        else this.state.focusPreviousPage();
-        break;
       case 'Escape':
         // handleKeydown already consumed Escape when a cut was pending
         // (cancel-cut). Reaching here means no pending cut, so clear the

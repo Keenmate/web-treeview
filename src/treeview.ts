@@ -48,7 +48,8 @@ const CONTROLLER_METHODS = [
   'selectAll', 'clearSelection', 'getSelectedNodes', 'isNodeSelected', 'toggleFocusedSelect',
   'checkNode', 'checkNodes', 'checkAll', 'uncheckNode', 'uncheckNodes', 'uncheckAll', 'getCheckedNodes', 'getAllCheckedNodes',
   'isNodeChecked', 'focusNode', 'clearFocus', 'focusAndSelectNode', 'focusNext', 'focusPrevious', 'focusNextAtLevel',
-  'focusPreviousAtLevel', 'focusFirstChild', 'focusParent', 'collapseParent', 'toggleFocusedNodeExpanded', 'focusFirst', 'focusLast', 'focusNextPage', 'focusPreviousPage',
+  'focusPreviousAtLevel', 'focusFirstChild', 'focusParent', 'collapseParent', 'expandOrFocusFirstChild',
+  'collapseOrFocusParent', 'expandSiblings', 'toggleFocusedNodeExpanded', 'focusFirst', 'focusLast', 'focusNextPage', 'focusPreviousPage',
   'extendSelectionNext', 'extendSelectionPrevious', 'extendSelectionToFirst', 'extendSelectionToLast', 'extendSelectionNextPage', 'extendSelectionPreviousPage', 'copyNodes', 'cutNodes',
   'pasteNodes', 'cancelCut', 'removeNodes', 'deleteNodes', 'hasClipboardContent', 'getClipboardOperation', 'openContextMenu',
   'closeContextMenu', 'activateMenuItem',
@@ -848,6 +849,9 @@ export class TreeViewEngine<T = any> {
   focusFirstChild(): void { this.engine.focusFirstChild(); }
   focusParent(): void { this.engine.focusParent(); }
   collapseParent(): void { this.engine.collapseParent(); }
+  expandOrFocusFirstChild(): void { this.engine.expandOrFocusFirstChild(); }
+  collapseOrFocusParent(): void { this.engine.collapseOrFocusParent(); }
+  expandSiblings(): void { this.engine.expandSiblings(); }
   toggleFocusedNodeExpanded(): void { this.engine.toggleFocusedNodeExpanded(); }
   focusFirst(): void { this.engine.focusFirst(); }
   focusLast(): void { this.engine.focusLast(); }
@@ -1111,6 +1115,8 @@ export class TreeViewEngine<T = any> {
 
       rangeSelectionMode: o.rangeSelectionMode,
       navigationOverrides: o.navigationOverrides,
+      navigationPreset: o.navigationPreset,
+      keyBindings: o.keyBindings,
       selectionMode: o.selectionMode,
       isCheckboxesShown: o.isCheckboxesShown,
       checkboxMode: o.checkboxMode,

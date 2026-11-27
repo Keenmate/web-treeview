@@ -137,6 +137,7 @@ Every color fallback in `variables.css` uses `light-dark(<light>, <dark>)`. The 
 | `--wtv-font-size-xs` | `calc(1.2 * --wtv-rem)` | 12px |
 | `--wtv-font-size-sm` | `calc(1.4 * --wtv-rem)` | 14px |
 | `--wtv-font-size` | `= --wtv-font-size-sm` | Default font size |
+| `--wtv-font-weight-normal` | `400` | Normal weight |
 | `--wtv-font-weight-medium` | `500` | Medium weight |
 | `--wtv-font-weight-semibold` | `600` | Semibold weight |
 
@@ -153,6 +154,7 @@ Every color fallback in `variables.css` uses `light-dark(<light>, <dark>)`. The 
 | `--wtv-toggle-icon-width` | `calc(--wtv-rem * 2.4)` | Toggle column width (24px); `0` hides the chevrons — labels stay aligned, a row click / Enter still toggle (with `click-behavior="select"` only a double-click or the keyboard expands) |
 | `--wtv-indent-size` | `calc(--base-tree-indent` \| `1.6` `* --wtv-rem)` | Indent per level (16px) — its own knob; `--base-tree-indent` is a unitless page-wide multiplier |
 | `--wtv-node-padding` | `--wtv-spacing-sm --wtv-spacing-md` | Node content padding (4px 8px) |
+| `--wtv-node-label-font-weight` | `--wtv-font-weight-normal` (400) | Weight of the built-in label (`500` = medium) |
 | `--wtv-node-height` | `calc(--wtv-rem * 2.4)` | Minimum row height (24px) |
 | `--wtv-toggle-icon-size` | `= --wtv-font-size-xs` | Toggle glyph size (font-size of the column) |
 | `--wtv-toggle-icon-color` | `= --wtv-text-color-3` | Toggle icon color |

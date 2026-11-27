@@ -165,6 +165,8 @@ a child listed before its parent is dropped as an orphan and reported in
 | Attribute | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `selection-mode` | `string` | `'single'` | `'single'` (a click selects the node, Ctrl+click on the selected node clears it, Shift is ignored; Shift+keyboard extend is a no-op) \| `'multiple'` (Ctrl+toggle, Shift+range, Ctrl+Shift+range added, Shift+Arrow/Home/End/PageUp/PageDown extend) |
+| `navigation-preset` | `string` | `'classic'` | What the arrow keys do: `'classic'` (→ opens a node and enters it, ← goes to the parent) \| `'wai-aria'` (→ opens, a second → enters; ← collapses, a second ← goes up; `*` expands the siblings). See [accessibility.md](./accessibility.md#arrow-key-presets-navigation-preset) |
+| `key-bindings` | JSON object | — | Rebind keys over `navigation-preset`: key chord → a navigation action name from the closed set `NAVIGATION_ACTIONS`, or `null` (key ignored). Merged per chord; unknown names are warned + ignored. Also the `keyBindings` property; spread `CLASSIC_KEY_BINDINGS` / `WAI_ARIA_KEY_BINDINGS` for your own preset. See [accessibility.md](./accessibility.md#custom-key-bindings-key-bindings) |
 | `range-selection-mode` | `string` | `'visual'` | `'visual'` (visible flat nodes) \| `'logical'` (tree walk) |
 | `show-checkboxes` | `boolean` | `false` | Render checkbox per selectable node (config key: `isCheckboxesShown`) |
 | `checkbox-mode` | `string` | `'independent'` | `'independent'` (per-node) \| `'cascade'` (parent → descendants) |
@@ -610,6 +612,7 @@ tree.navigationOverrides = null; // back to the defaults
 | `Home` / `End` | `focusFirst` / `focusLast` | `extendSelectionToFirst` / `extendSelectionToLast` |
 | `PageDown` / `PageUp` | `focusNextPage` / `focusPreviousPage` | `extendSelectionNextPage` / `extendSelectionPreviousPage` |
 | `ArrowRight` / `ArrowLeft` / `Backspace` | `focusFirstChild` / `focusParent` / `collapseParent` | — |
+| `ArrowRight` / `ArrowLeft` / `*` with `navigation-preset="wai-aria"` | `expandOrFocusFirstChild` / `collapseOrFocusParent` / `expandSiblings` | — |
 | `Enter` | `toggleFocusedNodeExpanded` (the node's default action: expand / collapse) | — |
 | `Space` | toggle selection: the focused node's checkbox when checkboxes are shown; else `toggleFocusedSelect` (multiple mode) / `selectNode` (single mode) | — |
 
@@ -629,7 +632,7 @@ tree.navigationOverrides = null; // back to the defaults
 | `node-delete` | `{ paths, nodes }` | Nodes deleted (`nodes` are pre-removal snapshots) |
 | `node-drag-start` | `{ path, node, parent, siblings, event, dragged }` | A drag started |
 | `node-drag-over` | `{ path, node, parent, siblings, event, dragged }` | A node is dragged over |
-| `node-drop` | `{ source, target, dragged, dropped, position, operation, event }` | Drop completed |
+| `node-drop` | `{ source, target, dragged, dropped, position, operation, event }` | Drop completed. `dropped` = the nodes the library placed (a move; a copy — a cross-tree copy too), `null` when the app places them (a cross-tree move, `shouldAutoHandleMove` / `shouldAutoHandleCopy` off). Insert nodes yourself only when `dropped` is `null`, or a cross-tree copy lands twice |
 | `node-drag-reject` | `{ path, node, parent, siblings }` | An undraggable / locked node drag was attempted |
 | `node-drop-reject` | `{ path, node, parent, siblings }` | A drop was rejected by the target |
 | `selection-change` | `{ paths, nodes }` | Selected (Ctrl/Shift+click) set changed (`paths`: `string[]`) |

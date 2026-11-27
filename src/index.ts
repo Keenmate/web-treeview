@@ -87,7 +87,15 @@ export type {
 } from './clipboard';
 
 // Navigation
-export type { TreeNavigation, TreeNavigationOverrides } from './navigation';
+export type { TreeNavigation, TreeNavigationOverrides, NavigationPreset } from './navigation';
+export {
+  NAVIGATION_ACTIONS,
+  CLASSIC_KEY_BINDINGS,
+  WAI_ARIA_KEY_BINDINGS,
+  KEY_BINDING_PRESETS,
+  isNavigationAction,
+} from './key-bindings';
+export type { NavigationAction, TreeKeyBindings } from './key-bindings';
 
 // Renderer
 export { DomRenderer } from './renderer/dom-renderer';

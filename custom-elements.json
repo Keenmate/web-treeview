@@ -414,7 +414,7 @@
               "type": {
                 "text": "NodeCallbacks<T>"
               },
-              "default": "{ onNodeClicked: this._nodeClickedCallback.bind(this), onNodeRightClicked: this._onNodeRightClicked.bind(this), onCheckboxToggle: this._onCheckboxToggle.bind(this) }"
+              "default": "{ handleNodeSelectClick: this._handleNodeSelectClick.bind(this), handleNodeContextMenu: this._handleNodeContextMenu.bind(this), handleCheckboxToggle: this._handleCheckboxToggle.bind(this) }"
             },
             {
               "kind": "field",
@@ -423,6 +423,52 @@
                 "text": "NodeConfig"
               },
               "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "navigationPreset",
+              "type": {
+                "text": "NavigationPreset"
+              },
+              "default": "'classic'",
+              "description": "What the arrow keys call (read by the renderer's keydown)."
+            },
+            {
+              "kind": "field",
+              "name": "keyBindings",
+              "type": {
+                "text": "TreeKeyBindings | null"
+              },
+              "default": "null",
+              "description": "Key chord → navigation action name, merged over the preset's map (see key-bindings.ts)."
+            },
+            {
+              "kind": "method",
+              "name": "getActiveKeyBindings",
+              "return": {
+                "type": {
+                  "text": "CompiledKeyBinding[]"
+                }
+              },
+              "description": "The active key map (navigationPreset + keyBindings), compiled once per change."
+            },
+            {
+              "kind": "method",
+              "name": "runNavigationAction",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "action",
+                  "type": {
+                    "text": "NavigationAction"
+                  }
+                }
+              ],
+              "description": "Run one navigation action (a name from the closed set) through the active navigation, so\n`navigationOverrides` decide what it does."
             },
             {
               "kind": "field",
@@ -499,15 +545,6 @@
             },
             {
               "kind": "field",
-              "name": "emittedPaths",
-              "type": {
-                "text": "Set<string>"
-              },
-              "description": "The emitted (policy-projected) selection — what `getCheckedPaths()` and the\n`checked-change` event expose. Equals the canonical set in independent mode\nor under the 'all' policy.",
-              "readonly": true
-            },
-            {
-              "kind": "field",
               "name": "selectedPaths",
               "type": {
                 "text": "Set<string>"
@@ -521,7 +558,16 @@
               "type": {
                 "text": "Set<string>"
               },
-              "description": "Bindable: the checkbox / data-state checked set.",
+              "description": "The checked set as the tree reports it — folded by `cascadeCheckPolicy` (what `checked-change`\ncarries). Equals `allCheckedPaths` in independent mode or under the 'all' policy.",
+              "readonly": true
+            },
+            {
+              "kind": "field",
+              "name": "allCheckedPaths",
+              "type": {
+                "text": "Set<string>"
+              },
+              "description": "Every node that shows a tick, folders AND their children — never folded.",
               "readonly": true
             },
             {
@@ -551,7 +597,7 @@
             },
             {
               "kind": "field",
-              "name": "searchResultLimit",
+              "name": "maxSearchResultCount",
               "description": "Max matches a search/filter returns (undefined = DEFAULT_SEARCH_RESULT_LIMIT, 1000)."
             },
             {
@@ -635,7 +681,7 @@
             },
             {
               "kind": "field",
-              "name": "rowAnimationLimit",
+              "name": "maxAnimatedRowCount",
               "readonly": true
             },
             {
@@ -835,7 +881,7 @@
             },
             {
               "kind": "field",
-              "name": "isContextMenuVisible",
+              "name": "isContextMenuOpen",
               "readonly": true
             },
             {
@@ -1114,7 +1160,7 @@
                   }
                 }
               ],
-              "description": "Collapse the nodes. The rows they hide animate out first (motion); the Promise settles\nonce the collapse applied (`node-collapse` fires then)."
+              "description": "Collapse the nodes; a non-collapsible node (`getNodeIsCollapsible`) stays open. The rows\nthey hide animate out first (motion); the Promise settles once the collapse applied\n(`node-collapse` fires then for every node that actually collapsed, unless `isSilent`)."
             },
             {
               "kind": "method",
@@ -1210,7 +1256,7 @@
               "name": "sortNodes",
               "return": {
                 "type": {
-                  "text": "NodesReorderContext<T>[]"
+                  "text": "NodesSortContext<T>[]"
                 }
               },
               "parameters": [
@@ -1228,14 +1274,14 @@
                   }
                 }
               ],
-              "description": "Sort the children of each node (one level; '' = root). Returns the orderMember rewrites\n(the facade fires `nodes-reorder` for them)."
+              "description": "Sort the children of each node (one level; '' = root). Returns the orderMember rewrites\n(the facade fires `nodes-sort` for them)."
             },
             {
               "kind": "method",
               "name": "sortAll",
               "return": {
                 "type": {
-                  "text": "NodesReorderContext<T>[]"
+                  "text": "NodesSortContext<T>[]"
                 }
               },
               "parameters": [
@@ -1487,13 +1533,6 @@
                   "type": {
                     "text": "string"
                   }
-                },
-                {
-                  "name": "includeDescendants",
-                  "default": "true",
-                  "type": {
-                    "text": "boolean"
-                  }
                 }
               ]
             },
@@ -1581,10 +1620,10 @@
             },
             {
               "kind": "method",
-              "name": "applyChanges",
+              "name": "processChanges",
               "return": {
                 "type": {
-                  "text": "ApplyChangesResult"
+                  "text": "ProcessChangesResult"
                 }
               },
               "parameters": [
@@ -1620,7 +1659,7 @@
                 {
                   "name": "transformData",
                   "type": {
-                    "text": "(data: T, node: LTreeNode<T>) => T | null"
+                    "text": "(data: T, node: LTreeNode<T>, targetParentPath: string) => T | null"
                   }
                 },
                 {
@@ -1811,10 +1850,10 @@
                   }
                 },
                 {
-                  "name": "keepParent",
+                  "name": "options",
                   "optional": true,
                   "type": {
-                    "text": "boolean"
+                    "text": "RemoveBranchOptions"
                   }
                 }
               ]
@@ -2045,7 +2084,17 @@
                   "text": "LTreeNode<T>[]"
                 }
               },
-              "description": "Get all checked nodes."
+              "description": "The nodes of `checkedPaths` — the checked set as reported, folded by `cascadeCheckPolicy`."
+            },
+            {
+              "kind": "method",
+              "name": "getAllCheckedNodes",
+              "return": {
+                "type": {
+                  "text": "LTreeNode<T>[]"
+                }
+              },
+              "description": "The nodes of `allCheckedPaths` — every node that shows a tick, never folded."
             },
             {
               "kind": "method",
@@ -2055,7 +2104,7 @@
                   "text": "Set<string>"
                 }
               },
-              "description": "The EMITTED (policy-projected) checkbox set — the minimal cover in cascade\n'rolled-up' mode, the leaves in 'leaves', or the full canonical set in 'all' /\nindependent mode. Use the `checkedPaths` getter for the raw canonical set."
+              "description": "The folded checked set (`checkedPaths`) — the minimal cover in cascade 'rolled-up', the\nleaves in 'leaves', every ticked node in 'all' / independent mode."
             },
             {
               "kind": "method",
@@ -2073,7 +2122,7 @@
                   }
                 }
               ],
-              "description": "Check if a node is in the checked set."
+              "description": "Whether the node shows a tick (fully checked; an indeterminate branch is not)."
             },
             {
               "kind": "method",
@@ -2372,6 +2421,36 @@
             },
             {
               "kind": "method",
+              "name": "expandOrFocusFirstChild",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "ArrowRight under navigationPreset 'wai-aria' — open a closed node (focus stays), enter an open one."
+            },
+            {
+              "kind": "method",
+              "name": "collapseOrFocusParent",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "ArrowLeft under navigationPreset 'wai-aria' — collapse an open node (focus stays), else go to the parent."
+            },
+            {
+              "kind": "method",
+              "name": "expandSiblings",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "`*` under navigationPreset 'wai-aria' — expand every sibling of the focused node."
+            },
+            {
+              "kind": "method",
               "name": "toggleFocusedNodeExpanded",
               "return": {
                 "type": {
@@ -2640,11 +2719,11 @@
                   }
                 }
               ],
-              "description": "Programmatic removal of nodes (and their descendants): top-level subtrees only,\nselection + focus are cleared when anything was removed. No `beforeDeleteCallback`,\nno `node-delete` (that is the user Delete command, runDeleteCommand)."
+              "description": "Programmatic removal of nodes (and their descendants): top-level subtrees only,\nselection + focus are cleared when anything was removed. No `beforeDeleteCallback`,\nno `node-delete` (that is the user Delete command, deleteNodes)."
             },
             {
               "kind": "method",
-              "name": "runDeleteCommand",
+              "name": "deleteNodes",
               "return": {
                 "type": {
                   "text": "{ removed: number; blocked: number }"
@@ -2677,7 +2756,7 @@
                   }
                 }
               ],
-              "description": "Built-in keyboard shortcuts, gated by `shouldHandleKeyboardShortcuts` (default\non). Returns true when it consumed the event (caller should preventDefault +\nstop). A consumer `onTreeKeydown` runs BEFORE this, so it can override/suppress.\nMatched with core `/actions` `matchesShortcut()` (TREE_SHORTCUTS: exact\nmodifiers); a key typed into a text field inside the tree (`isTypingTarget`) is\nnever taken — it keeps its native text editing."
+              "description": "Built-in keyboard shortcuts, gated by `isKeyboardShortcutsEnabled` (default\non). Returns true when it consumed the event (caller should preventDefault +\nstop). A consumer `onTreeKeydown` runs BEFORE this, so it can override/suppress.\nMatched with core `/actions` `matchesShortcut()` (TREE_SHORTCUTS: exact\nmodifiers); a key typed into a text field inside the tree (`isTypingTarget`) is\nnever taken — it keeps its native text editing."
             },
             {
               "kind": "method",
@@ -2816,7 +2895,7 @@
             },
             {
               "kind": "method",
-              "name": "calculateDropPositionFromEvent",
+              "name": "computeDropPositionFromEvent",
               "return": {
                 "type": {
                   "text": "DropPosition"
@@ -3281,9 +3360,9 @@
         },
         {
           "kind": "js",
-          "name": "NodesReorderContext",
+          "name": "NodesSortContext",
           "declaration": {
-            "name": "NodesReorderContext",
+            "name": "NodesSortContext",
             "module": "./ltree/types"
           }
         },
@@ -3308,6 +3387,14 @@
           "name": "RemoveBranchResult",
           "declaration": {
             "name": "RemoveBranchResult",
+            "module": "./ltree/types"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "RemoveBranchOptions",
+          "declaration": {
+            "name": "RemoveBranchOptions",
             "module": "./ltree/types"
           }
         },
@@ -3457,9 +3544,25 @@
         },
         {
           "kind": "js",
-          "name": "ClipboardEventContext",
+          "name": "NodeCopyContext",
           "declaration": {
-            "name": "ClipboardEventContext",
+            "name": "NodeCopyContext",
+            "module": "./controller/types"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "NodeCutContext",
+          "declaration": {
+            "name": "NodeCutContext",
+            "module": "./controller/types"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "NodeDeleteContext",
+          "declaration": {
+            "name": "NodeDeleteContext",
             "module": "./controller/types"
           }
         },
@@ -3468,6 +3571,14 @@
           "name": "SelectionChangeContext",
           "declaration": {
             "name": "SelectionChangeContext",
+            "module": "./controller/types"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "CheckedChangeContext",
+          "declaration": {
+            "name": "CheckedChangeContext",
             "module": "./controller/types"
           }
         },
@@ -3492,6 +3603,14 @@
           "name": "BeforeCopyContext",
           "declaration": {
             "name": "BeforeCopyContext",
+            "module": "./controller/types"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "BeforeCutContext",
+          "declaration": {
+            "name": "BeforeCutContext",
             "module": "./controller/types"
           }
         },
@@ -3761,6 +3880,70 @@
         },
         {
           "kind": "js",
+          "name": "NavigationPreset",
+          "declaration": {
+            "name": "NavigationPreset",
+            "module": "./navigation"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "NAVIGATION_ACTIONS",
+          "declaration": {
+            "name": "NAVIGATION_ACTIONS",
+            "module": "./key-bindings"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "CLASSIC_KEY_BINDINGS",
+          "declaration": {
+            "name": "CLASSIC_KEY_BINDINGS",
+            "module": "./key-bindings"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "WAI_ARIA_KEY_BINDINGS",
+          "declaration": {
+            "name": "WAI_ARIA_KEY_BINDINGS",
+            "module": "./key-bindings"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "KEY_BINDING_PRESETS",
+          "declaration": {
+            "name": "KEY_BINDING_PRESETS",
+            "module": "./key-bindings"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "isNavigationAction",
+          "declaration": {
+            "name": "isNavigationAction",
+            "module": "./key-bindings"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "NavigationAction",
+          "declaration": {
+            "name": "NavigationAction",
+            "module": "./key-bindings"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "TreeKeyBindings",
+          "declaration": {
+            "name": "TreeKeyBindings",
+            "module": "./key-bindings"
+          }
+        },
+        {
+          "kind": "js",
           "name": "DomRenderer",
           "declaration": {
             "name": "DomRenderer",
@@ -3921,9 +4104,9 @@
         },
         {
           "kind": "js",
-          "name": "ApplyChangesResult",
+          "name": "ProcessChangesResult",
           "declaration": {
-            "name": "ApplyChangesResult",
+            "name": "ProcessChangesResult",
             "module": "./types"
           }
         },
@@ -4172,6 +4355,105 @@
           "declaration": {
             "name": "SearchStatus",
             "module": "src/interaction.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/key-bindings.ts",
+      "declarations": [
+        {
+          "kind": "variable",
+          "name": "NAVIGATION_ACTIONS",
+          "type": {
+            "text": "[\n  'focusNext',\n  'focusPrevious',\n  'focusNextAtLevel',\n  'focusPreviousAtLevel',\n  'focusFirstChild',\n  'focusParent',\n  'collapseParent',\n  'expandOrFocusFirstChild',\n  'collapseOrFocusParent',\n  'expandSiblings',\n  'toggleFocusedNodeExpanded',\n  'focusFirst',\n  'focusLast',\n  'focusNextPage',\n  'focusPreviousPage',\n  'extendSelectionNext',\n  'extendSelectionPrevious',\n  'extendSelectionToFirst',\n  'extendSelectionToLast',\n  'extendSelectionNextPage',\n  'extendSelectionPreviousPage',\n]"
+          },
+          "default": "[ 'focusNext', 'focusPrevious', 'focusNextAtLevel', 'focusPreviousAtLevel', 'focusFirstChild', 'focusParent', 'collapseParent', 'expandOrFocusFirstChild', 'collapseOrFocusParent', 'expandSiblings', 'toggleFocusedNodeExpanded', 'focusFirst', 'focusLast', 'focusNextPage', 'focusPreviousPage', 'extendSelectionNext', 'extendSelectionPrevious', 'extendSelectionToFirst', 'extendSelectionToLast', 'extendSelectionNextPage', 'extendSelectionPreviousPage', ]",
+          "description": "Every action a key can be bound to — the TreeNavigation methods that take no argument."
+        },
+        {
+          "kind": "variable",
+          "name": "CLASSIC_KEY_BINDINGS",
+          "type": {
+            "text": "TreeKeyBindings"
+          },
+          "description": "`navigationPreset: 'classic'` — → opens a node and enters it, ← goes to the parent."
+        },
+        {
+          "kind": "variable",
+          "name": "WAI_ARIA_KEY_BINDINGS",
+          "type": {
+            "text": "TreeKeyBindings"
+          },
+          "description": "`navigationPreset: 'wai-aria'` — the WAI-ARIA tree pattern: → opens then enters, ← collapses then goes up, `*` expands the siblings."
+        },
+        {
+          "kind": "variable",
+          "name": "KEY_BINDING_PRESETS",
+          "type": {
+            "text": "Readonly<Record<NavigationPreset, TreeKeyBindings>>"
+          },
+          "description": "The built-in map of each preset."
+        },
+        {
+          "kind": "function",
+          "name": "isNavigationAction",
+          "return": {
+            "type": {
+              "text": "value is NavigationAction"
+            }
+          },
+          "parameters": [
+            {
+              "name": "value",
+              "type": {
+                "text": "unknown"
+              }
+            }
+          ],
+          "description": "Is `value` the name of a navigation action (the closed set)?"
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "NAVIGATION_ACTIONS",
+          "declaration": {
+            "name": "NAVIGATION_ACTIONS",
+            "module": "src/key-bindings.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "CLASSIC_KEY_BINDINGS",
+          "declaration": {
+            "name": "CLASSIC_KEY_BINDINGS",
+            "module": "src/key-bindings.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "WAI_ARIA_KEY_BINDINGS",
+          "declaration": {
+            "name": "WAI_ARIA_KEY_BINDINGS",
+            "module": "src/key-bindings.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "KEY_BINDING_PRESETS",
+          "declaration": {
+            "name": "KEY_BINDING_PRESETS",
+            "module": "src/key-bindings.ts"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "isNavigationAction",
+          "declaration": {
+            "name": "isNavigationAction",
+            "module": "src/key-bindings.ts"
           }
         }
       ]
@@ -4631,7 +4913,7 @@
               }
             },
             {
-              "name": "_shouldUseInternalSearchIndex",
+              "name": "_isInternalSearchIndexEnabled",
               "optional": true,
               "type": {
                 "text": "boolean | null | undefined"
@@ -5542,13 +5824,6 @@
                   "type": {
                     "text": "string"
                   }
-                },
-                {
-                  "name": "includeDescendants",
-                  "optional": true,
-                  "type": {
-                    "text": "boolean"
-                  }
                 }
               ]
             },
@@ -5638,7 +5913,7 @@
                 {
                   "name": "transform",
                   "type": {
-                    "text": "(ctx: { data: T; node: LTreeNode<T> } & TreeViewContext<T>) => T | null"
+                    "text": "(ctx: { data: T; node: LTreeNode<T>; targetParentPath: string } & TreeViewContext<T>) => T | null"
                   }
                 },
                 {
@@ -5656,7 +5931,7 @@
                   }
                 }
               ],
-              "description": "Copy one node (+ descendants) under a parent; `transform({ data, node })` may return null to skip."
+              "description": "Copy one node (+ descendants) under a parent; `transform({ data, node, targetParentPath })` may return null to skip (targetParentPath = where that node lands)."
             },
             {
               "kind": "method",
@@ -5724,10 +5999,10 @@
             },
             {
               "kind": "method",
-              "name": "applyChanges",
+              "name": "processChanges",
               "return": {
                 "type": {
-                  "text": "ApplyChangesResult"
+                  "text": "ProcessChangesResult"
                 }
               },
               "parameters": [
@@ -5830,10 +6105,10 @@
                   }
                 },
                 {
-                  "name": "keepParent",
+                  "name": "options",
                   "optional": true,
                   "type": {
-                    "text": "boolean"
+                    "text": "RemoveBranchOptions"
                   }
                 }
               ]
@@ -6145,6 +6420,25 @@
               }
             },
             {
+              "kind": "method",
+              "name": "getAllCheckedNodes",
+              "return": {
+                "type": {
+                  "text": "LTreeNode<T>[]"
+                }
+              },
+              "description": "Every node that shows a tick, folders and their children — never folded by `cascadeCheckPolicy`."
+            },
+            {
+              "kind": "field",
+              "name": "allCheckedPaths",
+              "type": {
+                "text": "string[]"
+              },
+              "description": "Every ticked path, never folded (read-only; `checkedPaths` is the folded set).",
+              "readonly": true
+            },
+            {
               "kind": "field",
               "name": "checkedPaths",
               "type": {
@@ -6285,6 +6579,33 @@
             {
               "kind": "method",
               "name": "collapseParent",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "expandOrFocusFirstChild",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "collapseOrFocusParent",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "expandSiblings",
               "return": {
                 "type": {
                   "text": "void"
@@ -6504,6 +6825,25 @@
             },
             {
               "kind": "method",
+              "name": "deleteNodes",
+              "return": {
+                "type": {
+                  "text": "{ removed: number; blocked: number }"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "paths",
+                  "optional": true,
+                  "type": {
+                    "text": "string[]"
+                  }
+                }
+              ],
+              "description": "The user's Delete command (the Delete key / the `delete` menu action) on `paths` — default:\nthe selection, else the focused node. `beforeDeleteCallback` may narrow or block it; fires\n`node-delete` with the pre-removal nodes. Programmatic removal without a veto: removeNodes."
+            },
+            {
+              "kind": "method",
               "name": "setRenderer",
               "return": {
                 "type": {
@@ -6637,9 +6977,9 @@
         },
         {
           "kind": "js",
-          "name": "ApplyChangesResult",
+          "name": "ProcessChangesResult",
           "declaration": {
-            "name": "ApplyChangesResult",
+            "name": "ProcessChangesResult",
             "module": "./ltree/types"
           }
         },
@@ -6734,14 +7074,14 @@
               "kind": "field",
               "name": "onNodeCopy",
               "type": {
-                "text": "((detail: NodeClipboardEventDetail<T>) => void) | null"
+                "text": "((detail: NodeCopyEventDetail<T>) => void) | null"
               }
             },
             {
               "kind": "field",
               "name": "onNodeCut",
               "type": {
-                "text": "((detail: NodeClipboardEventDetail<T>) => void) | null"
+                "text": "((detail: NodeCutEventDetail<T>) => void) | null"
               }
             },
             {
@@ -6755,7 +7095,7 @@
               "kind": "field",
               "name": "onNodeDelete",
               "type": {
-                "text": "((detail: NodeClipboardEventDetail<T>) => void) | null"
+                "text": "((detail: NodeDeleteEventDetail<T>) => void) | null"
               }
             },
             {
@@ -6804,7 +7144,7 @@
               "kind": "field",
               "name": "onCheckedChange",
               "type": {
-                "text": "((detail: SelectionChangeEventDetail<T>) => void) | null"
+                "text": "((detail: CheckedChangeEventDetail<T>) => void) | null"
               }
             },
             {
@@ -6823,14 +7163,14 @@
             },
             {
               "kind": "field",
-              "name": "onNodesReorder",
+              "name": "onNodesSort",
               "type": {
-                "text": "((detail: NodesReorderEventDetail<T>) => void) | null"
+                "text": "((detail: NodesSortEventDetail<T>) => void) | null"
               }
             },
             {
               "kind": "field",
-              "name": "onTreeChange",
+              "name": "onNodesChange",
               "type": {
                 "text": "((detail: TreeEventDetail<T>) => void) | null"
               }
@@ -7190,13 +7530,6 @@
                   "type": {
                     "text": "string"
                   }
-                },
-                {
-                  "name": "includeDescendants",
-                  "optional": true,
-                  "type": {
-                    "text": "boolean"
-                  }
                 }
               ]
             },
@@ -7307,7 +7640,7 @@
                 {
                   "name": "transform",
                   "type": {
-                    "text": "(ctx: { data: T; node: LTreeNode<T> } & TreeViewContext<T>) => T | null"
+                    "text": "(ctx: { data: T; node: LTreeNode<T>; targetParentPath: string } & TreeViewContext<T>) => T | null"
                   }
                 },
                 {
@@ -7325,7 +7658,7 @@
                   }
                 }
               ],
-              "description": "Copy one node (+ descendants) under a parent; `transform({ data, node })` may return null to skip."
+              "description": "Copy one node (+ descendants) under a parent; `transform({ data, node, targetParentPath })` may return null to skip (targetParentPath = where that node lands)."
             },
             {
               "kind": "method",
@@ -7401,10 +7734,10 @@
             },
             {
               "kind": "method",
-              "name": "applyChanges",
+              "name": "processChanges",
               "return": {
                 "type": {
-                  "text": "ApplyChangesResult"
+                  "text": "ProcessChangesResult"
                 }
               },
               "parameters": [
@@ -7682,10 +8015,10 @@
                   }
                 },
                 {
-                  "name": "keepParent",
+                  "name": "options",
                   "optional": true,
                   "type": {
-                    "text": "boolean"
+                    "text": "RemoveBranchOptions"
                   }
                 }
               ]
@@ -7975,6 +8308,25 @@
             },
             {
               "kind": "method",
+              "name": "getAllCheckedNodes",
+              "return": {
+                "type": {
+                  "text": "LTreeNode<T>[]"
+                }
+              },
+              "description": "Every node that shows a tick, folders and their children — never folded by `cascade-check-policy`."
+            },
+            {
+              "kind": "field",
+              "name": "allCheckedPaths",
+              "type": {
+                "text": "string[]"
+              },
+              "description": "Every ticked path, never folded (read-only; `checkedPaths` is the folded set).",
+              "readonly": true
+            },
+            {
+              "kind": "method",
               "name": "isNodeChecked",
               "return": {
                 "type": {
@@ -8079,7 +8431,7 @@
                   }
                 }
               ],
-              "description": "Sort the children of each node (one level; `''` = the roots) by the tree's rule\n(`sortCallback` → `orderMember` → display value, numeric-aware) or `options.compareCallback`;\n`direction: 'desc'` reverses it. Fires `nodes-reorder` when `orderMember` values were\nrewritten (unless `isSilent`). Works with `isSortingEnabled` off too."
+              "description": "Sort the children of each node (one level; `''` = the roots) by the tree's rule\n(`sortCallback` → `orderMember` → display value, numeric-aware) or `options.compareCallback`;\n`direction: 'desc'` reverses it. Fires `nodes-sort` when `orderMember` values were\nrewritten (unless `isSilent`). Works with `isSortingEnabled` off too."
             },
             {
               "kind": "method",
@@ -8187,6 +8539,33 @@
             {
               "kind": "method",
               "name": "collapseParent",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "expandOrFocusFirstChild",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "collapseOrFocusParent",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              }
+            },
+            {
+              "kind": "method",
+              "name": "expandSiblings",
               "return": {
                 "type": {
                   "text": "void"
@@ -8386,6 +8765,25 @@
                 }
               ],
               "description": "Programmatic removal (no `beforeDeleteCallback`, no `node-delete` — those belong to the user Delete command)."
+            },
+            {
+              "kind": "method",
+              "name": "deleteNodes",
+              "return": {
+                "type": {
+                  "text": "{ removed: number; blocked: number }"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "paths",
+                  "optional": true,
+                  "type": {
+                    "text": "string[]"
+                  }
+                }
+              ],
+              "description": "The user's Delete command (the Delete key / the `delete` menu action) on `paths` — default:\nthe selection, else the focused node. `beforeDeleteCallback` may narrow or block it; fires\n`node-delete` with the pre-removal nodes. Programmatic removal without a veto: removeNodes."
             },
             {
               "kind": "method",
@@ -8655,13 +9053,13 @@
             },
             {
               "kind": "field",
-              "name": "shouldUseInternalSearchIndex",
+              "name": "isInternalSearchIndexEnabled",
               "privacy": "public",
               "type": {
                 "text": "boolean"
               },
               "default": "true",
-              "attribute": "use-internal-search-index",
+              "attribute": "enable-internal-search-index",
               "description": "Build the internal FlexSearch index that filterNodes / searchNodes / search-term query (default on; `false` = no index, search finds nothing)."
             },
             {
@@ -8707,13 +9105,13 @@
             },
             {
               "kind": "field",
-              "name": "searchResultLimit",
+              "name": "maxSearchResultCount",
               "privacy": "public",
               "type": {
                 "text": "number"
               },
               "default": "1000",
-              "attribute": "search-result-limit",
+              "attribute": "max-search-result-count",
               "description": "Max matches a search / filter returns (default 1000; FlexSearch's own silent default was 100). Check `search-status-change` `detail.isLimited` to tell users the result was truncated."
             },
             {
@@ -9097,13 +9495,13 @@
             },
             {
               "kind": "field",
-              "name": "shouldHandleKeyboardShortcuts",
+              "name": "isKeyboardShortcutsEnabled",
               "privacy": "public",
               "type": {
                 "text": "boolean"
               },
               "default": "true",
-              "attribute": "handle-keyboard-shortcuts",
+              "attribute": "enable-keyboard-shortcuts",
               "description": "Handle copy/cut/paste/delete keyboard shortcuts."
             },
             {
@@ -9204,13 +9602,13 @@
             },
             {
               "kind": "field",
-              "name": "rowAnimationLimit",
+              "name": "maxAnimatedRowCount",
               "privacy": "public",
               "type": {
                 "text": "number"
               },
               "default": "50",
-              "attribute": "row-animation-limit",
+              "attribute": "max-animated-row-count",
               "description": "Rows an expand reveals animate in (part of `motion`; `--wtv-row-animation-duration: 0s` turns off just the rows). At most this many animate per expand; the rest appear at once. 0 = none."
             },
             {
@@ -9322,6 +9720,27 @@
             },
             {
               "kind": "field",
+              "name": "navigationPreset",
+              "privacy": "public",
+              "type": {
+                "text": "'classic' | 'wai-aria'"
+              },
+              "default": "'classic'",
+              "attribute": "navigation-preset",
+              "description": "What the arrow keys do: `classic` (default — → enters a node, opening it first; ← goes to the parent) or `wai-aria` (→ opens, a second → enters; ← collapses, a second ← goes up; `*` expands the siblings)."
+            },
+            {
+              "kind": "field",
+              "name": "keyBindings",
+              "privacy": "public",
+              "type": {
+                "text": "TreeKeyBindings | null"
+              },
+              "attribute": "key-bindings",
+              "description": "Rebind keys on top of `navigation-preset` (JSON attribute or property): key chord in the core shortcut syntax (`\"Plus\"`, `\"Shift+End\"`, `\"*\"`) → a navigation action name from the closed set `NAVIGATION_ACTIONS` (`\"expandSiblings\"`, `\"focusNext\"`, …), or `null` = the tree ignores that key. Merged over the preset per chord; an unknown name is warned about and ignored. Spread `CLASSIC_KEY_BINDINGS` / `WAI_ARIA_KEY_BINDINGS` to build your own."
+            },
+            {
+              "kind": "field",
               "name": "isCheckboxesShown",
               "privacy": "public",
               "type": {
@@ -9373,7 +9792,7 @@
               },
               "default": "UNSET_PATHS",
               "attribute": "expanded-paths",
-              "description": "The expanded set. Assigning (any iterable of paths) replaces it — branches not listed collapse — silently: no `expanded-change` / `tree-change` (use `expandNodes` / `collapseNodes` to announce). Attribute: a JSON array (`[\"1\",\"1.2\"]`) or a comma-separated list. Reading returns the live set once built. Set before the first build it replaces the `expand-level` expansion; never set, the tree keeps its own; removing the attribute (or `el.expandedPaths = undefined`) after the build collapses all."
+              "description": "The expanded set. Assigning (any iterable of paths) replaces it — branches not listed collapse — silently: no `expanded-change` / `nodes-change` (use `expandNodes` / `collapseNodes` to announce). Attribute: a JSON array (`[\"1\",\"1.2\"]`) or a comma-separated list. Reading returns the live set once built. Set before the first build it replaces the `expand-level` expansion; never set, the tree keeps its own; removing the attribute (or `el.expandedPaths = undefined`) after the build collapses all."
             },
             {
               "kind": "field",
@@ -9664,7 +10083,7 @@
               "name": "beforeCutCallback",
               "privacy": "public",
               "type": {
-                "text": "(ctx: BeforeCopyCallbackContext) => string[] | false | void"
+                "text": "(ctx: BeforeCutCallbackContext) => string[] | false | void"
               },
               "description": "Runs before a cut (synchronous): `false` blocks, a `string[]` replaces the paths."
             },
@@ -10270,8 +10689,8 @@
               "description": "Hint: data is already in insert order (parents first, siblings ordered) — skips sorting the input; faster on big data."
             },
             {
-              "name": "use-internal-search-index",
-              "fieldName": "shouldUseInternalSearchIndex",
+              "name": "enable-internal-search-index",
+              "fieldName": "isInternalSearchIndexEnabled",
               "type": {
                 "text": "boolean"
               },
@@ -10305,8 +10724,8 @@
               "description": "Active search/filter term."
             },
             {
-              "name": "search-result-limit",
-              "fieldName": "searchResultLimit",
+              "name": "max-search-result-count",
+              "fieldName": "maxSearchResultCount",
               "type": {
                 "text": "number"
               },
@@ -10619,8 +11038,8 @@
               "description": "Let the tree perform the paste itself (vs delegating to onPaste)."
             },
             {
-              "name": "handle-keyboard-shortcuts",
-              "fieldName": "shouldHandleKeyboardShortcuts",
+              "name": "enable-keyboard-shortcuts",
+              "fieldName": "isKeyboardShortcutsEnabled",
               "type": {
                 "text": "boolean"
               },
@@ -10699,8 +11118,8 @@
               "description": "Indent per level in flat rendering, a CSS length (`20px`, `1.5rem`); a bare number means pixels (`flat-indent-size=\"20\"` → `20px`). Default `var(--wtv-indent-size)`."
             },
             {
-              "name": "row-animation-limit",
-              "fieldName": "rowAnimationLimit",
+              "name": "max-animated-row-count",
+              "fieldName": "maxAnimatedRowCount",
               "type": {
                 "text": "number"
               },
@@ -10787,6 +11206,23 @@
               "description": "Single- (default) or multi-node selection."
             },
             {
+              "name": "navigation-preset",
+              "fieldName": "navigationPreset",
+              "type": {
+                "text": "'classic' | 'wai-aria'"
+              },
+              "default": "'classic'",
+              "description": "What the arrow keys do: `classic` (default — → enters a node, opening it first; ← goes to the parent) or `wai-aria` (→ opens, a second → enters; ← collapses, a second ← goes up; `*` expands the siblings)."
+            },
+            {
+              "name": "key-bindings",
+              "fieldName": "keyBindings",
+              "type": {
+                "text": "TreeKeyBindings | null"
+              },
+              "description": "Rebind keys on top of `navigation-preset` (JSON attribute or property): key chord in the core shortcut syntax (`\"Plus\"`, `\"Shift+End\"`, `\"*\"`) → a navigation action name from the closed set `NAVIGATION_ACTIONS` (`\"expandSiblings\"`, `\"focusNext\"`, …), or `null` = the tree ignores that key. Merged over the preset per chord; an unknown name is warned about and ignored. Spread `CLASSIC_KEY_BINDINGS` / `WAI_ARIA_KEY_BINDINGS` to build your own."
+            },
+            {
               "name": "show-checkboxes",
               "fieldName": "isCheckboxesShown",
               "type": {
@@ -10829,7 +11265,7 @@
                 "text": "string[]"
               },
               "default": "UNSET_PATHS",
-              "description": "The expanded set. Assigning (any iterable of paths) replaces it — branches not listed collapse — silently: no `expanded-change` / `tree-change` (use `expandNodes` / `collapseNodes` to announce). Attribute: a JSON array (`[\"1\",\"1.2\"]`) or a comma-separated list. Reading returns the live set once built. Set before the first build it replaces the `expand-level` expansion; never set, the tree keeps its own; removing the attribute (or `el.expandedPaths = undefined`) after the build collapses all."
+              "description": "The expanded set. Assigning (any iterable of paths) replaces it — branches not listed collapse — silently: no `expanded-change` / `nodes-change` (use `expandNodes` / `collapseNodes` to announce). Attribute: a JSON array (`[\"1\",\"1.2\"]`) or a comma-separated list. Reading returns the live set once built. Set before the first build it replaces the `expand-level` expansion; never set, the tree keeps its own; removing the attribute (or `el.expandedPaths = undefined`) after the build collapses all."
             },
             {
               "name": "selected-paths",
@@ -10980,12 +11416,12 @@
               "description": "The expanded set changed (toggle, keyboard, expandNodes / collapseNodes, expandAll / collapseAll, accordion, data changes) — one event per change: synchronously right after an expand / collapse (after its `node-expand` / `node-collapse`), on the next microtask after a data change. `detail`: `{ paths }` = the whole new set (same as `expandedPaths`). Not fired for `{ isSilent: true }` operations nor for assigning `expandedPaths`. Twin: `onExpandedChange(detail)`."
             },
             {
-              "name": "nodes-reorder",
-              "description": "A sort (`sortNodes` / `sortAll` / the `sort*` menu items) with a `compareCallback` or `direction: \"desc\"` rewrote the `orderMember` values (10, 20, 30…) of the children of one parent — one event per parent; never without `orderMember`. `detail`: `{ parentPath, nodes, changes: [{ path, oldOrder, newOrder }] }`. Twin: `onNodesReorder(detail)`."
+              "name": "nodes-sort",
+              "description": "A sort (`sortNodes` / `sortAll` / the `sort*` menu items) with a `compareCallback` or `direction: \"desc\"` rewrote the `orderMember` values (10, 20, 30…) of the children of one parent — one event per parent; never without `orderMember`. `detail`: `{ parentPath, nodes, changes: [{ path, oldOrder, newOrder }] }`. Twin: `onNodesSort(detail)`."
             },
             {
-              "name": "tree-change",
-              "description": "The data / structure changed — add / insert / update / move / remove, `applyChanges`, add / insert / replace / removeBranch, paste, drop, duplicate, sort. One event per change (a compound op such as a multi-node drop fires once), on the microtask after it. Not for expand / select / check / focus nor for loading `nodes`; read the new state from `controller.nodes`. `detail`: the context only. Twin: `onTreeChange(detail)`."
+              "name": "nodes-change",
+              "description": "The data / structure changed — add / insert / update / move / remove, `processChanges`, add / insert / replace / removeBranch, paste, drop, duplicate, sort. One event per change (a compound op such as a multi-node drop fires once), on the microtask after it. Not for expand / select / check / focus nor for loading `nodes`; read the new state from `controller.nodes`. `detail`: the context only. Twin: `onNodesChange(detail)`."
             },
             {
               "name": "action",
@@ -11009,7 +11445,7 @@
             },
             {
               "name": "search-status-change",
-              "description": "A filter was applied or cleared (also the automatic re-filter when indexing completes). `detail`: `{ searchTerm, matchCount, isLimited, limit, isIndexing }` — `isLimited` = more matched than `search-result-limit` and the rest were cut off. Twin: `onSearchStatusChange(detail)`."
+              "description": "A filter was applied or cleared (also the automatic re-filter when indexing completes). `detail`: `{ searchTerm, matchCount, isLimited, limit, isIndexing }` — `isLimited` = more matched than `max-search-result-count` and the rest were cut off. Twin: `onSearchStatusChange(detail)`."
             },
             {
               "name": "container-resize",
@@ -11184,6 +11620,10 @@
               "description": "Row font size (default --*-font-size-sm)"
             },
             {
+              "name": "--wtv-font-weight-normal",
+              "description": "Normal weight (reads --base-font-weight-normal)"
+            },
+            {
               "name": "--wtv-font-weight-medium",
               "description": "Medium weight (reads --base-font-weight-medium)"
             },
@@ -11282,6 +11722,10 @@
             {
               "name": "--wtv-node-padding",
               "description": "Row pill padding"
+            },
+            {
+              "name": "--wtv-node-label-font-weight",
+              "description": "Weight of the built-in label (default --wtv-font-weight-normal, 400)"
             },
             {
               "name": "--wtv-node-border-radius",

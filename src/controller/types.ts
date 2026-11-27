@@ -14,7 +14,8 @@ import type {
   ProcessChangesResult
 } from '../ltree/types';
 import type { RenderStats } from '../renderer/render-coordinator';
-import type { TreeNavigationOverrides } from '../navigation';
+import type { NavigationPreset, TreeNavigationOverrides } from '../navigation';
+import type { TreeKeyBindings } from '../key-bindings';
 import type { PasteResult, ClipboardEntry, ClipboardOperation } from '../clipboard';
 import type { Index, SearchOptions } from 'flexsearch';
 
@@ -532,6 +533,10 @@ export interface TreeViewStateOptions<T> {
   selectionMode?: 'single' | 'multiple';
   /** Replace individual keyboard-navigation methods (merged over the defaults). */
   navigationOverrides?: TreeNavigationOverrides<T> | null;
+  /** What the arrow keys do: 'classic' (default) or 'wai-aria'. */
+  navigationPreset?: NavigationPreset;
+  /** Key chord → navigation action name (closed set) or null, merged over the preset's map. */
+  keyBindings?: TreeKeyBindings | null;
   isCheckboxesShown?: boolean;
   checkboxMode?: CheckboxMode;
   /** Which paths the selection EMITS in cascade mode. Default 'rolled-up'. */

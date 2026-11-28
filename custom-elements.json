@@ -9851,7 +9851,7 @@
               "type": {
                 "text": "(ctx: NodeContext) => string"
               },
-              "description": "Compute a node display label (overrides displayValueMember)."
+              "description": "Compute a node display label when displayValueMember is not set or the node lacks that field (the member wins)."
             },
             {
               "kind": "field",

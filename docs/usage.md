@@ -81,7 +81,7 @@ All attributes use kebab-case. Equivalent camelCase property setters exist on th
 | Attribute | Type | Default | Description |
 |-----------|------|---------|-------------|
 | `id-member` | `string` | `'id'` | Property name for node ID |
-| `path-member` | `string` | `'path'` | Property name for hierarchical path |
+| `path-member` | `string` | `'path'` | Property name for hierarchical path; a path must be unique — of two rows with one path the first in input order is kept, the other lands in `insertResult.failed` (`Duplicate path: …`) |
 | `display-value-member` | `string` | `'displayValue'` | Property name for display text |
 | `parent-path-member` | `string` | — | Property name for parent path (auto-calculated if omitted) |
 | `level-member` | `string` | — | Property name for depth level (auto-calculated if omitted) |
@@ -283,7 +283,7 @@ place — `renderNodeCallback` re-runs on the rendered rows too, so icons a cust
 
 | Property | Returns | Description |
 |----------|---------|-------------|
-| `getDisplayValueCallback` | `string` | Dynamic display value (overrides `displayValueMember`) |
+| `getDisplayValueCallback` | `string` | Dynamic display value — used when `displayValueMember` is not set or the node lacks that field (the member wins) |
 | `getSearchValueCallback` | `string` | Dynamic search value |
 | `getIsExpandedCallback` | `boolean` | Seed initial `isExpanded` per node |
 | `getIsCheckedCallback` | `boolean` | Seed initial `isChecked` per node |

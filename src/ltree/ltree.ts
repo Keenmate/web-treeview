@@ -256,6 +256,23 @@ export function createLTree<T>(
 
 	/** parentPath (member or derived from the path) + pathSegment = the path relative to the
 	 *  parent; a top-level node's segment is its whole path (a window "1.20.302" stays whole). */
+	/**
+	 * Keep the FIRST row of each path (input order) and hand every later one to `onDuplicate`.
+	 * Runs before the insert sort — which orders siblings by label — so a duplicate no longer
+	 * depends on which row's label sorts first. (= svelte-treeview)
+	 */
+	function dropDuplicatePaths(nodes: LTreeNode<T>[], onDuplicate: (node: LTreeNode<T>) => void): LTreeNode<T>[] {
+		const seen = new Set<string>();
+		return nodes.filter((node) => {
+			if (!seen.has(node.path)) {
+				seen.add(node.path);
+				return true;
+			}
+			onDuplicate(node);
+			return false;
+		});
+	}
+
 	function setParentAndSegment(node: LTreeNode<T>, row: T, sep: string): void {
 		node.parentPath = shouldCalculateParentPath ? getParentPath(node.path, sep) : getField(row, _parentPathMember!);
 		if (node.parentPath === node.path) node.parentPath = null;
@@ -492,6 +509,9 @@ export function createLTree<T>(
 				node.data = row;
 				return node;
 			}).filter((node): node is LTreeNode<T> => node !== null);
+			mappedData = dropDuplicatePaths(mappedData, (node) =>
+				conversionFailures.push({ node, originalData: node.data as T, error: `Duplicate path: ${node.path}` })
+			);
 
 			// Levels first (they need the whole batch — a window's levels count from its top node),
 			// then the per-node flags, whose callbacks / expandLevel read the level.
@@ -1675,6 +1695,9 @@ export function createLTree<T>(
 					return node;
 				})
 				.filter((node): node is LTreeNode<T> => node !== null);
+			mappedData = dropDuplicatePaths(mappedData, (node) =>
+				failed.push({ data: node.data as T, error: `Duplicate path: ${node.path}` })
+			);
 
 			resolveLevels(mappedData);
 			for (const node of mappedData) seedFlags(node, node.data as T);

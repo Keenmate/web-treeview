@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [2.0.0-rc07] - 2026-11-03
 
+### Fixed — a duplicate path keeps the first row (2026-11-28, = svelte-treeview)
+
+- Of two rows with the same path, `insertArray` (the `nodes` property) and `addBranch` now keep the **first in input order** and report the later ones in `failed` (`Duplicate path: …`). Before, the rows were sorted first — siblings by label — so the survivor was whichever label sorted first (the data fixture had to name its duplicate "X Duplicate Path" to sort last). e2e `data.spec.ts`, `branch-operations.spec.ts`.
+
+### Documented — `getDisplayValueCallback` runs after the member (2026-11-28)
+
+- Its description (inputs, `custom-elements.json`, `web-types.json`, docs/usage.md) said it overrides `displayValueMember`; the member wins when set and present on the node, the callback covers the rest, then `labels.noDisplayValue`. No behavior change; same order as svelte-treeview. `examples-data.html` DS02 spells it out.
+
 ### Added — `navigation-preset`: the WAI-ARIA arrow keys (2026-11-27, = svelte-treeview)
 
 - New attribute / property `navigation-preset` / `navigationPreset`: `'classic' | 'wai-aria'`. `'classic'` (default) is the behavior so far: → opens a node and moves into it, ← goes to the parent without collapsing. `'wai-aria'` is the WAI-ARIA tree pattern screen-reader users expect: → on a closed node opens it and keeps focus, on an open node moves to its first child; ← on an open node collapses it and keeps focus, on a closed node or a leaf moves to the parent; `*` expands every sibling. Enter, Backspace, Space, Home / End and PageUp / PageDown are the same in both; in a `dir="rtl"` tree ← / → swap as before. Three new navigation methods carry it — `expandOrFocusFirstChild`, `collapseOrFocusParent`, `expandSiblings` — on the element, `el.controller` and `navigationOverrides`; type `NavigationPreset`. docs/accessibility.md; guarded by e2e/keyboard-nav.spec.ts (`?preset=wai-aria`).

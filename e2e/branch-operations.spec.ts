@@ -68,6 +68,19 @@ test.describe('addBranch', () => {
     await expect(page.getByText('New-Child-B')).toBeVisible();
   });
 
+  test('of two rows with one path the FIRST in input order stays, even when the later label sorts first', async ({ page }) => {
+    const result = await page.evaluate(() => {
+      const res = (window as any).fixture.tree.addBranch('1', [
+        { id: 901, path: '1.9', name: 'Yankee' },
+        { id: 902, path: '1.9', name: 'Bravo' }
+      ]);
+      return { count: res.count, failed: res.failed };
+    });
+    expect(result.count).toBe(1);
+    expect(result.failed).toEqual([{ data: { id: 902, path: '1.9', name: 'Bravo' }, error: 'Duplicate path: 1.9' }]);
+    await expect(nodeByPath(page, '1.9')).toContainText('Yankee');
+  });
+
   test('inserts under "3" (a leaf) — succeeds and adds branch as descendants', async ({ page }) => {
     await page.getByTestId('btn-insert-under-3').click();
 

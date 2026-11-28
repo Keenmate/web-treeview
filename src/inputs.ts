@@ -266,7 +266,7 @@ export const INPUTS: readonly InputDef[] = [
   { configKey: 'getCustomStylesCallback', converter: cb(), on: 'update', type: '(ctx: TreeViewContext) => string | null', description: 'Returns a CSS string injected into the shadow root (`@import url(…)` works; an imported font is also linked in the document head). Wins over `customStyles`; comes after the page-wide layer, so it overrides it.' },
 
   // ── Callbacks — every one takes ONE ctx (`ctx.node` for the per-node ones) ──
-  { configKey: 'getDisplayValueCallback', converter: cb(), on: 'update', type: '(ctx: NodeContext) => string', description: 'Compute a node display label (overrides displayValueMember).' },
+  { configKey: 'getDisplayValueCallback', converter: cb(), on: 'update', type: '(ctx: NodeContext) => string', description: 'Compute a node display label when displayValueMember is not set or the node lacks that field (the member wins).' },
   { configKey: 'getSearchValueCallback', converter: cb(), on: 'update', type: '(ctx: NodeContext) => string', description: 'Compute the text a node is searched against.' },
   { configKey: 'getIsExpandedCallback', converter: cb(), on: 'update', type: '(ctx: NodeContext) => boolean', description: 'Whether a node starts expanded (overrides isExpandedMember).' },
   { configKey: 'getIsCheckedCallback', converter: cb(), on: 'update', type: '(ctx: NodeContext) => boolean', description: 'Whether a node starts checked (overrides isCheckedMember).' },

@@ -118,9 +118,9 @@
                 { id: 1, path: '1', name: 'Valid Root' },
                 { id: 2, path: '1.1', name: 'Valid Child' },
                 { id: 3, path: '2.1', name: 'Orphan (parent 2 missing)' },
-                // the first node in INSERT order keeps a clashing path; siblings are
-                // sorted by name before insert, so this one must sort after 'Valid Child'
-                { id: 4, path: '1.1', name: 'X Duplicate Path' },
+                // a clashing path: the first row in INPUT order keeps it, although the
+                // name sort puts this one first (2026-11-28, = svelte-treeview)
+                { id: 4, path: '1.1', name: 'Duplicate Path' },
                 { id: 5, path: '', name: 'Empty Path' },
                 { id: 6, path: '1.2', name: 'Another Valid Child' }
             ]);

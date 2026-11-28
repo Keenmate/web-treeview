@@ -134,7 +134,7 @@ test.describe('Insert Result and Validation', () => {
     const failedNames = (json.failedDetails as Array<{ originalData?: { name?: string } }>).
       map((d) => d.originalData?.name);
     expect(failedNames).toEqual(
-      expect.arrayContaining(['Orphan (parent 2 missing)', 'Empty Path', 'X Duplicate Path'])
+      expect.arrayContaining(['Orphan (parent 2 missing)', 'Empty Path', 'Duplicate Path'])
     );
     expect(json.failedDetails).toHaveLength(3);
   });

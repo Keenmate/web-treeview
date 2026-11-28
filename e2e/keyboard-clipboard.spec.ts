@@ -1,4 +1,4 @@
-import { test, expect, type Page, nodeByPath, nodeContent, logLines, loadFixture } from './fixtures';
+import { test, expect, type Page, nodeByPath, nodeContent, logLines, loadFixture, expectUnchanged } from './fixtures';
 
 /**
  * Built-in keyboard shortcuts (/test/keyboard-clipboard.html).
@@ -126,10 +126,10 @@ test.describe('enable-keyboard-shortcuts=false', () => {
     await page.keyboard.press('Control+c');
     await page.keyboard.press('Control+x');
     await page.keyboard.press('Delete');
-    await page.waitForTimeout(100);
-    expect(await clipboardOp(page)).toBeNull();
+    // none of the three shortcuts acts: no clipboard op, no node-copy / cut / delete in the log
+    expect(await expectUnchanged(() => clipboardOp(page))).toBeNull();
     await expect(nodeByPath(page, '1.2')).toBeVisible();
-    const lines = await logLines(page, LOG);
+    const lines = await expectUnchanged(() => logLines(page, LOG));
     expect(lines.filter((l) => /^node-(copy|cut|delete)/.test(l))).toEqual([]);
   });
 

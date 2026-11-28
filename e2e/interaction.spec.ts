@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator, nodeContent, loadFixture } from './fixtures';
+import { test, expect, Page, Locator, nodeContent, loadFixture, expectUnchanged } from './fixtures';
 
 /**
  * E2E coverage for /test/interaction.html — three trees exercising the rc03
@@ -171,6 +171,7 @@ test.describe('Click Behavior tree', () => {
   });
 
   test('shouldClickToggleCheckbox: plain click toggles checkbox and skips focus/selection', async ({ page }) => {
+    await page.clock.install(); // Date.now under test control: the double-click window is timed by it
     await gotoInteraction(page);
     const card = clickBehaviorCard(page);
 
@@ -187,7 +188,7 @@ test.describe('Click Behavior tree', () => {
 
     // Gap > 400ms so the re-click reads as a distinct single click rather than
     // a double-click (which the controller now consumes as a single gesture).
-    await page.waitForTimeout(450);
+    await page.clock.fastForward(450);
     await nodeContent(nodeInCard(card, '1.1')).click();
     await expect(checkboxInputOf(nodeInCard(card, '1.1'))).not.toBeChecked();
   });
@@ -234,6 +235,7 @@ test.describe('Click Behavior tree', () => {
   });
 
   test('expand-and-focus mode: clicking a node toggles its expand state', async ({ page }) => {
+    await page.clock.install(); // Date.now under test control: the double-click window is timed by it
     await gotoInteraction(page);
     const card = clickBehaviorCard(page);
 
@@ -245,12 +247,13 @@ test.describe('Click Behavior tree', () => {
 
     // Gap > 400ms so the re-click reads as a distinct single click, not a
     // double-click (which the controller consumes as a single open gesture).
-    await page.waitForTimeout(450);
+    await page.clock.fastForward(450);
     await nodeContent(docs).click();
     await expect(nodeInCard(card, '1.1')).toBeVisible();
   });
 
   test('expand mode: clicking a node toggles its expand state', async ({ page }) => {
+    await page.clock.install(); // Date.now under test control: the double-click window is timed by it
     await gotoInteraction(page);
     const card = clickBehaviorCard(page);
 
@@ -264,7 +267,7 @@ test.describe('Click Behavior tree', () => {
 
     // Gap > 400ms so the re-click reads as a distinct single click, not a
     // double-click (which the controller consumes as a single open gesture).
-    await page.waitForTimeout(450);
+    await page.clock.fastForward(450);
     await nodeContent(docs).click();
     await expect(nodeInCard(card, '1.1')).toBeVisible();
   });
@@ -298,8 +301,9 @@ test.describe('Click Behavior tree', () => {
     const docs = nodeContent(nodeInCard(card, '1'));
     await docs.click();
     await docs.click(); // within 400 ms: the double — consumed, no second toggle
-    await page.waitForTimeout(450);
     await expect(nodeInCard(card, '1.1')).toBeHidden();
+    // and it stays collapsed past the double-click window (no delayed re-toggle)
+    expect(await expectUnchanged(() => nodeInCard(card, '1.1').isVisible(), { duration: 600 })).toBe(false);
     await expect(outputValue(card, 'Focused Node')).toHaveText('(none)');
   });
 

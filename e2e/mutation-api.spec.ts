@@ -1,4 +1,4 @@
-import { test, expect, type Page, nodeByPath, logLines, loadFixture } from './fixtures';
+import { test, expect, expectUnchanged, type Page, nodeByPath, logLines, loadFixture } from './fixtures';
 
 /**
  * Programmatic mutation API (/test/mutation-api.html).
@@ -40,8 +40,7 @@ async function run(page: Page, expr: string) {
 /** Expect `n` nodes-change events since `before`, settled (no stragglers). */
 async function expectTreeChanges(page: Page, before: number, n: number) {
   await expect.poll(() => treeChanges(page)).toBe(before + n);
-  await page.waitForTimeout(100);
-  expect(await treeChanges(page)).toBe(before + n);
+  expect(await expectUnchanged(() => treeChanges(page))).toBe(before + n);
 }
 
 test('addNode adds a child; DOM reflects it; one nodes-change', async ({ page }) => {

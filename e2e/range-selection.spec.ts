@@ -1,4 +1,4 @@
-import { test, expect, type Page, nodeByPath, nodeContent, logLines, loadFixture } from './fixtures';
+import { test, expect, expectUnchanged, type Page, nodeByPath, nodeContent, logLines, loadFixture } from './fixtures';
 
 /**
  * Range selection and selection-mode gating (/test/range-selection.html).
@@ -94,8 +94,7 @@ test.describe("selectionMode='single'", () => {
     await load(page, '?mode=single');
     await click(page, '1.2');
     await page.keyboard.press('Control+a');
-    await page.waitForTimeout(100);
-    expect((await selected(page)).length).toBeLessThanOrEqual(1);
+    expect((await expectUnchanged(() => selected(page))).length).toBeLessThanOrEqual(1);
   });
 });
 

@@ -1,4 +1,4 @@
-import { test, expect, Page, loadFixture } from './fixtures';
+import { test, expect, expectUnchanged, Page, loadFixture } from './fixtures';
 
 /**
  * Node tooltips (show-node-tooltips + getNodeTooltipCallback), built on the shared
@@ -35,8 +35,8 @@ test('callback: hover shows a .wtv__tooltip with the text; leave hides it', asyn
 
 test('callback: a node with empty text gets no tooltip', async ({ page }) => {
 	await row(page, 'text', '1.2').hover();
-	await page.waitForTimeout(100);
-	await expect(page.locator('.wtv__tooltip')).toHaveCount(0);
+	// tooltip-delay=0: no tooltip turns up while the pointer rests on the row
+	expect(await expectUnchanged(() => page.locator('.wtv__tooltip').count())).toBe(0);
 });
 
 test('rich: callback returning an HTMLElement renders as the tooltip body', async ({ page }) => {
@@ -78,8 +78,8 @@ test('follow-cursor: a stationary hover anchors the tooltip to the cursor, not t
 test('disabled: no tooltip when show-node-tooltips is toggled off', async ({ page }) => {
 	await page.locator('#toggle').click(); // off
 	await row(page, 'text', '1').hover();
-	await page.waitForTimeout(100);
-	await expect(page.locator('.wtv__tooltip')).toHaveCount(0);
+	// tooltip-delay=0: no tooltip turns up while the pointer rests on the row
+	expect(await expectUnchanged(() => page.locator('.wtv__tooltip').count())).toBe(0);
 });
 
 // ── placement / offset / delay ──────────────────────────────────────────────
@@ -101,8 +101,8 @@ test('tooltip-placement="right" + tooltip-offset=24: the tooltip sits 24px right
 
 test('tooltip-delay attribute: no tooltip before the show delay, then it appears', async ({ page }) => {
 	await row(page, 'slow', '1.1').hover();
-	await page.waitForTimeout(350);
-	await expect(page.locator('#slow .wtv__tooltip.wtv__tooltip--visible')).toHaveCount(0);
+	// tooltip-delay=700: nothing shows during the first 350 ms of the hover
+	expect(await expectUnchanged(() => page.locator('#slow .wtv__tooltip.wtv__tooltip--visible').count(), { duration: 350 })).toBe(0);
 	await expect(page.locator('#slow .wtv__tooltip.wtv__tooltip--visible')).toBeVisible({ timeout: 2000 });
 });
 
@@ -111,7 +111,8 @@ test('tooltipDelay = { show, hide } (JS property): instant show, delayed hide', 
 	const tip = page.locator('#delayed .wtv__tooltip.wtv__tooltip--visible');
 	await expect(tip).toBeVisible({ timeout: 150 });
 	await page.mouse.move(0, 0);
-	await page.waitForTimeout(300);
+	// hide delay 800 ms: the tooltip stays up for the first 300 ms after leaving
+	expect(await expectUnchanged(() => tip.isVisible(), { duration: 300 })).toBe(true);
 	await expect(tip).toBeVisible();
 	await expect(page.locator('#delayed .wtv__tooltip')).toHaveCount(0, { timeout: 2000 });
 });

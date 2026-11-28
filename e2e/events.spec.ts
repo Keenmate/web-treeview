@@ -1,4 +1,4 @@
-import { test, expect, type Page, nodeByPath, nodeContent, loadFixture, attachEventRecorder, getRecordedEvents } from './fixtures';
+import { test, expect, type Page, nodeByPath, nodeContent, loadFixture, attachEventRecorder, getRecordedEvents, expectUnchanged } from './fixtures';
 
 /**
  * Event semantics (svelte-treeview parity, docs/parity.md §9). Fixture: test/events.html.
@@ -90,8 +90,8 @@ test.describe('nodes-change = structure only', () => {
     const r = await track(page, `t.expandNodes('1'); t.selectNodes(['1.1']); t.checkNodes(['3']); t.focusNode('2'); t.expandAll();`);
     expect(r.all).not.toContain('nodes-change');
     await nodeContent(nodeByPath(page, '1.2')).click();
-    await page.waitForTimeout(50);
-    expect(await log(page)).not.toContain('nodes-change');
+    // no nodes-change follows the click (it would land on the microtask after it)
+    expect(await expectUnchanged(async () => (await log(page)).includes('nodes-change'))).toBe(false);
   });
 
   test('each mutation fires exactly one nodes-change', async ({ page }) => {
@@ -140,13 +140,12 @@ test.describe('keyboard (WAI-ARIA)', () => {
     await nodeContent(nodeByPath(page, path)).click();
     await page.evaluate(() => { (window as any).fixture.log = []; });
     await page.keyboard.press(key);
-    await page.waitForTimeout(50);
   };
 
   test('Enter expands / collapses the focused node', async ({ page }) => {
     await make(page, { attrs: { 'click-behavior': 'select' } });
     await press(page, '1', 'Enter');
-    expect(await get(page, 'expandedPaths')).toEqual(['1']);
+    await expect.poll(() => get(page, 'expandedPaths')).toEqual(['1']);
     await page.keyboard.press('Enter');
     // The collapse lands after the rows animated out (motion).
     await expect.poll(() => get(page, 'expandedPaths')).toEqual([]);
@@ -155,12 +154,11 @@ test.describe('keyboard (WAI-ARIA)', () => {
   test('Space toggles the checkbox when checkboxes are shown (no expand)', async ({ page }) => {
     await make(page, { attrs: { 'click-behavior': 'select', 'show-checkboxes': '' } });
     await press(page, '1', 'Space');
-    expect(await get(page, 'checkedPaths')).toContain('1');
+    await expect.poll(() => get(page, 'checkedPaths')).toContain('1');
     expect(await get(page, 'expandedPaths')).toEqual([]);
     expect(await log(page)).toContain('checked-change');
     await page.keyboard.press('Space');
-    await page.waitForTimeout(50);
-    expect(await get(page, 'checkedPaths')).toEqual([]);
+    await expect.poll(() => get(page, 'checkedPaths')).toEqual([]);
   });
 
   test('Space toggles the focused node in the selection in multiple mode', async ({ page }) => {
@@ -168,15 +166,13 @@ test.describe('keyboard (WAI-ARIA)', () => {
     await nodeContent(nodeByPath(page, '2')).click();
     await page.keyboard.press('ArrowDown'); // -> 3 (replaces the selection)
     await press(page, '3', 'Space'); // click selected 3; Space toggles it out
-    expect(await get(page, 'selectedPaths')).toEqual([]);
+    await expect.poll(() => get(page, 'selectedPaths')).toEqual([]);
     expect(await get(page, 'expandedPaths')).toEqual([]);
     await page.keyboard.press('ArrowUp'); // -> 2 (selects 2)
     await page.keyboard.press('Space'); // toggles 2 out
-    await page.waitForTimeout(50);
-    expect(await get(page, 'selectedPaths')).toEqual([]);
+    await expect.poll(() => get(page, 'selectedPaths')).toEqual([]);
     await page.keyboard.press('Space'); // and back in
-    await page.waitForTimeout(50);
-    expect(await get(page, 'selectedPaths')).toEqual(['2']);
+    await expect.poll(() => get(page, 'selectedPaths')).toEqual(['2']);
   });
 
   test('Space selects the focused node in single mode (no expand)', async ({ page }) => {
@@ -184,11 +180,9 @@ test.describe('keyboard (WAI-ARIA)', () => {
     await nodeContent(nodeByPath(page, '1')).click();
     await page.evaluate(() => (window as any).fixture.tree.clearSelection(['1'])); // keeps the focus
     await page.keyboard.press('Space');
-    await page.waitForTimeout(50);
-    expect(await get(page, 'selectedPaths')).toEqual(['1']);
+    await expect.poll(() => get(page, 'selectedPaths')).toEqual(['1']);
     expect(await get(page, 'expandedPaths')).toEqual([]);
     await page.keyboard.press('Space'); // single mode: stays selected
-    await page.waitForTimeout(50);
-    expect(await get(page, 'selectedPaths')).toEqual(['1']);
+    expect(await expectUnchanged(() => get(page, 'selectedPaths'))).toEqual(['1']);
   });
 });

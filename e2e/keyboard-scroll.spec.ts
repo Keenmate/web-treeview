@@ -1,4 +1,4 @@
-import { test, expect, type Page, nodeByPath, nodeContent, loadFixture } from './fixtures';
+import { test, expect, expectUnchanged, type Page, nodeByPath, nodeContent, loadFixture } from './fixtures';
 
 /**
  * Keyboard navigation scrolls the focused node into view (svelte-treeview's
@@ -38,8 +38,7 @@ test('a move within the visible rows does not scroll', async ({ page }) => {
   await load(page);
   await page.keyboard.press('ArrowDown');
   await expect(focused(page)).toHaveAttribute('data-tree-path', '2');
-  await page.waitForTimeout(100);
-  expect(await boxScrollTop(page)).toBe(0);
+  expect(await expectUnchanged(() => boxScrollTop(page))).toBe(0);
 });
 
 test('End scrolls to the bottom, Home back to the top', async ({ page }) => {
@@ -76,8 +75,7 @@ test('a mouse click on a partly hidden row does not scroll', async ({ page }) =>
   });
   await page.mouse.click(point.x, point.y);
   await expect(focused(page)).not.toHaveAttribute('data-tree-path', '1');
-  await page.waitForTimeout(150);
-  expect(await boxScrollTop(page)).toBe(0);
+  expect(await expectUnchanged(() => boxScrollTop(page))).toBe(0);
 });
 
 test('a navigationOverrides.focusAndSelectNode override controls the scroll (no scroll when it does not)', async ({ page }) => {
@@ -86,8 +84,7 @@ test('a navigationOverrides.focusAndSelectNode override controls the scroll (no 
   await page.keyboard.press('PageDown');
   await page.keyboard.press('PageDown');
   await expect(focused(page)).toHaveAttribute('data-tree-path', '31');
-  await page.waitForTimeout(150);
-  expect(await boxScrollTop(page)).toBe(0);
+  expect(await expectUnchanged(() => boxScrollTop(page))).toBe(0);
 });
 
 test.describe('virtual scroll', () => {

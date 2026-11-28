@@ -1,4 +1,4 @@
-import { test, expect, type Page, type Locator, loadFixture } from './fixtures';
+import { test, expect, type Page, type Locator, loadFixture, expectUnchanged } from './fixtures';
 
 /**
  * The core interaction model (web-components-core `/actions`, SPEC §12.5 / §12.12):
@@ -95,8 +95,8 @@ test('beforeActionCallback returning false cancels the event and the built-in', 
   await page.evaluate(() => { (window as any).fixture.vetoBuiltIns = true; });
   await openMenu(page, '1');
   await item(page, '[data-action="collapse"]').click();
-  await page.waitForTimeout(50);
-  expect(await log(page)).toEqual(['before:collapse']);
+  await expect.poll(() => log(page)).toEqual(['before:collapse']);
+  expect(await expectUnchanged(() => log(page))).toEqual(['before:collapse']); // no onAction / event follows
   await expect(node(page, '1.1')).toBeVisible();
 });
 

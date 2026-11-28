@@ -1,4 +1,4 @@
-import { test, expect, type Page, nodeByPath, nodeContent, loadFixture } from './fixtures';
+import { test, expect, type Page, nodeByPath, nodeContent, loadFixture, expectUnchanged } from './fixtures';
 
 /**
  * Expansion state from data + the expanded-paths API (/test/expand-members.html).
@@ -69,9 +69,10 @@ test.describe('is-collapsible-member', () => {
     await load(page, 'collapsible');
     await expect(nodeByPath(page, '1.1')).toBeVisible();
     await toggleOf(page, '1').click();
-    await page.waitForTimeout(100);
+    // the click collapses nothing: the expanded set and the rows stay as they were
+    const state = async () => ({ expanded: await expanded(page), rows: await rows(page) });
+    expect((await expectUnchanged(state)).expanded).toContain('1');
     await expect(nodeByPath(page, '1.1')).toBeVisible();
-    expect(await expanded(page)).toContain('1');
   });
 
   test('a collapsible sibling still toggles', async ({ page }) => {
@@ -112,8 +113,7 @@ test.describe('expanded-change', () => {
     await page.evaluate(() => (window as any).fixture.tree.expandAll());
     await expect.poll(() => events(page)).toEqual(['1,1.1,1.1.1,2,2.1,3,3.1']);
     await page.evaluate(() => (window as any).fixture.tree.collapseAll(null, { isSilent: true }));
-    await page.waitForTimeout(50);
-    expect(await events(page)).toEqual(['1,1.1,1.1.1,2,2.1,3,3.1']);
+    expect(await expectUnchanged(() => events(page))).toEqual(['1,1.1,1.1.1,2,2.1,3,3.1']); // the silent collapse adds none
     await page.evaluate(() => { (window as any).fixture.tree.expandedPaths = ['3']; }); // silent
     await page.evaluate(() => (window as any).fixture.tree.expandNodes('1'));
     await expect.poll(() => events(page)).toEqual(['1,1.1,1.1.1,2,2.1,3,3.1', '1,3']);
@@ -125,8 +125,7 @@ test.describe('expanded-change', () => {
     await listen(page);
     await page.evaluate(() => (window as any).fixture.tree.toggleNodeExpanded('2', { isSilent: true }));
     await expect.poll(() => page.evaluate(() => (window as any).fixture.tree.expandedPaths)).toEqual(['2']);
-    await page.waitForTimeout(50);
-    expect(await events(page)).toEqual([]);
+    expect(await expectUnchanged(() => events(page))).toEqual([]); // silent: no expanded-change
     await page.evaluate(() => (window as any).fixture.tree.toggleNodeExpanded('3', { isExclusive: true }));
     await expect.poll(() => events(page)).toEqual(['3']);
   });
@@ -148,8 +147,7 @@ test.describe('expanded-change', () => {
     await expect.poll(() => rows(page)).toEqual(['1', '1.1', '1.1.1', '2', '2.1', '3', '3.1']);
     await page.evaluate(() => (window as any).fixture.tree.collapseAll(null, { isSilent: true }));
     await expect.poll(() => rows(page)).toEqual(['1', '2', '3']);
-    await page.waitForTimeout(50);
-    expect(await events(page)).toEqual([]);
+    expect(await expectUnchanged(() => events(page))).toEqual([]); // silent: no expanded-change
     expect(await page.evaluate(() => (window as any).fixture.nodeEvents)).toBe(0);
   });
 });

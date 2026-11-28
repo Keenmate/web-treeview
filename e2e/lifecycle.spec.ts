@@ -1,4 +1,4 @@
-import { test, expect, type Page, nodeByPath, nodeContent, logLines, loadFixture, attachFixtureInitScript } from './fixtures';
+import { test, expect, expectUnchanged, type Page, nodeByPath, nodeContent, logLines, loadFixture, attachFixtureInitScript } from './fixtures';
 
 /**
  * DOM move keeps state (decision D1, e2e-coverage-plan): a re-parent is
@@ -53,8 +53,8 @@ test('after a move, clicks and keys still work and fire exactly once', async ({ 
 
   await nodeContent(nodeByPath(page, '2')).click();
   await expect.poll(() => logLines(page, LOG)).toContain('node-click:2');
-  await page.waitForTimeout(100);
-  const clicks = (await logLines(page, LOG)).filter((l) => l.startsWith('node-click:'));
+  // no second (duplicate-listener) node-click follows
+  const clicks = await expectUnchanged(async () => (await logLines(page, LOG)).filter((l) => l.startsWith('node-click:')));
   expect(clicks).toEqual(['node-click:2']);
 
   await page.keyboard.press('ArrowUp');
@@ -78,7 +78,8 @@ test('a config change made while detached is applied on reconnect', async ({ pag
     const parent = t.parentElement;
     t.remove();
     t.setAttribute('show-checkboxes', 'false');
-    await new Promise((r) => setTimeout(r, 50));
+    // let the detached element's update cycle pass before it goes back in
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     parent.appendChild(t);
   });
   await expect(page.locator('.wtv__checkbox')).toHaveCount(0);
@@ -182,8 +183,8 @@ test('no duplicated listeners after N moves; detached = document listeners relea
   await page.evaluate(() => { document.querySelector('[data-testid="lc-log"]')!.textContent = ''; });
   await nodeContent(nodeByPath(page, '1')).click();
   await expect.poll(() => logLines(page, LOG)).toContain('node-click:1');
-  await page.waitForTimeout(100);
-  expect((await logLines(page, LOG)).filter((l) => l.startsWith('node-click:'))).toEqual(['node-click:1']);
+  // no second (duplicate-listener) node-click follows
+  expect(await expectUnchanged(async () => (await logLines(page, LOG)).filter((l) => l.startsWith('node-click:')))).toEqual(['node-click:1']);
   await page.keyboard.press('ArrowDown');
   await expect.poll(() => page.evaluate(() => (window as any).fixture.tree.focusedNode?.path)).toBe('2');
 });
@@ -215,23 +216,30 @@ test('core ready: `ready` attribute + :state(ready) after the first build, host 
 
 test('a deferred tree stays hidden (no ready) until release()', async ({ page }) => {
   await load(page);
-  const state = await page.evaluate(async () => {
+  await page.evaluate(() => {
     const el = document.createElement('web-treeview') as any;
     el.setAttribute('defer', '');
     el.nodes = [{ id: 1, path: '1', name: 'X' }];
     document.body.appendChild(el);
-    await new Promise((r) => setTimeout(r, 50));
-    const before = { ready: el.hasAttribute('ready'), visibility: getComputedStyle(el).visibility, rows: el.shadowRoot.querySelectorAll('.wtv__node').length };
+    (window as any).fixture.deferred = el;
+  });
+  const readDeferred = () => page.evaluate(() => {
+    const el = (window as any).fixture.deferred;
+    return { ready: el.hasAttribute('ready'), visibility: getComputedStyle(el).visibility, rows: el.shadowRoot.querySelectorAll('.wtv__node').length };
+  });
+  // it stays unbuilt and hidden for as long as release() isn't called
+  const before = await expectUnchanged(readDeferred);
+  expect(before).toEqual({ ready: false, visibility: 'hidden', rows: 0 });
+  await page.evaluate(async () => {
+    const el = (window as any).fixture.deferred;
     el.release();
     await el.whenReady();
     await new Promise((r) => requestAnimationFrame(() => r(null)));
-    const after = { ready: el.hasAttribute('ready'), visibility: getComputedStyle(el).visibility, rows: el.shadowRoot.querySelectorAll('.wtv__node').length };
-    return { before, after };
   });
-  expect(state.before).toEqual({ ready: false, visibility: 'hidden', rows: 0 });
-  expect(state.after.ready).toBe(true);
-  expect(state.after.visibility).toBe('visible');
-  expect(state.after.rows).toBe(1);
+  const after = await readDeferred();
+  expect(after.ready).toBe(true);
+  expect(after.visibility).toBe('visible');
+  expect(after.rows).toBe(1);
 });
 
 test('destroy() tears the tree engine down: methods become no-ops, isDestroyed', async ({ page }) => {

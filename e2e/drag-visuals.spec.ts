@@ -1,4 +1,4 @@
-import { test, expect, type Page, nodeByPath, nodeContent, logLines, CDP_TOUCH_ONLY, touchDrag, centerOf, loadFixture } from './fixtures';
+import { test, expect, expectUnchanged, type Page, nodeByPath, nodeContent, logLines, CDP_TOUCH_ONLY, touchDrag, centerOf, loadFixture } from './fixtures';
 
 /**
  * Drag visuals, reject feedback and the tree drop zone (/test/drag-visuals.html).
@@ -186,8 +186,8 @@ test.describe('drop reject (desktop, real drag)', () => {
   test('dropping on a no-drop node is refused: no move, no node-drop', async ({ page, browserName }) => {
     await load(page);
     await realDrag(page, '4', '2');
-    await page.waitForTimeout(200);
-    expect((await logLines(page, LOG)).some((l) => l.startsWith('node-drop:'))).toBe(false);
+    // The refused drop never turns into a node-drop.
+    expect(await expectUnchanged(async () => (await logLines(page, LOG)).some((l) => l.startsWith('node-drop:')))).toBe(false);
     await expect(nodeByPath(page, '4')).toBeVisible();
   });
 
@@ -286,8 +286,8 @@ test.describe('touch: drag reject + touch-drag-delay', () => {
   test('touch-drag-delay sets the long-press hold before the ghost appears', async ({ page }) => {
     await load(page, '?touch-drag-delay=900');
     await touch(page, 'touchstart', '4');
-    await page.waitForTimeout(500);
-    await expect(page.locator('.wtv__touch-ghost')).toHaveCount(0);
+    // No ghost during the first 500 ms of the 900 ms hold …
+    expect(await expectUnchanged(() => page.locator('.wtv__touch-ghost').count(), { duration: 500 })).toBe(0);
     await expect(page.locator('.wtv__touch-ghost')).toHaveCount(1, { timeout: 2000 });
     await touch(page, 'touchend', '4');
   });

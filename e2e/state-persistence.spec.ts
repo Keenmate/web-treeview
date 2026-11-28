@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator, loadFixture } from './fixtures';
+import { test, expect, expectUnchanged, Page, Locator, loadFixture } from './fixtures';
 
 /**
  * Regression for the web-grid-style state-off-nodes refactor.
@@ -43,11 +43,14 @@ function isExpanded(page: Page, path: string): Promise<boolean> {
 // that's what the A2 guard fixed (see the "A2 guard" describe block below), so
 // the old force-by-same-value trick is now a no-op and can't be used here.
 async function forceRebuild(page: Page) {
+  const label = node(page, '1').locator('.wtv__node-content').first();
+  const labelBefore = (await label.textContent()) ?? '';
   await page.evaluate(() => {
     const el = document.getElementById('tree') as any;
     el.displayValueMember = el.displayValueMember === 'name' ? 'id' : 'name';
   });
-  await page.waitForTimeout(250);
+  // the rebuilt tree renders the other member as the label
+  await expect(label).not.toHaveText(labelBefore);
 }
 
 // Count controller LTree recreations by watching the init logger, which emits
@@ -113,7 +116,8 @@ test.describe('A2 guard — cosmetic resends do not recreate the tree', () => {
       const el = document.getElementById('tree') as any;
       el.displayValueMember = el.displayValueMember; // same string → no real change
     });
-    await page.waitForTimeout(250);
+    // no recreation is logged after the resend
+    await expectUnchanged(() => recreations.length);
 
     expect(recreations).toHaveLength(0); // pre-A2 this logged a recreation
   });
@@ -126,8 +130,7 @@ test.describe('A2 guard — cosmetic resends do not recreate the tree', () => {
       // A different real member is a genuine change the guard must catch.
       el.displayValueMember = 'id';
     });
-    await page.waitForTimeout(250);
 
-    expect(recreations.length).toBeGreaterThan(0);
+    await expect.poll(() => recreations.length).toBeGreaterThan(0);
   });
 });

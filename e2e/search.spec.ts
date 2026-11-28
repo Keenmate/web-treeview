@@ -59,7 +59,6 @@ async function fillUntilCounter(page: Page, query: string, match: RegExp | strin
       async () => {
         await input.fill('');
         await input.fill(query);
-        await page.waitForTimeout(150);
         return (await searchCounter(page).textContent()) ?? '';
       },
       { timeout: 20_000 }

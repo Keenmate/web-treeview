@@ -1,4 +1,4 @@
-import { test, expect, type Page, nodeByPath, loadFixture } from './fixtures';
+import { test, expect, expectUnchanged, type Page, nodeByPath, loadFixture } from './fixtures';
 
 /**
  * Search configuration (/test/search-config.html).
@@ -77,10 +77,10 @@ test.describe('filterNodes()', () => {
 test.describe('enable-internal-search-index="false"', () => {
   test('searchNodes returns nothing and filterNodes leaves the tree alone', async ({ page }) => {
     await load(page, 'off');
-    await page.waitForTimeout(200);
-    expect(await found(page, 'capital')).toEqual([]);
+    // no index ever builds: searchNodes stays empty past the time the other trees take to index
+    expect(await expectUnchanged(() => found(page, 'capital'))).toEqual([]);
     await page.evaluate(() => (window as any).fixture.tree.filterNodes('capital'));
-    await page.waitForTimeout(100);
-    expect(await rowNames(page)).toEqual(ALL);
+    // and filterNodes never narrows the rows
+    expect(await expectUnchanged(() => rowNames(page))).toEqual(ALL);
   });
 });

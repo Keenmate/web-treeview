@@ -1,4 +1,4 @@
-import { test, expect, type Page, type Locator, nodeByPath, nodeContent, logLines, loadFixture } from './fixtures';
+import { test, expect, expectUnchanged, type Page, type Locator, nodeByPath, nodeContent, logLines, loadFixture } from './fixtures';
 
 /**
  * beforeDropCallback / beforeDragStartCallback (/test/drag-hooks.html).
@@ -52,8 +52,8 @@ test.describe('beforeDropCallback', () => {
     await load(page, '?drop=veto');
     await dragOnto(row(page, '3.1'), row(page, '4'));
     await expect.poll(() => logLines(page, LOG)).toContain('before-drop:D1:child:Trash:move');
-    await page.waitForTimeout(100);
-    expect(await parentOf(page, 'D1')).toBe('Drafts');
+    // The veto holds: D1 stays put and no node-drop follows.
+    expect(await expectUnchanged(() => parentOf(page, 'D1'))).toBe('Drafts');
     expect(await drops(page)).toEqual([]);
   });
 
@@ -84,8 +84,8 @@ test.describe('beforeDropCallback', () => {
     await load(page, '?drop=async-veto');
     await dragOnto(row(page, '3.1'), row(page, '4'));
     await expect.poll(() => logLines(page, LOG)).toContain('before-drop:D1:child:Trash:move');
-    await page.waitForTimeout(200);
-    expect(await parentOf(page, 'D1')).toBe('Drafts');
+    // The async veto holds: D1 stays put and no node-drop follows once the promise settles.
+    expect(await expectUnchanged(() => parentOf(page, 'D1'))).toBe('Drafts');
     expect(await drops(page)).toEqual([]);
   });
 
@@ -112,8 +112,8 @@ test.describe('beforeDragStartCallback', () => {
     await load(page, '?start=veto');
     await dragOnto(row(page, '3.1'), row(page, '4'));
     await expect.poll(() => logLines(page, LOG)).toContain('before-drag-start:3.1');
-    await page.waitForTimeout(100);
-    expect(await parentOf(page, 'D1')).toBe('Drafts');
+    // The veto holds: D1 stays put and no node-drop follows.
+    expect(await expectUnchanged(() => parentOf(page, 'D1'))).toBe('Drafts');
     expect(await drops(page)).toEqual([]);
   });
 });

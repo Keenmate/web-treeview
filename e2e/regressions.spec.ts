@@ -1,4 +1,4 @@
-import { test, expect, type Page, nodeByPath, nodeContent, logLines, loadFixture } from './fixtures';
+import { test, expect, expectUnchanged, type Page, nodeByPath, nodeContent, logLines, loadFixture } from './fixtures';
 
 /**
  * Regressions from svelte-treeview's 2026-11-19 review (svelte-treeview
@@ -241,11 +241,12 @@ test.describe('B3: keyboard toggle = the toggle glyph', () => {
   test('Enter / Backspace do not collapse a non-collapsible node', async ({ page }) => {
     await label(page, '3', 'acc').click();
     await page.keyboard.press('Enter');
-    await page.waitForTimeout(400);
+    // no collapse starts: the child row stays rendered through the window a collapse would take
+    expect(await expectUnchanged(() => row(page, '3.1', 'acc').count(), { duration: 400 })).toBe(1);
     await expect(row(page, '3.1', 'acc')).toBeVisible();
     await label(page, '3.1', 'acc').click();
     await page.keyboard.press('Backspace');
-    await page.waitForTimeout(400);
+    expect(await expectUnchanged(() => row(page, '3.1', 'acc').count(), { duration: 400 })).toBe(1);
     await expect(row(page, '3.1', 'acc')).toBeVisible();
   });
 });

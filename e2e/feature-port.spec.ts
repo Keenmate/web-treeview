@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator, nodeContent, nodeByPath, loadFixture } from './fixtures';
+import { test, expect, Page, Locator, nodeContent, nodeByPath, loadFixture, expectUnchanged } from './fixtures';
 
 /**
  * E2E coverage for /test/feature-port.html — the rc-cycle features ported from
@@ -64,9 +64,8 @@ test.describe('onNodeDoubleClick', () => {
   test('a single click does not fire it', async ({ page }) => {
     await goto(page);
     await nodeContent(nodeAt(page, '1')).click();
-    // Give any (incorrect) double-click detection a chance to flush.
-    await page.waitForTimeout(450);
-    await expect(dblLog(page)).toHaveText('');
+    // No double-click is detected, even past the 400 ms double-click window.
+    expect(await expectUnchanged(() => dblLog(page).textContent(), { duration: 600 })).toBe('');
   });
   test('a Ctrl+click on another node in between breaks the double-click (NOTES #25)', async ({ page }) => {
     await goto(page);
@@ -78,8 +77,7 @@ test.describe('onNodeDoubleClick', () => {
       content('2').dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, ctrlKey: true }));
       content('1').dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
     });
-    await page.waitForTimeout(100);
-    await expect(dblLog(page)).toHaveText('');
+    expect(await expectUnchanged(() => dblLog(page).textContent())).toBe(''); // no double-click
   });
 
   test('a toggle click in between breaks it too', async ({ page }) => {
@@ -93,8 +91,7 @@ test.describe('onNodeDoubleClick', () => {
       toggle.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
       content.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
     });
-    await page.waitForTimeout(100);
-    await expect(dblLog(page)).toHaveText('');
+    expect(await expectUnchanged(() => dblLog(page).textContent())).toBe(''); // no double-click
   });
 });
 

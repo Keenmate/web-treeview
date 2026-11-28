@@ -1,4 +1,4 @@
-import { test, expect, type Page, nodeByPath, nodeContent, loadFixture } from './fixtures';
+import { test, expect, expectUnchanged, type Page, nodeByPath, nodeContent, loadFixture } from './fixtures';
 
 /**
  * Logging is silent by default; the core /logging controls turn it on; debug
@@ -35,22 +35,21 @@ async function exercise(page: Page) {
   await nodeContent(nodeByPath(page, '1.1')).dragTo(nodeContent(nodeByPath(page, '2')), {
     targetPosition: { x: box.width * 0.8, y: box.height / 2 }
   });
-  await page.waitForTimeout(200);
 }
 
 test('silent by default: building, clicking, expanding and dragging log nothing', async ({ page }) => {
   const logs = collectConsole(page);
   await load(page);
   await exercise(page);
-  expect(logs).toEqual([]);
+  // nothing logged, not even late (after the drop settles)
+  expect(await expectUnchanged(() => [...logs])).toEqual([]);
 });
 
 test('TREEVIEW:UI is silent until logging.enableLogging() turns the categories on', async ({ page }) => {
   const logs = collectConsole(page);
   await load(page);
   await nodeByPath(page, '1').locator('> .wtv__node-row .wtv__toggle-icon').first().click();
-  await page.waitForTimeout(100);
-  expect(logs.some((l) => l.includes('TREEVIEW:UI'))).toBe(false);
+  expect(await expectUnchanged(() => logs.some((l) => l.includes('TREEVIEW:UI')))).toBe(false);
   await page.evaluate(() => (window as any).components['web-treeview'].logging.enableLogging());
   logs.length = 0;
   // toggling a branch logs on TREEVIEW:UI (silent before enableLogging)
@@ -66,12 +65,11 @@ test('el.enableLogging() turns on the engine lines of that one tree, labelled wi
   // toggling a branch logs on the engine's TREEVIEW:UI; the drag on TREEVIEW:DRAG
   await exercise(page);
   await expect.poll(() => logs.some((l) => l.includes('TREEVIEW:UI') && l.includes('#tree') && l.includes('Node collapsed'))).toBe(true);
-  expect(logs.some((l) => l.includes('TREEVIEW:DRAG') && l.includes('#tree'))).toBe(true);
+  await expect.poll(() => logs.some((l) => l.includes('TREEVIEW:DRAG') && l.includes('#tree'))).toBe(true);
   await page.evaluate(() => (window as any).fixture.tree.disableLogging());
   logs.length = 0;
   await nodeContent(nodeByPath(page, '2')).click();   // "Node clicked" — silent now
-  await page.waitForTimeout(100);
-  expect(logs).toEqual([]);
+  expect(await expectUnchanged(() => [...logs])).toEqual([]);
 });
 
 test.describe('debug smoke', () => {

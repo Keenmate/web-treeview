@@ -1,4 +1,4 @@
-import { test, expect, type Page, loadFixture } from './fixtures';
+import { test, expect, expectUnchanged, type Page, loadFixture } from './fixtures';
 
 /**
  * Motion level (core rc17, SPEC §12.16): /test/motion.html. The tree reads its speeds from
@@ -81,8 +81,11 @@ test.describe('the OS reduced-motion setting wins', () => {
   test('even over motion="smooth"', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await load(page);
-    await page.evaluate(() => document.getElementById('tree')!.setAttribute('motion', 'smooth'));
-    await page.waitForTimeout(100);
-    expect(await tokens(page)).toEqual({ normal: '0s', slow: '0s', scroll: 'auto' });
+    await page.evaluate(() => {
+      const tree = document.getElementById('tree') as any;
+      tree.setAttribute('motion', 'smooth');
+      return tree.whenSettled();
+    });
+    expect(await expectUnchanged(() => tokens(page))).toEqual({ normal: '0s', slow: '0s', scroll: 'auto' });
   });
 });

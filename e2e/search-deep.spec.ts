@@ -1,4 +1,4 @@
-import { test, expect, Page, loadFixture } from './fixtures';
+import { test, expect, Page, Locator, loadFixture } from './fixtures';
 
 /**
  * Regression: search hit in a collapsed deep branch must expand ancestors AND
@@ -17,6 +17,14 @@ import { test, expect, Page, loadFixture } from './fixtures';
 const TARGET_NAME = 'ZZTARGETUNIQUE';
 const TARGET_PATH = '9.7.10';
 
+// The row lies within the scroll container's box (scrollToPath may scroll smoothly — poll it).
+async function isInsideContainer(page: Page, rowLocator: Locator): Promise<boolean> {
+  const containerBox = await page.getByTestId('scroll-container').boundingBox();
+  const rowBox = await rowLocator.boundingBox();
+  if (!containerBox || !rowBox) return false;
+  return rowBox.y >= containerBox.y - 1 && rowBox.y + rowBox.height <= containerBox.y + containerBox.height + 1;
+}
+
 async function fillUntilCounter(page: Page, query: string, expected: string) {
   const input = page.getByTestId('search-input');
   await expect
@@ -24,7 +32,6 @@ async function fillUntilCounter(page: Page, query: string, expected: string) {
       async () => {
         await input.fill('');
         await input.fill(query);
-        await page.waitForTimeout(150);
         return (await page.getByTestId('result-count').textContent()) ?? '';
       },
       { timeout: 15_000 }
@@ -44,7 +51,7 @@ test('search-result navigation expands ancestors and scrolls a collapsed-branch 
   await expect(targetRow).toBeVisible();
   await expect(targetRow.locator('.node-name')).toHaveText(TARGET_NAME);
 
-  await page.waitForTimeout(800);
+  await expect.poll(() => isInsideContainer(page, targetRow)).toBe(true);
 
   const container = page.getByTestId('scroll-container');
   const containerBox = await container.boundingBox();
@@ -63,14 +70,14 @@ test('sequential search to a different collapsed branch scrolls there too', asyn
   await fillUntilCounter(page, TARGET_NAME, '1');
   const first = page.locator(`.wtv__node[data-tree-path="${TARGET_PATH}"]`).first();
   await expect(first).toBeVisible();
-  await page.waitForTimeout(800);
+  await expect.poll(() => isInsideContainer(page, first)).toBe(true);
 
   await fillUntilCounter(page, 'AATARGETUNIQUE', '1');
   const secondPath = '2.3.10';
   const second = page.locator(`.wtv__node[data-tree-path="${secondPath}"]`).first();
   await expect(second).toBeVisible();
 
-  await page.waitForTimeout(800);
+  await expect.poll(() => isInsideContainer(page, second)).toBe(true);
 
   const container = page.getByTestId('scroll-container');
   const containerBox = await container.boundingBox();

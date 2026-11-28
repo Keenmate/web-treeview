@@ -1,4 +1,4 @@
-import { test, expect, type Page, CDP_TOUCH_ONLY, touchDrag, centerOf, nodeByPath, nodeContent, loadFixture } from './fixtures';
+import { test, expect, type Page, CDP_TOUCH_ONLY, touchDrag, centerOf, nodeByPath, nodeContent, loadFixture, expectUnchanged } from './fixtures';
 
 /**
  * Touch drag inside the shadow root, through core `createPointerDrag` (real touch input via CDP).
@@ -48,8 +48,8 @@ test('touch drag: styled ghost in a core layer, highlight and drop on the target
   expect(style.shadow).not.toBe('none');
 
   await touchDrag(page, [
-    { type: 'touchMove', x: from.x, y: from.y + 15, waitMs: 30 },
-    { type: 'touchMove', ...to, waitMs: 30 },
+    { type: 'touchMove', x: from.x, y: from.y + 15 },
+    { type: 'touchMove', ...to },
   ]);
   await expect(host.locator('.wtv__node[data-tree-path="2"] .wtv__node-content').first())
     .toHaveClass(/wtv__node-content--glow-/);
@@ -67,11 +67,12 @@ test('a finger that moves before the long press scrolls instead: no ghost, no dr
   const from = await centerOf(pill(page, '1.1'));
   const to = await centerOf(pill(page, '2'));
   await touchDrag(page, [
-    { type: 'touchStart', ...from, waitMs: 50 },
-    { type: 'touchMove', x: from.x, y: from.y + 30, waitMs: 30 },
-    { type: 'touchMove', ...to, waitMs: 500 },
+    { type: 'touchStart', ...from },
+    { type: 'touchMove', x: from.x, y: from.y + 30 },
+    { type: 'touchMove', ...to },
   ]);
-  await expect(page.locator('.wtv__touch-ghost')).toHaveCount(0);
+  // Held past the long-press delay: the early move made it a scroll, so no ghost ever appears.
+  expect(await expectUnchanged(() => page.locator('.wtv__touch-ghost').count(), { duration: 500 })).toBe(0);
   await touchDrag(page, [{ type: 'touchEnd' }]);
   await expect(page.getByTestId('single-drop-count')).toHaveText('0');
 });
@@ -83,7 +84,7 @@ test('Escape cancels a touch drag: ghost and highlight gone, no drop', async ({ 
   const to = await centerOf(pill(page, '2'));
   await touchDrag(page, [{ type: 'touchStart', ...from }]);
   await expect(page.locator('.km-layer .wtv__touch-ghost')).toHaveCount(1);
-  await touchDrag(page, [{ type: 'touchMove', x: from.x, y: from.y + 15, waitMs: 30 }, { type: 'touchMove', ...to, waitMs: 30 }]);
+  await touchDrag(page, [{ type: 'touchMove', x: from.x, y: from.y + 15 }, { type: 'touchMove', ...to }]);
   await expect(pill(page, '2')).toHaveClass(/wtv__node-content--glow-/);
   await page.keyboard.press('Escape');
   await expect(page.locator('.wtv__touch-ghost')).toHaveCount(0);
@@ -97,8 +98,9 @@ test('touchDragDelay set live re-times the long press', async ({ page }) => {
   await expect(page.locator('#tree-single .wtv__node').first()).toBeVisible();
   await page.evaluate(() => { (document.getElementById('tree-single') as any).touchDragDelay = 1000; });
   await page.evaluate(() => (document.getElementById('tree-single') as any).whenSettled());
-  await touchDrag(page, [{ type: 'touchStart', ...(await centerOf(pill(page, '1.1'))), waitMs: 600 }]);
-  await expect(page.locator('.wtv__touch-ghost')).toHaveCount(0);
+  await touchDrag(page, [{ type: 'touchStart', ...(await centerOf(pill(page, '1.1'))) }]);
+  // Not after the default delay (600 ms in): only once the new 1000 ms have passed.
+  expect(await expectUnchanged(() => page.locator('.wtv__touch-ghost').count(), { duration: 600 })).toBe(0);
   await expect(page.locator('.wtv__touch-ghost')).toHaveCount(1, { timeout: 2000 });
   await touchDrag(page, [{ type: 'touchEnd' }]);
 });
@@ -125,8 +127,9 @@ test('a long press held on a locked node near the bottom edge does not auto-scro
   await touchDrag(page, [{ type: 'touchStart', ...row }]);
   await expect(pill(page, '1.1').locator('.wtv__drag-denied-badge')).toHaveCount(1);
   const before = await scroller.evaluate((s) => s.scrollTop);
-  await touchDrag(page, [{ type: 'touchMove', ...nearBottom, waitMs: 600 }]);
-  expect(await scroller.evaluate((s) => s.scrollTop)).toBe(before);
+  await touchDrag(page, [{ type: 'touchMove', ...nearBottom }]);
+  // Held in the edge zone: an auto-scroll would have moved it within this window.
+  expect(await expectUnchanged(() => scroller.evaluate((s) => s.scrollTop), { duration: 600 })).toBe(before);
   await touchDrag(page, [{ type: 'touchEnd' }]);
   await expect(pill(page, '1.1').locator('.wtv__drag-denied-badge')).toHaveCount(0);
   await expect(page.getByTestId('single-drop-count')).toHaveText('0');

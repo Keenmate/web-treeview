@@ -1,4 +1,4 @@
-import { test, expect, type Page, type Locator, nodeByPath, loadFixture } from './fixtures';
+import { test, expect, type Page, type Locator, nodeByPath, loadFixture, expectUnchanged } from './fixtures';
 
 /**
  * Screen-reader announcements through core `announce()` (the page's one polite
@@ -78,7 +78,8 @@ test.describe('drops', () => {
     await expect(nodeByPath(s, '2.1')).toBeAttached();   // the drop happened
     await search(page, 'silent', 'Ap');
     await expect(nodeByPath(s, '3')).toHaveCount(0);      // the search applied
-    await page.waitForTimeout(300);
-    expect(await region(page).count() === 0 || (await region(page).textContent()) === '').toBe(true);
+    // nothing is announced: the region stays absent / empty
+    const announced = async () => ((await region(page).count()) === 0 ? '' : (await region(page).textContent()) ?? '');
+    expect(await expectUnchanged(announced)).toBe('');
   });
 });

@@ -1,4 +1,4 @@
-import { test, expect, type Page, nodeByPath, nodeContent, logLines, loadFixture } from './fixtures';
+import { test, expect, type Page, nodeByPath, nodeContent, logLines, loadFixture, expectUnchanged } from './fixtures';
 
 /**
  * Context-menu render hooks, programmatic open + offsets, keyboard
@@ -135,9 +135,10 @@ test.describe('keyboard in the open menu', () => {
   test("a disabled item's shortcut does nothing", async ({ page }) => {
     await load(page);
     await nodeContent(nodeByPath(page, '1.1')).click({ button: 'right' });
+    await expect(menu(page)).toBeVisible();
     await page.keyboard.press('d');
-    await page.waitForTimeout(100);
-    expect(await logLines(page, LOG)).toEqual([]);
+    // the disabled item never fires
+    expect(await expectUnchanged(() => logLines(page, LOG))).toEqual([]);
     await expect(menu(page)).toBeVisible();
   });
 

@@ -1,4 +1,4 @@
-import { test, expect, type Page, nodeByPath, nodeContent, loadFixture, getRecordedEvents } from './fixtures';
+import { test, expect, expectUnchanged, type Page, nodeByPath, nodeContent, loadFixture, getRecordedEvents } from './fixtures';
 
 /**
  * svelte-treeview parity additions (docs/parity.md). Fixture: test/parity.html
@@ -108,8 +108,7 @@ test.describe('progressive render events', () => {
 
   test('no render events when the rows fit in the first batch', async ({ page }) => {
     await make(page);
-    await page.waitForTimeout(100);
-    expect(((await events(page)) as any[]).filter((e) => e.name.startsWith('render-'))).toEqual([]);
+    expect(await expectUnchanged(async () => ((await events(page)) as any[]).filter((e) => e.name.startsWith('render-')))).toEqual([]);
   });
 });
 
@@ -271,7 +270,8 @@ test.describe('node-title-overflow', () => {
     });
     await expect.poll(() => page.evaluate(() =>
       ((window as any).fixture.tree.shadowRoot.querySelector('.wtv__node-info-reveal') as HTMLElement).scrollTop)).toBeGreaterThan(0);
-    await page.waitForTimeout(150);
+    // the popover stays open after the scroll
+    expect(await expectUnchanged(() => reveal.count())).toBe(1);
     await expect(reveal).toHaveText(LONG);
   });
 });

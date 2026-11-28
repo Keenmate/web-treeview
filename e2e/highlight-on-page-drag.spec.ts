@@ -6,7 +6,8 @@ import { test, expect, type Page, loadFixture } from './fixtures';
  *
  * Real mouse drags (Chromium starts a native HTML5 drag). A live browser drag
  * pulses `dragover` continuously even when the mouse rests, Playwright only on
- * moves — `hold()` jiggles the mouse so the page tracker's heartbeat stays alive.
+ * moves — `jiggle()` / `pollWhileHolding()` jiggle the mouse so the page tracker's heartbeat
+ * (350 ms) stays alive while the test waits for the state.
  */
 
 const PAGE = 'highlight-on-page-drag';
@@ -19,11 +20,17 @@ async function moveTo(page: Page, p: Pt, steps = 8) {
   cur = p;
   await page.mouse.move(p.x, p.y, { steps });
 }
-async function hold(page: Page, ms = 300) {
-  for (let t = 0; t < ms; t += 60) {
-    await page.mouse.move(cur.x + ((t / 60) % 2), cur.y);
-    await page.waitForTimeout(60);
-  }
+/** A few one-pixel moves in place: each pulses `dragover` at the current point. */
+async function jiggle(page: Page, count = 3) {
+  for (let i = 0; i < count; i++) await page.mouse.move(cur.x + (i % 2), cur.y);
+}
+/** Poll `read` while jiggling in place between reads, so the drag stays alive until it matches. */
+function pollWhileHolding<T>(page: Page, read: () => Promise<T>) {
+  let i = 0;
+  return expect.poll(async () => {
+    await page.mouse.move(cur.x + (i++ % 2), cur.y);
+    return read();
+  }, { intervals: [60] });
 }
 const center = async (page: Page, sel: string): Promise<Pt> => {
   const b = (await page.locator(sel).boundingBox())!;
@@ -47,14 +54,14 @@ async function startDrag(page: Page) {
   await moveTo(page, leaf, 1);
   await page.mouse.down();
   await moveTo(page, { x: leaf.x + 40, y: leaf.y + 40 });
-  await hold(page);
+  await pollWhileHolding(page, async () => (await zone(page, 'armed')).armed).toBe(true);
 }
 
 test('a node drag anywhere arms the opted-in empty tree: armed attr + :state(armed) + its drop zone', async ({ page }) => {
   await loadFixture(page, PAGE);
   expect(await zone(page, 'armed')).toMatchObject({ armed: false, isArmed: false, zone: false });
   await startDrag(page);
-  expect(await zone(page, 'armed')).toEqual({ armed: true, isArmed: true, state: true, zone: true, active: false });
+  await pollWhileHolding(page, () => zone(page, 'armed')).toEqual({ armed: true, isArmed: true, state: true, zone: true, active: false });
   // not opted in → nothing; drag-drop-mode="none" → never armed
   expect(await zone(page, 'plain')).toMatchObject({ armed: false, zone: false });
   expect(await zone(page, 'locked')).toMatchObject({ armed: false, zone: false });
@@ -64,11 +71,9 @@ test('a node drag anywhere arms the opted-in empty tree: armed attr + :state(arm
 test('over the zone it is engaged; back on the page it stays armed; the drop / release disarms', async ({ page }) => {
   await startDrag(page);
   await moveTo(page, (await zoneCenter(page, 'armed'))!, 10);
-  await hold(page);
-  expect(await zone(page, 'armed')).toMatchObject({ armed: true, zone: true, active: true });
+  await pollWhileHolding(page, () => zone(page, 'armed')).toMatchObject({ armed: true, zone: true, active: true });
   await moveTo(page, await center(page, '#gutter'));
-  await hold(page);
-  expect(await zone(page, 'armed')).toMatchObject({ armed: true, zone: true, active: false });
+  await pollWhileHolding(page, () => zone(page, 'armed')).toMatchObject({ armed: true, zone: true, active: false });
   await page.mouse.up();
   await expect.poll(async () => (await zone(page, 'armed')).armed).toBe(false);
   expect(await zone(page, 'armed')).toMatchObject({ isArmed: false, zone: false });
@@ -88,16 +93,15 @@ test('empty drop zone: leaving it downwards across a fractional edge, then sidew
   // happens outside the zone (no further leave). The zone must still disengage.
   await startDrag(page);
   await moveTo(page, (await zoneCenter(page, 'placeholder'))!, 10);
-  await hold(page);
-  expect((await zone(page, 'placeholder')).active).toBe(true);
+  await pollWhileHolding(page, async () => (await zone(page, 'placeholder')).active).toBe(true);
   const r = await page.locator('#placeholder').evaluate((el: any) => {
     const b = el.shadowRoot.querySelector('.wtv__empty-zone').getBoundingClientRect();
     return { left: b.left, bottom: b.bottom, cx: b.left + b.width / 2 };
   });
   await moveTo(page, { x: r.cx, y: r.bottom + 0.3 }, 4);
-  await hold(page);
+  await jiggle(page);
   await moveTo(page, { x: r.left - 40, y: r.bottom + 0.3 }, 6);
-  await hold(page);
-  expect((await zone(page, 'placeholder')).active).toBe(false);
+  // Jiggling keeps dragover pulsing, so a heartbeat timeout can't be what disengages the zone.
+  await pollWhileHolding(page, async () => (await zone(page, 'placeholder')).active).toBe(false);
   await page.mouse.up();
 });

@@ -27,8 +27,8 @@ export * from './helpers';
 export const CDP_TOUCH_ONLY =
     'Touch drags are real touch input through CDP Input.dispatchTouchEvent (core createPointerDrag listens to pointer events), which only Chromium has';
 
-/** One step of a CDP touch gesture: a viewport point (none for touchEnd), then an optional wait. */
-export interface TouchStep { type: 'touchStart' | 'touchMove' | 'touchEnd'; x?: number; y?: number; waitMs?: number }
+/** One step of a CDP touch gesture: a viewport point (none for touchEnd). */
+export interface TouchStep { type: 'touchStart' | 'touchMove' | 'touchEnd'; x?: number; y?: number }
 
 /** Real touch input through CDP (Playwright has no touch drag): the browser turns it into pointer +
  *  touch events, as on a phone. Chromium only (`CDP_TOUCH_ONLY`). */
@@ -39,7 +39,8 @@ export async function touchDrag(page: Page, steps: TouchStep[]): Promise<void> {
     if (!cdp) touchSessions.set(page, (cdp = await page.context().newCDPSession(page)));
     for (const s of steps) {
         await cdp.send('Input.dispatchTouchEvent', { type: s.type, touchPoints: s.type === 'touchEnd' ? [] : [{ x: s.x!, y: s.y! }] });
-        if (s.waitMs) await page.waitForTimeout(s.waitMs);
+        // One rendered frame per step, like a finger: the browser dispatches each move on its own.
+        await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
     }
 }
 const touchSessions = new WeakMap<Page, CDPSession>();

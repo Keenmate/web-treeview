@@ -1,4 +1,4 @@
-import { test, expect, type Page, nodeByPath, nodeContent, loadFixture } from './fixtures';
+import { test, expect, type Page, nodeByPath, nodeContent, loadFixture, expectUnchanged } from './fixtures';
 
 /**
  * beforeScrollCallback + scrollToPath's shouldRevealContainer: /test/before-scroll.html —
@@ -86,8 +86,8 @@ test('keyboard: source "keyboard", nearest + instant, no reveal; false keeps the
   const before = await boxScrollTop(page);
   await page.keyboard.press('End');
   await expect(page.locator('.wtv__node[data-focused="true"]').first()).toHaveAttribute('data-tree-path', '1.60');
-  await page.waitForTimeout(150);
-  expect(await boxScrollTop(page)).toBe(before);
+  // the callback answered false: the box never scrolls
+  expect(await expectUnchanged(() => boxScrollTop(page))).toBe(before);
 });
 
 test('paste into a node: source "paste", nearest', async ({ page }) => {

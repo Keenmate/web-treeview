@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator, nodeByPath, nodeContent, loadFixture } from './fixtures';
+import { test, expect, Page, Locator, nodeByPath, nodeContent, loadFixture, expectUnchanged } from './fixtures';
 
 /**
  * E2E coverage for /test/keyboard-nav.html.
@@ -197,8 +197,7 @@ test.describe('Enter — toggle expand state of focused node', () => {
   test('Space does not expand / collapse', async ({ page }) => {
     await clickToFocus(page, '1');
     await page.keyboard.press('Space');
-    await page.waitForTimeout(50);
-    expect(await visibleCount(page)).toBe(18);
+    expect(await expectUnchanged(() => visibleCount(page))).toBe(18); // nothing expands / collapses
   });
 });
 
@@ -568,8 +567,7 @@ test("classic preset (default): * does nothing", async ({ page }) => {
   await page.keyboard.press('Enter'); // collapse Root-A
   await expect.poll(() => visibleCount(page)).toBe(11);
   await page.keyboard.press('*');
-  await page.waitForTimeout(100);
-  expect(await visibleCount(page)).toBe(11);
+  expect(await expectUnchanged(() => visibleCount(page))).toBe(11); // nothing expands
 });
 
 
@@ -600,9 +598,8 @@ test.describe('keyBindings — key chord → navigation action name, merged over
     await expect(page.getByTestId('focused-path')).toHaveText('1.2');
 
     await page.keyboard.press('Backspace'); // unbound: Root-A stays open
-    await page.waitForTimeout(100);
-    await expect(page.getByTestId('focused-path')).toHaveText('1.2');
-    expect(await visibleCount(page)).toBe(16);
+    const state = async () => ({ focused: (await page.getByTestId('focused-path').textContent())?.trim(), visible: await visibleCount(page) });
+    expect(await expectUnchanged(state)).toEqual({ focused: '1.2', visible: 16 });
   });
 
   test('a binding replaces the preset entry for the same chord (alias spelling too)', async ({ page }) => {

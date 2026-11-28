@@ -1,4 +1,4 @@
-import { test, expect, type Page, type Locator, loadFixture } from './fixtures';
+import { test, expect, expectUnchanged, type Page, type Locator, loadFixture } from './fixtures';
 
 /**
  * Row animation (docs/PLAN-row-animation.md) on /test/row-animation.html — mirror of
@@ -61,8 +61,8 @@ test('on: expandAll animates what it reveals (capped)', async ({ page }) => {
 test('on: a data reload re-renders without animating', async ({ page }) => {
   await page.getByTestId('reload').click();
   await expect(row(page, 'on', '1')).toBeVisible();
-  await page.waitForTimeout(100);
-  expect(await opening(page, 'on')).toEqual([]);
+  // no row picks up the opening class after the reload re-render
+  expect(await expectUnchanged(() => opening(page, 'on'))).toEqual([]);
 });
 
 test('motion="none": no reveal at all', async ({ page }) => {
@@ -83,6 +83,12 @@ test('reduced motion: no reveal at all', async ({ page }) => {
 const closing = (page: Page, id: string) =>
   page.evaluate((i) => [...document.getElementById(i)!.shadowRoot!.querySelectorAll('.wtv__node--closing')]
     .map((el) => el.getAttribute('data-tree-path')), id);
+const collapseState = async (page: Page, id: string, path: string, logTestId: string) => ({
+  rowCount: await row(page, id, path).count(),
+  inert: await row(page, id, path).evaluateAll((els) => els.map((el) => el.getAttribute('inert'))),
+  closing: await closing(page, id),
+  log: await page.getByTestId(logTestId).textContent(),
+});
 
 test('collapse: the hidden rows animate out (inert), then the node collapses and the event fires', async ({ page }) => {
   await toggle(page, 'on', '3');
@@ -99,7 +105,8 @@ test('collapse: toggling again mid-animation cancels it — the node stays open,
   await expect.poll(() => closing(page, 'on')).toEqual(['3.1']);
   await toggle(page, 'on', '3');
   expect(await closing(page, 'on')).toEqual([]);
-  await page.waitForTimeout(1300);
+  // the cancelled collapse never completes: rows, inert and the log stay put past the animation time
+  await expectUnchanged(() => collapseState(page, 'on', '3.1', 'collapse-log'), { duration: 1300 });
   await expect(row(page, 'on', '3.1')).toBeVisible();
   await expect(row(page, 'on', '3.1')).not.toHaveAttribute('inert', '');
   await expect(page.getByTestId('collapse-log')).toHaveText('');
@@ -156,7 +163,8 @@ test('collapseAll under a non-collapsible root: only the rows that hide animate,
 test('collapseNodes on a non-collapsible node: nothing animates, nothing collapses, no event', async ({ page }) => {
   await page.getByTestId('pinned-collapse-root').click();
   expect(await closing(page, 'pinned')).toEqual([]);
-  await page.waitForTimeout(1300);
+  // nothing collapses later either: rows and the log stay put past the animation time
+  await expectUnchanged(() => collapseState(page, 'pinned', '1.1.1', 'pinned-log'), { duration: 1300 });
   await expect(row(page, 'pinned', '1.1')).toBeVisible();
   await expect(row(page, 'pinned', '1.1.1')).toBeVisible();
   await expect(page.getByTestId('pinned-log')).toHaveText('');

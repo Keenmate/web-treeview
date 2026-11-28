@@ -328,9 +328,10 @@ test.describe('no-drop node (isDropAllowed=false)', () => {
 test.describe('drag-drop-mode same-tree gate', () => {
   async function setMode(page: Page, mode: string) {
     await page.evaluate((m) => {
-      document.getElementById('tree-single')!.setAttribute('drag-drop-mode', m);
+      const tree = document.getElementById('tree-single') as any;
+      tree.setAttribute('drag-drop-mode', m);
+      return tree.whenSettled();
     }, mode);
-    await page.waitForTimeout(50);
   }
 
   test("mode='self' allows a same-tree drop", async ({ page }) => {

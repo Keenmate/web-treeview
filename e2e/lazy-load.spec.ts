@@ -1,4 +1,4 @@
-import { test, expect, type Page, nodeByPath, nodeContent, logLines, loadFixture } from './fixtures';
+import { test, expect, expectUnchanged, type Page, nodeByPath, nodeContent, logLines, loadFixture } from './fixtures';
 
 /**
  * Lazy trees + expand/collapse events (/test/lazy-load.html).
@@ -60,7 +60,9 @@ test('the loaded branch collapses and re-expands without loading again', async (
 test('returning false keeps the node collapsed (no expand event)', async ({ page }) => {
   await load(page, 'cancel');
   await toggleOf(page, '4').click();
-  await page.waitForTimeout(100);
+  await expect.poll(() => log(page)).toContain('before:4');
+  // The cancel holds: the node never expands after the hook said no.
+  expect(await expectUnchanged(() => toggleOf(page, '4').getAttribute('class'))).not.toMatch(/expanded/);
   await expect(toggleOf(page, '4')).not.toHaveClass(/expanded/);
   await expect(label(page, 'Folder child')).toHaveCount(0);
   expect(await log(page)).toEqual(['before:4']);
@@ -148,15 +150,15 @@ test('API: expandNodes runs the hook (async load) and fires node-expand; collaps
 
 test('expandAll / collapseAll skip the hook and fire no per-node events (expanded-change only)', async ({ page }) => {
   await load(page);
-  const changes = await page.evaluate(() => {
-    const t = (window as any).fixture.tree;
-    let n = 0;
-    t.addEventListener('expanded-change', () => n++);
-    t.expandAll();
-    return new Promise<number>((r) => setTimeout(() => r(n), 50));
+  await page.evaluate(() => {
+    const fixture = (window as any).fixture;
+    fixture.expandedChanges = 0;
+    fixture.tree.addEventListener('expanded-change', () => fixture.expandedChanges++);
+    fixture.tree.expandAll();
   });
   await expect(label(page, 'Folder child')).toBeVisible();
-  expect(changes).toBe(1);
+  // exactly one expanded-change, and no late extra one
+  expect(await expectUnchanged(() => page.evaluate(() => (window as any).fixture.expandedChanges))).toBe(1);
   await page.evaluate(() => (window as any).fixture.tree.collapseAll());
   await expect(label(page, 'Folder child')).toHaveCount(0);
   expect(await log(page)).toEqual([]);

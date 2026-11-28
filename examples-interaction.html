@@ -12,9 +12,9 @@
         The library tracks three independent node states:
     </p>
     <ul>
-        <li><strong>focusedNode</strong> &mdash; single cursor row (clicks, arrow keys). Surfaces as <code>focus-change</code>; styled by <code>focused-node-class</code>.</li>
-        <li><strong>selectedPaths</strong> &mdash; the multi-select set (Ctrl/Shift+click). Surfaces as <code>selection-change</code>; styled by <code>selected-node-class</code>.</li>
-        <li><strong>checkedPaths</strong> &mdash; checkbox data state. Surfaces as <code>checked-change</code>.</li>
+        <li><strong>focusedNode</strong> &mdash; single cursor row (clicks, arrow keys). Surfaces as <code>focus-change</code> / <code>el.focusedNode</code>; styled by <code>focused-node-class</code>.</li>
+        <li><strong>selectedPaths</strong> &mdash; the multi-select set (Ctrl/Shift+click). Surfaces as <code>selection-change</code> / <code>el.selectedPaths</code>; styled by <code>selected-node-class</code>.</li>
+        <li><strong>checkedPaths</strong> &mdash; checkbox data state. Surfaces as <code>checked-change</code> / <code>el.checkedPaths</code>.</li>
     </ul>
     <p>
         With <code>selection-mode="multiple"</code>:
@@ -32,7 +32,7 @@
             <select id="in1-click-behavior">
                 <option value="expand-and-focus">expand-and-focus (select + expand)</option>
                 <option value="select">select (dbl-click to expand)</option>
-                <option value="expand">expand (no selection)</option>
+                <option value="expand">expand (a folder only toggles)</option>
             </select>
         </label>
         <label>
@@ -117,6 +117,7 @@
             <li><kbd>Shift</kbd>+click selects anchor &hellip; node (the anchor stays); <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+click <em>adds</em> that range to the selection.</li>
             <li><strong>About.tsx (locked)</strong> is not selectable: a click focuses it but keeps the selection, and ranges skip it.</li>
             <li><strong>single</strong> mode holds one node whoever writes it &mdash; <em>Select 1.1.1, 1.1.3, 1.2.1</em> selects only 1.1.1, <kbd>Ctrl+A</kbd> does nothing.</li>
+            <li><strong>expand</strong> click behavior: a plain click on a folder only opens / closes it (selection and focus stay); a click on a file selects it; Ctrl / Shift clicks select in every mode.</li>
         </ul>
     </div>
 
@@ -133,7 +134,7 @@
         </p>
         <p>
             <strong>Checkboxes</strong> are a separate channel &mdash; <code>checkedPaths</code>, independent of
-            selection/focus. <code>checkbox-mode=cascade</code> makes a branch toggle its whole subtree (tristate on
+            selection/focus. <code>checkbox-mode="cascade"</code> makes a branch toggle its whole subtree (tristate on
             partial branches); <code>independent</code> toggles one node. With <code>click-toggle-checkbox</code> on,
             a plain row click flips that node's checkbox instead of just focusing the row.
         </p>
@@ -144,51 +145,118 @@
             children inside collapsed parents.
         </p>
     </div>
+
+    <div class="code-block" data-language="html"><pre id="in1-code"></pre></div>
+
+    <div class="note">
+        <div class="note-title">Adding your own selected &amp; focused styles</div>
+        <p>
+            Both attributes take <em>any</em> class name. <strong>Glow</strong> (selected) is a built-in class shipped
+            with the library; <strong>Ring</strong> and <strong>Underline</strong> (focused) are classes this page
+            defines itself. Any focused class replaces the built-in ring. Name a CSS class, make sure the rule
+            reaches the rows (they live in the shadow root &mdash; return the rule from
+            <code>getCustomStylesCallback</code>), and pass it.
+        </p>
+    </div>
+
+    <div class="code-block" data-language="js">
+<pre><code>// 1. A built-in selected style (just reference it)
+tree.setAttribute('selected-node-class', 'wtv__node-content--selected-glow');
+
+// 2. Your own focused style (define the class, then pass it)
+tree.getCustomStylesCallback = () => `
+  .my-focus-ring {
+    box-shadow: inset 0 0 0 2px var(--wtv-accent-color);
+    border-radius: var(--wtv-border-radius-sm);
+  }`;
+tree.setAttribute('focused-node-class', 'my-focus-ring');</code></pre>
+    </div>
 </div>
 
-<!-- IN03 · Keyboard Navigation -->
+<!-- IN02 · Keyboard Navigation -->
 <div class="card">
     <h2>IN02 · Keyboard Navigation</h2>
-    <p>Click any node to give the tree focus, then drive it entirely from the keyboard:</p>
+    <p>
+        Click any node to give the tree focus, then drive it entirely from the keyboard.
+        <code>navigation-preset</code> picks what <kbd>&larr;</kbd> / <kbd>&rarr;</kbd> do;
+        <code>keyBindings</code> rebinds single keys on top of it (a key &rarr; the <em>name</em> of a
+        navigation action, or <code>null</code> to leave the key to the page). The buttons call the same
+        navigation methods from code.
+    </p>
+
+    <div class="controls">
+        <label>
+            navigationPreset:
+            <select id="in2-preset">
+                <option value="classic" selected>classic (→ opens + enters, ← goes up)</option>
+                <option value="wai-aria">wai-aria (→ opens, again enters; ← closes, again goes up)</option>
+            </select>
+        </label>
+        <label>
+            <input type="checkbox" id="in2-vim">
+            keyBindings: j / k / h / l
+        </label>
+    </div>
 
     <div class="grid" style="--grid-min: 280px">
         <div>
             <div class="demo-label">Tree</div>
             <div class="tree-container">
-                <web-treeview id="in3-tree" expand-level="1"
-                    selected-node-class="wtv__node-content--selected-bold"
-                    focused-node-class="demo-focused-outline"></web-treeview>
+                <web-treeview id="in2-tree" expand-level="1" selection-mode="multiple"></web-treeview>
             </div>
             <div class="controls">
-                <button id="in3-first">focusFirst()</button>
-                <button id="in3-last">focusLast()</button>
-                <button id="in3-next">focusNext()</button>
-                <button id="in3-prev">focusPrevious()</button>
-                <button id="in3-into">focusFirstChild()</button>
-                <button id="in3-out">focusParent()</button>
-                <button id="in3-toggle">toggleFocusedNodeExpanded()</button>
+                <button data-nav="focusFirst">focusFirst()</button>
+                <button data-nav="focusLast">focusLast()</button>
+                <button data-nav="focusNext">focusNext()</button>
+                <button data-nav="focusPrevious">focusPrevious()</button>
+                <button data-nav="focusFirstChild">focusFirstChild()</button>
+                <button data-nav="focusParent">focusParent()</button>
+                <button data-nav="toggleFocusedNodeExpanded">toggleFocusedNodeExpanded()</button>
             </div>
         </div>
         <div>
             <div class="demo-label">Keyboard shortcuts</div>
             <div class="note">
                 <ul>
-                    <li><kbd>&darr;</kbd> / <kbd>&uarr;</kbd> &mdash; Next / previous sibling</li>
-                    <li><kbd>&rarr;</kbd> &mdash; Expand and move to first child</li>
-                    <li><kbd>&larr;</kbd> &mdash; Collapse / move to parent</li>
-                    <li><kbd>Backspace</kbd> &mdash; Collapse parent and move to it</li>
-                    <li><kbd>Enter</kbd> &mdash; Toggle expand/collapse</li>
-                    <li><kbd>Space</kbd> &mdash; Toggle the checkbox (checkboxes shown) / the selection</li>
+                    <li><kbd>&darr;</kbd> / <kbd>&uarr;</kbd> &mdash; Next / previous node on the same level (an open folder's children are skipped &mdash; <kbd>&rarr;</kbd> goes in)</li>
+                    <li><kbd>&rarr;</kbd> &mdash; classic: open the node and move to its first child &middot; wai-aria: a closed node opens (focus stays), an open one moves to its first child</li>
+                    <li><kbd>&larr;</kbd> &mdash; classic: move to the parent (it stays open) &middot; wai-aria: an open node closes, otherwise move to the parent</li>
+                    <li><kbd>*</kbd> &mdash; wai-aria: expand every sibling</li>
+                    <li><kbd>Backspace</kbd> &mdash; Collapse the parent and move to it</li>
+                    <li><kbd>Enter</kbd> &mdash; Expand / collapse</li>
+                    <li><kbd>Space</kbd> &mdash; Toggle the checkbox (checkboxes shown) / the node in the selection</li>
                     <li><kbd>Home</kbd> / <kbd>End</kbd> &mdash; First / last visible node</li>
-                    <li><kbd>Escape</kbd> &mdash; Deselect all</li>
+                    <li><kbd>PageUp</kbd> / <kbd>PageDown</kbd> &mdash; 10 nodes up / down</li>
+                    <li><kbd>Shift</kbd> + the moves above &mdash; Extend the selection (multiple mode)</li>
+                    <li><kbd>Ctrl+A</kbd> &mdash; Select all (multiple mode)</li>
+                    <li><kbd>Escape</kbd> &mdash; Cancel a pending cut, otherwise clear the selection</li>
                 </ul>
             </div>
-            <p class="mt-1">Current node: <strong id="in3-current">none</strong></p>
+            <p class="mt-1">Current node: <strong id="in2-current">none</strong></p>
         </div>
+    </div>
+
+    <div class="code-block" data-language="html"><pre id="in2-code"></pre></div>
+
+    <div class="note">
+        <div class="note-title">What an action does: navigationOverrides</div>
+        <p style="margin-bottom:0">
+            <code>keyBindings</code> only picks <em>which</em> action a key runs &mdash; the names are a closed set
+            (<code>NAVIGATION_ACTIONS</code>), so a binding never runs code of its own. To change what an action
+            <em>does</em>, override it in <code>navigationOverrides</code> (a partial object; the rest keep the
+            default). The key, the button and the method call all go through it.
+        </p>
+    </div>
+
+    <div class="code-block" data-language="js">
+<pre><code>tree.navigationOverrides = {
+  focusFirstChild: () => { /* your own "go into the node" */ },
+  focusParent: () => { /* your own "go up" */ }
+};</code></pre>
     </div>
 </div>
 
-<!-- IN04 · Cascade Checkboxes & Value Policy -->
+<!-- IN03 · Cascade Checkboxes & Value Policy -->
 <div class="card">
     <h2>IN03 · Cascade Checkboxes &amp; Value Policy</h2>
     <p>
@@ -202,25 +270,21 @@
 
     <div class="controls">
         <label>
-            <input type="checkbox" id="in4-show-checkboxes" checked>
-            Show checkboxes
-        </label>
-        <label>
-            checkbox-mode:
-            <select id="in4-checkbox-mode">
+            checkboxMode:
+            <select id="in3-checkbox-mode">
                 <option value="independent">independent (each node standalone)</option>
                 <option value="cascade" selected>cascade (branch toggles its subtree)</option>
             </select>
         </label>
         <label>
-            cascade-check-policy:
-            <select id="in4-policy">
+            cascadeCheckPolicy:
+            <select id="in3-policy">
                 <option value="rolled-up" selected>rolled-up (minimal cover)</option>
                 <option value="leaves">leaves (only checked leaves)</option>
                 <option value="all">all (every fully-checked node)</option>
             </select>
         </label>
-        <button class="secondary" id="in4-clear">Clear</button>
+        <button class="secondary" id="in3-clear">Clear</button>
     </div>
 
     <div class="note">
@@ -240,7 +304,7 @@
         <div>
             <div class="demo-label">Tree</div>
             <div class="tree-container">
-                <web-treeview id="in4-tree" expand-level="3"
+                <web-treeview id="in3-tree" expand-level="3"
                     show-checkboxes="true"
                     checkbox-mode="cascade"
                     cascade-check-policy="rolled-up"></web-treeview>
@@ -249,150 +313,191 @@
         <div>
             <div class="demo-label">Emitted checkedPaths</div>
             <div class="output">
-                <p class="output-label">checkedPaths &mdash; <span id="in4-count">0</span> entries</p>
-                <pre id="in4-checked">(none — check some branches)</pre>
+                <p class="output-label">checkedPaths &mdash; <span id="in3-count">0</span> entries</p>
+                <pre id="in3-checked">(none — check some branches)</pre>
             </div>
         </div>
     </div>
+
+    <div class="code-block" data-language="html"><pre id="in3-code"></pre></div>
 </div>
 
-<!-- IN05 · Silent State Restore -->
+<!-- IN04 · Silent State Restore -->
 <div class="card">
     <h2>IN04 · Silent State Restore</h2>
     <p>
-        Restore tree state from URL parameters <em>without</em> firing selection callbacks. You share a
-        link like <code>?nodePath=1.2.3</code>; the page loads form data from the URL, and the tree just
-        needs to scroll + visually select the matching node. Firing <code>selection-change</code> in
-        that flow would re-trigger your form-loader and overwrite whatever the URL just supplied.
+        <code>{ isSilent: true }</code> changes the tree's state <em>without announcing it</em>: the
+        tree ends up exactly as after the normal call, but its change events don't fire. Use it
+        whenever your own code makes the change and the rest of the page already knows about it &mdash;
+        restoring state from a URL or a saved session, syncing the tree to another control, undo.
     </p>
     <p>
-        Pass <code>{ isSilent: true }</code> to <code>selectNode()</code> / <code>selectNodes()</code> /
-        <code>clearSelection()</code> / <code>uncheckAll()</code>. State (selected set, CSS class,
-        focused node) still updates &mdash; only the <code>selection-change</code> / <code>checked-change</code>
-        events are suppressed.
+        Example &mdash; a <strong>master / detail</strong> page opened with <code>?nodePath=1.2.3</code>. The
+        detail knows the path from the URL, so it starts loading at once and is usually ready first.
+        Then the tree finishes loading and selects node 1.2.3 so the master matches. A normal
+        <code>selectNode()</code> fires <code>selection-change</code>, the "user picked a node &rarr; load
+        its detail" listener runs, and the detail loads the same record again: the fields blank out and
+        refill (flicker), or overwrite what the user already typed. With <code>isSilent</code> the tree
+        selects and focuses the node quietly and the detail is left alone.
+    </p>
+
+    <table class="reference-table">
+        <thead><tr><th>With <code>isSilent: true</code></th><th>What happens</th></tr></thead>
+        <tbody>
+            <tr><td>Still changes</td><td><code>selectedPaths</code> (<code>el.selectedPaths</code>), the node's selected style, the focused node (<code>el.focusedNode</code>)</td></tr>
+            <tr><td>Not fired</td><td><code>selection-change</code>, <code>focus-change</code>, <code>node-click</code></td></tr>
+            <tr><td>Not done</td><td>keyboard focus does not jump into the tree (it stays where the user is)</td></tr>
+        </tbody>
+    </table>
+
+    <p>
+        Press <strong>Simulate page open</strong> with <strong>isSilent</strong> on, then off. The detail
+        loads from the URL and the tree selects the node 0.7 s later: silent leaves the detail alone
+        (1 load), loud loads it again (2 loads &mdash; the "loading&hellip;" blink). Clicking a node yourself always
+        loads its detail.
     </p>
 
     <div class="controls">
         <label>
-            Path from URL:
-            <input type="text" id="in5-path" value="1.2.3" class="w-sm">
+            <code>?nodePath=</code>
+            <input type="text" id="in4-path" value="1.2.3" class="w-sm">
         </label>
         <label>
-            <input type="checkbox" id="in5-silent" checked>
+            <input type="checkbox" id="in4-silent" checked>
             <code>isSilent: true</code>
         </label>
-        <button id="in5-load">Simulate URL load</button>
-        <button class="secondary" id="in5-reset">Reset</button>
+        <button id="in4-load">Simulate page open</button>
+        <button class="secondary" id="in4-reset">Reset</button>
     </div>
 
-    <div class="tree-container">
-        <web-treeview id="in5-tree" expand-level="2"
-            selected-node-class="wtv__node-content--selected-bold"></web-treeview>
-    </div>
-
-    <div class="output">
-        <p class="output-label">Form data (only changes when selection-change fires)</p>
-        <pre id="in5-form">(form not loaded yet)</pre>
-        <p class="output-label mt-1">selection-change fired</p>
-        <pre id="in5-fires">0 time(s)</pre>
+    <div class="grid" style="--grid-min: 280px">
+        <div>
+            <div class="demo-label">Master (tree)</div>
+            <div class="tree-container">
+                <web-treeview id="in4-tree" expand-level="2"
+                    selected-node-class="wtv__node-content--selected-bold"></web-treeview>
+            </div>
+        </div>
+        <div>
+            <div class="demo-label">Detail</div>
+            <div class="output">
+                <p class="output-label">Detail</p>
+                <pre id="in4-detail">(nothing loaded yet)</pre>
+                <p class="output-label mt-1">Detail loads</p>
+                <pre id="in4-loads">0</pre>
+            </div>
+        </div>
     </div>
 
     <div class="code-block" data-language="js">
-<pre><code>// Restore tree state from URL params without firing selection-change
-function restoreFromUrl(nodePath) {
-  loadFormDataFromUrl(nodePath);              // preserve this value
+<pre><code>// Page script — the detail starts right away, from the URL
+const nodePath = new URLSearchParams(location.search).get('nodePath');
+if (nodePath) loadDetail(nodePath);
+
+// the user's picks load the detail; silent selects never reach it
+tree.addEventListener('selection-change', (e) => loadDetail([...e.detail.paths].pop()));
+
+tree.nodes = await fetchTree();
+await tree.whenSettled();
+if (nodePath) {
+  // match the master to the URL — quietly: the detail already has this record
   tree.selectNode(nodePath, 'replace', { isSilent: true });
-  tree.scrollToPath(nodePath, { shouldHighlight: true });
+  tree.scrollToPath(nodePath, { block: 'center' });
 }</code></pre>
+    </div>
+
+    <div class="note">
+        <div class="note-title">Every state method takes it</div>
+        <p style="margin-bottom:0">
+            Selection: <code>selectNode(path, mode, opts)</code>, <code>selectNodes</code>,
+            <code>selectAll</code>, <code>clearSelection</code> &mdash; skips <code>selection-change</code> /
+            <code>focus-change</code>. Checkboxes: <code>checkNode</code>, <code>checkNodes</code>,
+            <code>checkAll</code>, <code>uncheckNode</code>, <code>uncheckNodes</code>,
+            <code>uncheckAll</code> &mdash; skips <code>checked-change</code>. Focus: <code>focusNode</code>,
+            <code>clearFocus</code> &mdash; skips <code>focus-change</code>. Expand: <code>expandNodes</code>,
+            <code>collapseNodes</code>, <code>expandAll</code>, <code>collapseAll</code>,
+            <code>toggleNodeExpanded</code> &mdash; skips <code>node-expand</code> / <code>node-collapse</code> /
+            <code>expanded-change</code>. Assigning a state value (<code>selectedPaths</code>,
+            <code>checkedPaths</code>, <code>focusedNode</code>, <code>expandedPaths</code>) is always silent.
+        </p>
     </div>
 </div>
 
-<!-- IN06 · Clipboard & Bulk -->
+<!-- IN05 · Clipboard -->
 <div class="card">
-    <h2>IN05 · Clipboard &amp; Bulk Operations</h2>
+    <h2>IN05 · Clipboard</h2>
     <p>
-        Cross-tree copy/cut/paste plus batch branch mutations. Select nodes in the source tree, then
-        <kbd>Ctrl+C</kbd>/<kbd>Ctrl+X</kbd>; click a target node in the right
-        tree and <kbd>Ctrl+V</kbd> (or use the buttons). Cut nodes dim until pasted or
-        cancelled with <kbd>Escape</kbd>.
+        Cross-tree copy / cut / paste. Select nodes in the source tree, then <kbd>Ctrl+C</kbd> /
+        <kbd>Ctrl+X</kbd> (or the buttons); click a target node in the right tree and <kbd>Ctrl+V</kbd>
+        (or <strong>Paste here</strong>). Cut nodes dim until pasted or cancelled with <kbd>Escape</kbd>;
+        a pasted cut leaves the source tree. Every pasted copy gets a fresh id from
+        <code>nodeInputTransformationCallback</code>. (Bulk branch mutations &mdash; <code>addBranch</code>,
+        <code>replaceBranch</code>, <code>removeBranch</code> &mdash; are on the
+        <a href="examples-data.html#ds05-branch-operations">Data Structures</a> page, DS05.)
     </p>
 
     <div class="controls">
-        <span>Clipboard: <strong id="in6-op">empty</strong></span>
-        <span id="in6-info"></span>
+        <span>Clipboard: <strong id="in5-op">empty</strong></span>
+        <span id="in5-info"></span>
     </div>
 
     <div class="grid" style="--grid-min: 280px">
         <div>
             <div class="demo-label">Source tree</div>
             <div class="tree-container tree-container-sm">
-                <web-treeview id="in6-source" expand-level="2" tree-id="source"
+                <web-treeview id="in5-source" expand-level="2" tree-id="source"
                     selection-mode="multiple"
                     selected-node-class="wtv__node-content--selected-border"></web-treeview>
             </div>
             <div class="controls">
-                <button id="in6-copy">Copy</button>
-                <button id="in6-cut">Cut</button>
-                <button class="secondary" id="in6-cancel">Cancel cut</button>
+                <button id="in5-copy">Copy</button>
+                <button id="in5-cut">Cut</button>
+                <button class="secondary" id="in5-cancel">Cancel cut</button>
             </div>
         </div>
         <div>
             <div class="demo-label">Target tree</div>
             <div class="tree-container tree-container-sm">
-                <web-treeview id="in6-target" expand-level="2" tree-id="target"
+                <web-treeview id="in5-target" expand-level="2" tree-id="target"
                     selected-node-class="wtv__node-content--selected-border"></web-treeview>
             </div>
             <div class="controls">
-                <button id="in6-paste">Paste here</button>
+                <button id="in5-paste">Paste here</button>
             </div>
         </div>
     </div>
 
     <div class="output">
-        <p class="output-label">Paste result:</p>
-        <pre id="in6-paste-out">Select nodes, copy/cut, then paste into the target tree</pre>
+        <p class="output-label">Paste result</p>
+        <pre id="in5-paste-out">Select nodes, copy / cut, then paste into the target tree</pre>
     </div>
 
-    <h3 style="margin-top:1.5rem">Bulk branch mutations</h3>
-    <p>Insert, replace, or delete entire branches in a single operation.</p>
+    <div class="code-block" data-language="js">
+<pre><code>// source: &lt;web-treeview tree-id="source" selection-mode="multiple"&gt;
+// target: &lt;web-treeview tree-id="target"&gt;
+target.nodeInputTransformationCallback = ({ data }) => ({ ...data, id: nextId++ });
 
-    <div class="tree-container" id="in6-bulk-container">
-        <web-treeview id="in6-bulk" expand-level="3"
-            selected-node-class="wtv__node-content--selected-bold"></web-treeview>
-    </div>
-
-    <div class="controls">
-        <button id="in6-insert">addBranch('1.1', 3 items)</button>
-        <button id="in6-replace">replaceBranch('1.2', 2 items)</button>
-        <button class="btn-danger" id="in6-delete">removeBranch('1.3')</button>
-        <button class="btn-danger" id="in6-delete-keep">removeBranch('1.1', { shouldKeepParent: true })</button>
-        <button class="btn-outline" id="in6-reset">Reset tree</button>
-    </div>
-
-    <div class="note success" id="in6-bulk-result" style="display: none"></div>
-
-    <div class="output">
-        <p class="output-label">Tree data (live):</p>
-        <pre id="in6-bulk-out"></pre>
+copyButton.onclick = () => source.copyNodes();   // the selection
+cutButton.onclick = () => source.cutNodes();
+pasteButton.onclick = () => target.pasteNodes(target.focusedNode.path);</code></pre>
     </div>
 </div>
 
-<!-- IN06 · Disabled / Readonly States -->
+<!-- IN06 · Disabled / Read-only -->
 <div class="card">
-    <h2>IN06 · Disabled / Readonly States</h2>
-    <div class="grid">
-        <div class="form-group">
-            <label>Disabled Tree</label>
+    <h2>IN06 · Disabled / Read-only</h2>
+    <div class="grid" style="--grid-min: 280px">
+        <div>
+            <div class="demo-label">Disabled tree</div>
             <div class="tree-container">
-                <web-treeview id="in7-disabled-tree" disabled expand-level="1" show-checkboxes="true"></web-treeview>
+                <web-treeview id="in6-disabled-tree" disabled expand-level="1" show-checkboxes="true"></web-treeview>
             </div>
             <small>No interaction, not focusable</small>
         </div>
-
-        <div class="form-group">
-            <label>Readonly Tree</label>
+        <div>
+            <div class="demo-label">Read-only tree</div>
             <div class="tree-container">
-                <web-treeview id="in7-readonly-tree" readonly expand-level="1" show-checkboxes="true"></web-treeview>
+                <web-treeview id="in6-readonly-tree" readonly expand-level="1" show-checkboxes="true"></web-treeview>
             </div>
             <small>The value can't change; still focusable and copyable</small>
         </div>
@@ -411,41 +516,43 @@ function restoreFromUrl(nodePath) {
 
     <div class="controls">
         <label>
-            <input type="checkbox" id="in7-disabled">
-            disabled
+            <input type="checkbox" id="in6-disabled">
+            isDisabled
         </label>
         <label>
-            <input type="checkbox" id="in7-readonly">
-            readonly
+            <input type="checkbox" id="in6-readonly">
+            isReadonly
         </label>
-        <button class="secondary" id="in7-expand-all">expandAll()</button>
-        <button class="secondary" id="in7-check">checkNode('1.1')</button>
-        <button class="secondary" id="in7-uncheck">uncheckAll()</button>
+        <button class="secondary" id="in6-expand-all">expandAll()</button>
+        <button class="secondary" id="in6-check">checkNode('1.1')</button>
+        <button class="secondary" id="in6-uncheck">uncheckAll()</button>
     </div>
 
     <div class="grid" style="--grid-min: 280px">
         <div>
             <div class="demo-label">Tree (checkboxes, drag-drop, context menu)</div>
             <div class="tree-container">
-                <web-treeview id="in7-tree" expand-level="1"
+                <web-treeview id="in6-tree" expand-level="1"
                     show-checkboxes="true"
                     drag-drop-mode="self"
                     selection-mode="multiple"></web-treeview>
             </div>
         </div>
         <div>
-            <div class="demo-label">Host attributes</div>
+            <div class="demo-label">State</div>
             <div class="output">
-                <pre id="in7-state"></pre>
+                <pre id="in6-state"></pre>
             </div>
         </div>
     </div>
+
+    <div class="code-block" data-language="html"><pre id="in6-code"></pre></div>
 </div>
 
 <script type="module">
     import { attachControlsPersistence } from '@keenmate/web-components-devkit/examples';
 
-    // ── Sample data ──────────────────────────────────────────────────
+    // ── Sample data — the same file tree as svelte-treeview's /examples/interaction ──
     const fileTree = [
         { id: 1, path: '1', name: 'src' },
         { id: 2, path: '1.1', name: 'components' },
@@ -488,24 +595,9 @@ function restoreFromUrl(nodePath) {
         { id: 205, path: '3', name: 'Trash' },
     ];
 
-    const bulkData = [
-        { id: 1, path: '1', name: 'Project' },
-        { id: 2, path: '1.1', name: 'Frontend' },
-        { id: 3, path: '1.1.1', name: 'React' },
-        { id: 4, path: '1.1.2', name: 'Vue' },
-        { id: 5, path: '1.2', name: 'Backend' },
-        { id: 6, path: '1.2.1', name: 'Node.js' },
-        { id: 7, path: '1.2.2', name: 'Python' },
-        { id: 8, path: '1.3', name: 'DevOps' },
-        { id: 9, path: '1.3.1', name: 'Docker' },
-        { id: 10, path: '1.3.2', name: 'Kubernetes' },
-        { id: 11, path: '2', name: 'Documentation' },
-        { id: 12, path: '2.1', name: 'API Docs' },
-        { id: 13, path: '2.2', name: 'User Guide' },
-    ];
-
-    let nextId = 1000;
     const treeConfig = { idMember: 'id', pathMember: 'path', displayValueMember: 'name' };
+    const $ = (id) => document.getElementById(id);
+    const copy = (data) => JSON.parse(JSON.stringify(data));
 
     // The component ships a DEFAULT focus look (a 1px inset outline ring, applied
     // when no focused-node-class is set). These are opt-in FLAVORS a demo swaps in
@@ -514,301 +606,267 @@ function restoreFromUrl(nodePath) {
     //   • demo-focused-ring — an INSET ring (stays inside the pill, no spill)
     //   • demo-focused-underline — underlines the label only (same options as svelte-treeview's IN01)
     //   • demo-focus-none   — a no-op class that suppresses the built-in ring
-    //   • demo-focused-outline — inset left bar (kept for the Keyboard Navigation tree)
     const focusStyles = () => `
-        .demo-focused-outline { box-shadow: inset 3px 0 0 0 var(--wtv-accent-color, #3b82f6); }
         .demo-focused-ring { box-shadow: inset 0 0 0 2px var(--wtv-accent-color, #3b82f6); border-radius: var(--wtv-border-radius-sm, 4px); }
         .demo-focused-underline .wtv__node-label { text-decoration: underline; text-decoration-color: var(--wtv-accent-color, #3b82f6); text-decoration-thickness: 2px; text-underline-offset: 0.4em; text-decoration-skip-ink: none; }
         .demo-focus-none { /* suppresses the built-in focus ring */ }
     `;
 
     customElements.whenDefined('web-treeview').then(() => {
-        // ── IN01 · Click Behavior ─────────────────────────────────────
-        const in1 = document.getElementById('in1-tree');
+        // ── IN01 · Click Behavior & Multi-Select ──────────────────────
+        const in1 = $('in1-tree');
         Object.assign(in1, treeConfig);
         in1.getCustomStylesCallback = focusStyles;
-        // The same tree as svelte-treeview's /examples/interaction IN01, so both demos can be tested
-        // step by step. About.tsx is locked = not selectable.
+        // About.tsx is locked = not selectable.
         in1.getIsSelectableCallback = ({ node }) => !node.data?.isLocked;
         in1.nodes = fileTree.map((item) =>
             item.path === '1.2.2' ? { ...item, name: 'About.tsx (locked)', isLocked: true } : item);
 
         in1.addEventListener('focus-change', (e) => {
             const { focusedNode: n } = e.detail;
-            document.getElementById('in1-focused').textContent =
-                n ? `${n.data?.name} (${n.path})` : '(none)';
+            $('in1-focused').textContent = n ? `${n.data?.name} (${n.path})` : '(none)';
         });
         in1.addEventListener('selection-change', (e) => {
             const paths = [...e.detail.paths].sort();
-            document.getElementById('in1-selected-count').textContent = paths.length;
-            document.getElementById('in1-selected').textContent =
-                paths.length ? paths.join(', ') : '(none)';
+            $('in1-selected-count').textContent = paths.length;
+            $('in1-selected').textContent = paths.length ? paths.join(', ') : '(none)';
         });
         in1.addEventListener('checked-change', () => {
             const paths = [...in1.checkedPaths].sort();
-            document.getElementById('in1-checked-count').textContent = paths.length;
-            document.getElementById('in1-checked').textContent =
-                paths.length ? paths.join(', ') : '(none)';
+            $('in1-checked-count').textContent = paths.length;
+            $('in1-checked').textContent = paths.length ? paths.join(', ') : '(none)';
         });
 
-        document.getElementById('in1-click-behavior').addEventListener('change', (e) => {
-            in1.setAttribute('click-behavior', e.target.value);
-        });
-        document.getElementById('in1-selection-mode').addEventListener('change', (e) => {
-            in1.setAttribute('selection-mode', e.target.value);
-        });
-        document.getElementById('in1-selected-class').addEventListener('change', (e) => {
-            if (e.target.value) in1.setAttribute('selected-node-class', e.target.value);
+        function renderIn1Code() {
+            const attr = (name) => in1.getAttribute(name);
+            const lines = [
+                `click-behavior="${attr('click-behavior')}"`,
+                `selection-mode="${attr('selection-mode')}"`,
+                `range-selection-mode="${$('in1-range-mode').value}"`,
+            ];
+            if (attr('selected-node-class')) lines.push(`selected-node-class="${attr('selected-node-class')}"`);
+            if (attr('focused-node-class')) lines.push(`focused-node-class="${attr('focused-node-class')}"`);
+            if (attr('show-checkboxes')) {
+                lines.push('show-checkboxes="true"', `checkbox-mode="${$('in1-checkbox-mode').value}"`);
+                if (attr('click-toggle-checkbox')) lines.push('click-toggle-checkbox="true"');
+            }
+            $('in1-code').textContent = `<web-treeview\n  ${lines.join('\n  ')}>\n</web-treeview>\n\n`
+                + `tree.getIsSelectableCallback = ({ node }) => !node.data?.isLocked;`;
+        }
+        const in1Change = (id, apply) => $(id).addEventListener('change', (e) => { apply(e.target); renderIn1Code(); });
+
+        in1Change('in1-click-behavior', (t) => in1.setAttribute('click-behavior', t.value));
+        in1Change('in1-selection-mode', (t) => in1.setAttribute('selection-mode', t.value));
+        in1Change('in1-selected-class', (t) => {
+            if (t.value) in1.setAttribute('selected-node-class', t.value);
             else in1.removeAttribute('selected-node-class'); // '' → built-in soft tint
         });
-        document.getElementById('in1-focus-class').addEventListener('change', (e) => {
-            if (e.target.value) in1.setAttribute('focused-node-class', e.target.value);
+        in1Change('in1-focus-class', (t) => {
+            if (t.value) in1.setAttribute('focused-node-class', t.value);
             else in1.removeAttribute('focused-node-class');
         });
-        document.getElementById('in1-show-checkboxes').addEventListener('change', (e) => {
-            if (e.target.checked) in1.setAttribute('show-checkboxes', 'true');
+        in1Change('in1-show-checkboxes', (t) => {
+            if (t.checked) in1.setAttribute('show-checkboxes', 'true');
             else in1.removeAttribute('show-checkboxes');
         });
-        document.getElementById('in1-checkbox-mode').addEventListener('change', (e) => {
-            in1.setAttribute('checkbox-mode', e.target.value);
-        });
-        document.getElementById('in1-click-toggles').addEventListener('change', (e) => {
-            if (e.target.checked) in1.setAttribute('click-toggle-checkbox', 'true');
+        in1Change('in1-checkbox-mode', (t) => in1.setAttribute('checkbox-mode', t.value));
+        in1Change('in1-click-toggles', (t) => {
+            if (t.checked) in1.setAttribute('click-toggle-checkbox', 'true');
             else in1.removeAttribute('click-toggle-checkbox');
         });
-        document.getElementById('in1-range-mode').addEventListener('change', (e) => {
-            in1.rangeSelectionMode = e.target.value;
+        in1Change('in1-range-mode', (t) => {
+            in1.rangeSelectionMode = t.value;
             in1.clearSelection();
         });
-        document.getElementById('in1-select-specific').addEventListener('click', () => {
+        $('in1-select-specific').addEventListener('click', () => {
             in1.clearSelection();
             in1.selectNodes(['1.1.1', '1.1.3', '1.2.1']);
         });
-        document.getElementById('in1-clear').addEventListener('click', () => {
+        $('in1-clear').addEventListener('click', () => {
             in1.clearSelection();
             in1.clearFocus();
             in1.uncheckAll();
         });
+        renderIn1Code();
 
         // ── IN02 · Keyboard Navigation ────────────────────────────────
-        const in3 = document.getElementById('in3-tree');
+        const in2 = $('in2-tree');
+        Object.assign(in2, treeConfig);
+        in2.nodes = fileTree;
+        // keyBindings: a key chord → the NAME of a navigation action (or null = the tree ignores the key),
+        // merged per chord over the preset's map.
+        const vimKeys = { j: 'focusNext', k: 'focusPrevious', h: 'collapseOrFocusParent', l: 'expandOrFocusFirstChild' };
+
+        in2.addEventListener('focus-change', (e) => {
+            const { focusedNode: n } = e.detail;
+            $('in2-current').textContent = n ? `${n.data?.name} (${n.path})` : 'none';
+        });
+        function renderIn2Code() {
+            const bindings = $('in2-vim').checked
+                ? `\n\ntree.keyBindings = { j: 'focusNext', k: 'focusPrevious', h: 'collapseOrFocusParent', l: 'expandOrFocusFirstChild' };`
+                : '';
+            $('in2-code').textContent = `<web-treeview navigation-preset="${$('in2-preset').value}"></web-treeview>${bindings}`;
+        }
+        $('in2-preset').addEventListener('change', (e) => { in2.setAttribute('navigation-preset', e.target.value); renderIn2Code(); });
+        $('in2-vim').addEventListener('change', (e) => { in2.keyBindings = e.target.checked ? vimKeys : null; renderIn2Code(); });
+        for (const btn of document.querySelectorAll('[data-nav]')) {
+            btn.addEventListener('click', () => in2[btn.dataset.nav]());
+        }
+        renderIn2Code();
+
+        // ── IN03 · Cascade Checkboxes & Value Policy ──────────────────
+        const in3 = $('in3-tree');
         Object.assign(in3, treeConfig);
-        in3.getCustomStylesCallback = focusStyles;
         in3.nodes = fileTree;
 
-        in3.addEventListener('focus-change', (e) => {
-            const { focusedNode: n } = e.detail;
-            document.getElementById('in3-current').textContent =
-                n ? `${n.data?.name} (${n.path})` : 'none';
-        });
-
-        const navBtns = {
-            'in3-first': 'focusFirst', 'in3-last': 'focusLast',
-            'in3-next': 'focusNext', 'in3-prev': 'focusPrevious',
-            'in3-into': 'focusFirstChild', 'in3-out': 'focusParent', 'in3-toggle': 'toggleFocusedNodeExpanded',
-        };
-        for (const [id, method] of Object.entries(navBtns)) {
-            document.getElementById(id).addEventListener('click', () => in3[method]());
+        function refreshIn3() {
+            // checkedPaths already projects through cascadeCheckPolicy.
+            const paths = [...in3.checkedPaths].sort();
+            $('in3-count').textContent = paths.length;
+            $('in3-checked').textContent = paths.length ? paths.join('\n') : '(none — check some branches)';
+            const mode = $('in3-checkbox-mode').value;
+            $('in3-code').textContent = `<web-treeview\n  show-checkboxes="true"\n  checkbox-mode="${mode}"`
+                + (mode === 'cascade' ? `\n  cascade-check-policy="${$('in3-policy').value}"` : '')
+                + `>\n</web-treeview>\n\ntree.addEventListener('checked-change', () => { /* tree.checkedPaths = the projected set */ });`;
         }
+        in3.addEventListener('checked-change', refreshIn3);
 
-        // ── IN04 · Cascade Checkboxes & Value Policy ──────────────────
-        const in4 = document.getElementById('in4-tree');
+        $('in3-checkbox-mode').addEventListener('change', (e) => {
+            in3.setAttribute('checkbox-mode', e.target.value);
+            $('in3-policy').disabled = e.target.value !== 'cascade';
+            refreshIn3();
+        });
+        $('in3-policy').addEventListener('change', (e) => {
+            in3.setAttribute('cascade-check-policy', e.target.value);
+            refreshIn3();
+        });
+        $('in3-clear').addEventListener('click', () => {
+            in3.uncheckAll();
+            refreshIn3();
+        });
+        refreshIn3();
+
+        // ── IN04 · Silent State Restore (master / detail) ─────────────
+        // The page opens with ?nodePath=1.2.3. The detail knows the path from the URL, so it starts
+        // loading at once. The tree (master) loads its data, then selects the node from the URL so it
+        // matches. A loud select fires selection-change → the "user picked a node → load its detail"
+        // listener loads the same record again (the flicker). { isSilent: true } selects it quietly.
+        const in4 = $('in4-tree');
         Object.assign(in4, treeConfig);
         in4.nodes = fileTree;
 
-        function refreshIn4Emitted() {
-            // checkedPaths already projects through cascadeCheckPolicy.
-            const paths = [...in4.checkedPaths].sort();
-            document.getElementById('in4-count').textContent = paths.length;
-            document.getElementById('in4-checked').textContent =
-                paths.length ? paths.join('\n') : '(none — check some branches)';
+        let detailLoads = 0;
+        let detailPath = null;
+        let detailTimer;
+        let masterTimer;
+
+        // The detail's loader (in a real app: fetch the record, fill the form fields).
+        function loadDetail(path, reason) {
+            detailLoads++;
+            const isReloaded = path === detailPath;
+            detailPath = path;
+            $('in4-loads').textContent = `${detailLoads}${isReloaded ? ' — the same record loaded again: that is the flicker' : ''}`;
+            $('in4-detail').textContent = 'loading…';
+            clearTimeout(detailTimer);
+            detailTimer = setTimeout(() => {
+                const name = fileTree.find((item) => item.path === path)?.name ?? '?';
+                $('in4-detail').textContent = `${name} (${path}) — loaded by ${reason}`;
+            }, 400);
         }
-        in4.addEventListener('checked-change', refreshIn4Emitted);
 
-        document.getElementById('in4-show-checkboxes').addEventListener('change', (e) => {
-            if (e.target.checked) in4.setAttribute('show-checkboxes', 'true');
-            else in4.removeAttribute('show-checkboxes');
-        });
-        document.getElementById('in4-checkbox-mode').addEventListener('change', (e) => {
-            in4.setAttribute('checkbox-mode', e.target.value);
-            document.getElementById('in4-policy').disabled = e.target.value !== 'cascade';
-            refreshIn4Emitted();
-        });
-        document.getElementById('in4-policy').addEventListener('change', (e) => {
-            in4.setAttribute('cascade-check-policy', e.target.value);
-            refreshIn4Emitted();
-        });
-        document.getElementById('in4-clear').addEventListener('click', () => {
-            in4.uncheckAll();
-            refreshIn4Emitted();
-        });
-
-        // ── IN05 · Silent State Restore ───────────────────────────────
-        const in5 = document.getElementById('in5-tree');
-        Object.assign(in5, treeConfig);
-        in5.nodes = fileTree;
-
-        let in5Fires = 0;
-        const in5FormEl = document.getElementById('in5-form');
-        const in5FiresEl = document.getElementById('in5-fires');
-
-        in5.addEventListener('selection-change', (e) => {
-            in5Fires++;
+        // Master → detail: a selection the USER makes loads its detail.
+        in4.addEventListener('selection-change', (e) => {
             const last = [...e.detail.paths].pop();
-            if (last) in5FormEl.textContent =
-                `Form reloaded for ${last} (overwrote any URL-loaded data)`;
-            updateIn5Fires();
+            if (last) loadDetail(last, 'selection-change');
         });
 
-        function updateIn5Fires() {
-            const silent = document.getElementById('in5-silent').checked;
-            in5FiresEl.textContent = `${in5Fires} time(s)\n` +
-                (silent ? '→ expected 0 in silent mode'
-                        : '→ expected 1 in loud mode (form data was overwritten)');
+        function resetIn4() {
+            clearTimeout(detailTimer);
+            clearTimeout(masterTimer);
+            in4.clearSelection(undefined, { isSilent: true });
+            in4.clearFocus({ isSilent: true });
+            $('in4-detail').textContent = '(nothing loaded yet)';
+            $('in4-loads').textContent = '0';
+            detailLoads = 0;
+            detailPath = null;
         }
 
-        document.getElementById('in5-load').addEventListener('click', async () => {
-            const path = document.getElementById('in5-path').value.trim();
-            const isSilent = document.getElementById('in5-silent').checked;
-            // 1. Load form data from the "URL" — preserve this value.
-            in5FormEl.textContent = `URL-loaded data for "${path}" — do not overwrite`;
-            in5Fires = 0;
-            // 2. Mark the node; silent skips selection-change.
-            in5.selectNode(path, 'replace', { isSilent });
-            // 3. Scroll into view (scrollToPath never fires selection events).
-            await in5.scrollToPath(path, { shouldHighlight: true, behavior: 'smooth', block: 'center' });
-            updateIn5Fires();
+        // Simulated page open with ?nodePath=… : the detail loads from the URL right away,
+        // the tree "finishes loading" a moment later and selects the node from the URL.
+        $('in4-load').addEventListener('click', () => {
+            const path = $('in4-path').value.trim();
+            const isSilent = $('in4-silent').checked;
+            resetIn4();
+            loadDetail(path, 'the URL');
+            masterTimer = setTimeout(() => {
+                in4.selectNode(path, 'replace', { isSilent });
+                in4.scrollToPath(path, { shouldExpandAncestors: true, behavior: 'smooth', block: 'center' });
+            }, 700);
         });
-        document.getElementById('in5-silent').addEventListener('change', updateIn5Fires);
-        document.getElementById('in5-reset').addEventListener('click', () => {
-            in5.clearSelection(undefined, { isSilent: true });
-            in5Fires = 0;
-            in5FormEl.textContent = '(form not loaded yet)';
-            in5FiresEl.textContent = '0 time(s)';
-        });
-        updateIn5Fires();
+        $('in4-reset').addEventListener('click', resetIn4);
 
-        // ── IN06 · Clipboard & Bulk ───────────────────────────────────
-        const in6src = document.getElementById('in6-source');
-        Object.assign(in6src, treeConfig);
-        in6src.nodes = sourceTree;
+        // ── IN05 · Clipboard ──────────────────────────────────────────
+        const in5src = $('in5-source');
+        Object.assign(in5src, treeConfig);
+        in5src.nodes = sourceTree;
 
-        const in6tgt = document.getElementById('in6-target');
-        Object.assign(in6tgt, treeConfig);
-        in6tgt.nodes = targetTree;
+        const in5tgt = $('in5-target');
+        let nextId = 1000;
+        // Every pasted copy gets a fresh id — the keyboard paste (Ctrl+V) and the button use it.
+        Object.assign(in5tgt, treeConfig, { nodeInputTransformationCallback: ({ data }) => ({ ...data, id: nextId++ }) });
+        in5tgt.nodes = targetTree;
 
-        function updateClipboardStatus() {
-            const op = in6src.getClipboardOperation?.() ?? in6tgt.getClipboardOperation?.();
-            const has = in6src.hasClipboardContent?.() ?? false;
-            document.getElementById('in6-op').textContent = has ? op : 'empty';
-            document.getElementById('in6-info').textContent = has
-                ? `(${in6src.selectedPaths.length || '?'} entries)` : '';
+        let clipCount = 0;
+        function refreshClipboard() {
+            const op = in5src.getClipboardOperation();
+            const has = in5src.hasClipboardContent() && op;
+            $('in5-op').textContent = has ? op : 'empty';
+            $('in5-info').textContent = has ? `(${clipCount} entries)` : '';
         }
-        in6src.addEventListener('selection-change', updateClipboardStatus);
-        in6src.addEventListener('nodes-change', updateClipboardStatus);
-        in6tgt.addEventListener('nodes-change', updateClipboardStatus);
-        for (const ev of ["node-copy", "node-cut", "node-paste"]) {
-            in6src.addEventListener(ev, updateClipboardStatus);
-            in6tgt.addEventListener(ev, updateClipboardStatus);
-        }
+        const onClip = (e) => { clipCount = e.detail.paths.length; refreshClipboard(); };
+        const onPaste = (e) => { $('in5-paste-out').textContent = JSON.stringify(e.detail, null, 2); refreshClipboard(); };
+        in5src.addEventListener('node-copy', onClip);
+        in5src.addEventListener('node-cut', onClip);
+        in5src.addEventListener('node-paste', onPaste);
+        in5tgt.addEventListener('node-paste', onPaste);
 
-        document.getElementById('in6-copy').addEventListener('click', () => {
-            in6src.copyNodes(); updateClipboardStatus();
-        });
-        document.getElementById('in6-cut').addEventListener('click', () => {
-            in6src.cutNodes(); updateClipboardStatus();
-        });
-        document.getElementById('in6-cancel').addEventListener('click', () => {
-            in6src.cancelCut(); updateClipboardStatus();
-        });
-        document.getElementById('in6-paste').addEventListener('click', () => {
-            const target = in6tgt.controller.focusedNode;
+        $('in5-copy').addEventListener('click', () => in5src.copyNodes());
+        $('in5-cut').addEventListener('click', () => in5src.cutNodes());
+        $('in5-cancel').addEventListener('click', () => { in5src.cancelCut(); refreshClipboard(); });
+        $('in5-paste').addEventListener('click', () => {
+            const target = in5tgt.focusedNode;
             if (!target) {
-                document.getElementById('in6-paste-out').textContent =
-                    'Click a target node in the right tree first';
+                $('in5-paste-out').textContent = 'Click a target node in the right tree first';
                 return;
             }
-            const result = in6tgt.pasteNodes(target.path, ({ data }) => ({ ...data, id: nextId++ }));
-            document.getElementById('in6-paste-out').textContent = JSON.stringify(result, null, 2);
-            updateClipboardStatus();
+            in5tgt.pasteNodes(target.path);
+            refreshClipboard();
         });
 
-        // Bulk mutations
-        const in6bulk = document.getElementById('in6-bulk');
-        Object.assign(in6bulk, treeConfig);
-        in6bulk.nodes = JSON.parse(JSON.stringify(bulkData));
-
-        function updateBulkOutput() {
-            const data = in6bulk.nodes;
-            document.getElementById('in6-bulk-out').textContent = JSON.stringify(
-                data.map(d => ({ id: d.id, path: d.path, name: d.name })), null, 2);
-        }
-        updateBulkOutput();
-        in6bulk.addEventListener('nodes-change', updateBulkOutput);
-
-        function showBulkResult(result, isError) {
-            const el = document.getElementById('in6-bulk-result');
-            el.textContent = JSON.stringify({ ...result, parentNode: result.parentNode?.path, failed: result.failed?.map((f) => f.error) });
-            el.className = 'note ' + (isError ? 'error' : 'success');
-            el.style.display = 'block';
-            setTimeout(() => { el.style.display = 'none'; }, 4000);
-        }
-
-        document.getElementById('in6-insert').addEventListener('click', () => {
-            const r = in6bulk.addBranch('1.1', [
-                { id: nextId, path: `1.1.${nextId++}`, name: 'Angular' },
-                { id: nextId, path: `1.1.${nextId++}`, name: 'Svelte' },
-                { id: nextId, path: `1.1.${nextId++}`, name: 'Solid' },
-            ]);
-            showBulkResult(r, !r.success); updateBulkOutput();
-        });
-        document.getElementById('in6-replace').addEventListener('click', () => {
-            const r = in6bulk.replaceBranch('1.2', [
-                { id: nextId, path: `1.2.${nextId++}`, name: 'Go' },
-                { id: nextId, path: `1.2.${nextId++}`, name: 'Rust' },
-            ]);
-            showBulkResult(r, !r.success); updateBulkOutput();
-        });
-        document.getElementById('in6-delete').addEventListener('click', () => {
-            const r = in6bulk.removeBranch('1.3');
-            showBulkResult(r, !r.success); updateBulkOutput();
-        });
-        document.getElementById('in6-delete-keep').addEventListener('click', () => {
-            const r = in6bulk.removeBranch('1.1', { shouldKeepParent: true });
-            showBulkResult(r, !r.success); updateBulkOutput();
-        });
-        document.getElementById('in6-reset').addEventListener('click', () => {
-            nextId = 1000;
-            in6bulk.nodes = JSON.parse(JSON.stringify(bulkData));
-            updateBulkOutput();
-            document.getElementById('in6-bulk-result').style.display = 'none';
-        });
-
-        // ── IN06 · Disabled / Readonly States (ids in7-*) ────────────
-        for (const id of ['in7-disabled-tree', 'in7-readonly-tree']) {
-            const tree = document.getElementById(id);
+        // ── IN06 · Disabled / Read-only ───────────────────────────────
+        for (const id of ['in6-disabled-tree', 'in6-readonly-tree']) {
+            const tree = $(id);
             Object.assign(tree, treeConfig);
-            tree.nodes = JSON.parse(JSON.stringify(fileTree));
+            tree.nodes = copy(fileTree);
             tree.checkNode('1.1');
         }
-        const in7 = document.getElementById('in7-tree');
-        Object.assign(in7, treeConfig, {
+        const in6 = $('in6-tree');
+        Object.assign(in6, treeConfig, {
             getContextMenuItemsCallback: () => ['copy', 'cut', 'paste', 'delete', 'expand', 'collapse', 'sort-all'],
         });
-        in7.nodes = JSON.parse(JSON.stringify(fileTree));
-        const showIn7State = () => {
-            document.getElementById('in7-state').textContent =
-                `disabled: ${in7.hasAttribute('disabled')}
-readonly: ${in7.hasAttribute('readonly')}
-checked: ${[...in7.checkedPaths].join(', ') || '(none)'}`;
+        in6.nodes = copy(fileTree);
+        const showIn6State = () => {
+            $('in6-state').textContent =
+                `isDisabled: ${in6.isDisabled}\nisReadonly: ${in6.isReadonly}\nchecked: ${[...in6.checkedPaths].sort().join(', ') || '(none)'}`;
+            $('in6-code').textContent = `<web-treeview${in6.isDisabled ? ' disabled' : ''}${in6.isReadonly ? ' readonly' : ''}></web-treeview>`;
         };
-        in7.addEventListener('checked-change', showIn7State);
-        document.getElementById('in7-disabled').addEventListener('change', (e) => { in7.isDisabled = e.target.checked; showIn7State(); });
-        document.getElementById('in7-readonly').addEventListener('change', (e) => { in7.isReadonly = e.target.checked; showIn7State(); });
-        document.getElementById('in7-expand-all').addEventListener('click', () => in7.expandAll());
-        document.getElementById('in7-check').addEventListener('click', () => in7.checkNode('1.1'));
-        document.getElementById('in7-uncheck').addEventListener('click', () => in7.uncheckAll());
-        showIn7State();
+        in6.addEventListener('checked-change', showIn6State);
+        $('in6-disabled').addEventListener('change', (e) => { in6.isDisabled = e.target.checked; showIn6State(); });
+        $('in6-readonly').addEventListener('change', (e) => { in6.isReadonly = e.target.checked; showIn6State(); });
+        $('in6-expand-all').addEventListener('click', () => in6.expandAll());
+        $('in6-check').addEventListener('click', () => in6.checkNode('1.1'));
+        $('in6-uncheck').addEventListener('click', () => in6.uncheckAll());
+        showIn6State();
 
         // Persist every .controls input/select on this page across reloads, then
         // re-apply the saved config by replaying each control's change handler.

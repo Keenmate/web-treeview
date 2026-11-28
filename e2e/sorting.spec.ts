@@ -1,26 +1,26 @@
-import { test, expect, type Page } from './fixtures';
+import { test, expect, type Page, loadFixture } from './fixtures';
 
 /**
  * Sorting (round 3, svelte-treeview parity): `isSortingEnabled` / `enable-sorting`,
  * `sortNodes` / `sortAll` (+ `SortOptions`), `nodes-sort`, the `sort*` menu built-ins.
- * Fixture: test/sorting.html (`window.make({ attrs, props, nodes })` builds a fresh tree).
+ * Fixture: test/sorting.html (`window.fixture.make({ attrs, props, nodes })` builds a fresh tree).
  *
  * Base data (input order): roots "Item 10"(o30), "Item 2"(o10), "Item 1"(o20);
  * 1 → "b"(o20), "a"(o10); 1.1 → "y"(o10), "x"(o20).
  */
 
-const PAGE = '/test/sorting.html';
+const PAGE = 'sorting';
 
 async function make(page: Page, opts: Record<string, unknown> = {}) {
-  await page.goto(PAGE);
-  await page.evaluate((o) => (window as any).make(o), opts);
+  await loadFixture(page, PAGE);
+  await page.evaluate((o) => (window as any).fixture.make(o), opts);
 }
-const children = (page: Page, path: string) => page.evaluate((p) => (window as any).childNames(p), path);
-const orders = (page: Page, path: string) => page.evaluate((p) => (window as any).childOrders(p), path);
-const rows = (page: Page) => page.evaluate(() => (window as any).rowNames());
-const reorders = (page: Page) => page.evaluate(() => (window as any).__reorders);
+const children = (page: Page, path: string) => page.evaluate((p) => (window as any).fixture.childNames(p), path);
+const orders = (page: Page, path: string) => page.evaluate((p) => (window as any).fixture.childOrders(p), path);
+const rows = (page: Page) => page.evaluate(() => (window as any).fixture.rowNames());
+const reorders = (page: Page) => page.evaluate(() => (window as any).fixture.reorders);
 const call = (page: Page, fn: string, ...args: unknown[]) =>
-  page.evaluate(([f, a]) => (window as any).tree[f as string](...(a as unknown[])), [fn, args] as const);
+  page.evaluate(([f, a]) => (window as any).fixture.tree[f as string](...(a as unknown[])), [fn, args] as const);
 
 test.describe('default sort rule', () => {
   test('display value, numeric-aware (Item 1, Item 2, Item 10)', async ({ page }) => {
@@ -32,7 +32,7 @@ test.describe('default sort rule', () => {
   test('orderMember wins over the display value; sortCallback wins over orderMember', async ({ page }) => {
     await make(page, { props: { orderMember: 'order' } });
     expect(await children(page, '')).toEqual(['Item 2', 'Item 1', 'Item 10']);
-    await page.evaluate(() => (window as any).make({
+    await page.evaluate(() => (window as any).fixture.make({
       props: { orderMember: 'order', sortCallback: ({ nodes }: any) => [...nodes].sort((a: any, b: any) => b.data.id - a.data.id) },
     }));
     expect(await children(page, '')).toEqual(['Item 10', 'Item 1', 'Item 2']);
@@ -42,7 +42,7 @@ test.describe('default sort rule', () => {
 test.describe('isSortingEnabled / enable-sorting', () => {
   test('off: the input order is kept; addNode appends', async ({ page }) => {
     await make(page, { attrs: { 'enable-sorting': 'false' } });
-    expect(await page.evaluate(() => (window as any).tree.isSortingEnabled)).toBe(false);
+    expect(await page.evaluate(() => (window as any).fixture.tree.isSortingEnabled)).toBe(false);
     expect(await children(page, '')).toEqual(['Item 10', 'Item 2', 'Item 1']);
     expect(await children(page, '1')).toEqual(['b', 'a']);
     await call(page, 'addNode', '', { id: 4, path: '4', name: 'Item 0' });
@@ -67,7 +67,7 @@ test.describe('isSortingEnabled / enable-sorting', () => {
     expect(await children(page, '')).toEqual(['Item 10', 'Item 2', 'Item 1']);
     await call(page, 'insertNode', '2', { id: 5, path: '5', name: 'New' }, 'after');
     expect(await children(page, '')).toEqual(['Item 10', 'Item 2', 'Item 1', 'New']);
-    const order = await page.evaluate(() => (window as any).tree.getNodeByPath('5').data.order);
+    const order = await page.evaluate(() => (window as any).fixture.tree.getNodeByPath('5').data.order);
     expect(order).toBeGreaterThan(20); // after "Item 1"(20), before "Item 10"(30) by value
     expect(order).toBeLessThan(30);
   });
@@ -75,7 +75,7 @@ test.describe('isSortingEnabled / enable-sorting', () => {
   test('switching it back on re-sorts the tree', async ({ page }) => {
     await make(page, { props: { isSortingEnabled: false } });
     expect(await children(page, '')).toEqual(['Item 10', 'Item 2', 'Item 1']);
-    await page.evaluate(async () => { const t = (window as any).tree; t.isSortingEnabled = true; await t.whenSettled(); });
+    await page.evaluate(async () => { const t = (window as any).fixture.tree; t.isSortingEnabled = true; await t.whenSettled(); });
     expect(await children(page, '')).toEqual(['Item 1', 'Item 2', 'Item 10']);
     expect(await children(page, '1.1')).toEqual(['x', 'y']);
   });
@@ -99,7 +99,7 @@ test.describe('sortNodes / sortAll', () => {
 
   test('compareCallback + direction desc; sortNodes("") sorts the roots', async ({ page }) => {
     await make(page);
-    await page.evaluate(() => (window as any).tree.sortNodes('', { compareCallback: ({ a, b }: any) => a.data.id - b.data.id }));
+    await page.evaluate(() => (window as any).fixture.tree.sortNodes('', { compareCallback: ({ a, b }: any) => a.data.id - b.data.id }));
     expect(await children(page, '')).toEqual(['Item 2', 'Item 1', 'Item 10']);
     await call(page, 'sortNodes', '', { direction: 'desc' });
     expect(await children(page, '')).toEqual(['Item 10', 'Item 2', 'Item 1']);
@@ -109,9 +109,9 @@ test.describe('sortNodes / sortAll', () => {
     await make(page, { props: { orderMember: 'order' } });
     await page.evaluate(() => {
       const w = window as any;
-      w.__twin = 0;
-      w.tree.onNodesSort = () => w.__twin++;
-      w.tree.sortAll(null, { compareCallback: ({ a, b }: any) => a.data.name.localeCompare(b.data.name, undefined, { numeric: true }) });
+      w.fixture.twin = 0;
+      w.fixture.tree.onNodesSort = () => w.fixture.twin++;
+      w.fixture.tree.sortAll(null, { compareCallback: ({ a, b }: any) => a.data.name.localeCompare(b.data.name, undefined, { numeric: true }) });
     });
     expect(await children(page, '')).toEqual(['Item 1', 'Item 2', 'Item 10']);
     expect(await orders(page, '')).toEqual([10, 20, 30]);
@@ -124,7 +124,7 @@ test.describe('sortNodes / sortAll', () => {
       { path: '2', oldOrder: 20, newOrder: 10 },
       { path: '1', oldOrder: 10, newOrder: 20 },
     ]);
-    expect(await page.evaluate(() => (window as any).__twin)).toBe(2);
+    expect(await page.evaluate(() => (window as any).fixture.twin)).toBe(2);
     // The rewrite persists: a later automatic re-sort keeps the new order.
     await call(page, 'addNode', '', { id: 9, path: '9', name: 'Item 0', order: 99 });
     expect(await children(page, '')).toEqual(['Item 1', 'Item 2', 'Item 10', 'Item 0']);
@@ -156,7 +156,7 @@ test.describe('sort menu built-ins', () => {
   test('sort / sort-subtree / sort-all with labels; sort is disabled on a leaf', async ({ page }) => {
     await make(page, { props: { isSortingEnabled: false } });
     await page.evaluate(async () => {
-      const t = (window as any).tree;
+      const t = (window as any).fixture.tree;
       t.getContextMenuItemsCallback = () => ['sort', 'sort-subtree', 'sort-all'];
       t.labels = { 'menuItems.sortAll': 'Sort everything' };
       await t.whenSettled();
@@ -192,7 +192,7 @@ test.describe('order values between adjacent neighbours', () => {
       ],
     });
     const out = await page.evaluate(async () => {
-      const t = (window as any).tree;
+      const t = (window as any).fixture.tree;
       const res = t.duplicateNode(t.getNodeByPath('3'), '', ({ data }: any) => ({ ...data, id: 9, path: '9', name: 'C copy' }), '2', 'before');
       await t.whenSettled();
       return { success: res.success, order: res.rootNode?.data.order };

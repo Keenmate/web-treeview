@@ -20,6 +20,7 @@
 
     <script type="module">
         import '/src/index.ts';
+        import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
         const data = [
             { id: 1, path: '1', name: 'Root', icon: 'dot' },
             { id: 2, path: '1.1', name: 'Child', icon: 'dot' },
@@ -34,6 +35,8 @@
                     + ` data-cw="${ctx.container.width}">•</span>`
             });
         });
+
+        markFixtureReady();
     </script>
 </body>
 </html>

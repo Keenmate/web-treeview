@@ -1,4 +1,4 @@
-import { test, expect, type Page, nodeByPath, nodeContent } from './fixtures';
+import { test, expect, type Page, nodeByPath, nodeContent, loadFixture } from './fixtures';
 
 /**
  * Expansion state from data + the expanded-paths API (/test/expand-members.html).
@@ -8,15 +8,15 @@ import { test, expect, type Page, nodeByPath, nodeContent } from './fixtures';
  *   3 Open C   (open) ── 3.1 C1
  */
 
-const PAGE = '/test/expand-members.html';
+const PAGE = 'expand-members';
 
 async function load(page: Page, mode: string) {
-  await page.goto(`${PAGE}?mode=${mode}`);
+  await loadFixture(page, `${PAGE}?mode=${mode}`);
   await expect(nodeByPath(page, '3')).toBeVisible();
 }
 
-const rows = (page: Page): Promise<string[]> => page.evaluate(() => (window as any).rowPaths());
-const expanded = (page: Page) => page.evaluate(() => [...(window as any).tree.expandedPaths].sort());
+const rows = (page: Page): Promise<string[]> => page.evaluate(() => (window as any).fixture.rowPaths());
+const expanded = (page: Page) => page.evaluate(() => [...(window as any).fixture.tree.expandedPaths].sort());
 const toggleOf = (page: Page, path: string) =>
   nodeByPath(page, path).locator('> .wtv__node-row .wtv__toggle-icon').first();
 
@@ -24,7 +24,7 @@ test.describe('expandedPaths property', () => {
   test('assigning expandedPaths opens exactly those branches; reading it returns them', async ({ page }) => {
     await load(page, 'api');
     expect(await rows(page)).toEqual(['1', '2', '3']);
-    await page.evaluate(() => { (window as any).tree.expandedPaths = ['1', '1.1']; });
+    await page.evaluate(() => { (window as any).fixture.tree.expandedPaths = ['1', '1.1']; });
     await expect.poll(() => rows(page)).toEqual(['1', '1.1', '1.1.1', '2', '3']);
     expect(await expanded(page)).toEqual(['1', '1.1']);
   });
@@ -37,17 +37,17 @@ test.describe('expandedPaths property', () => {
     const saved = await expanded(page);
     expect(saved).toEqual(['2', '3']);
 
-    await page.evaluate(() => (window as any).tree.collapseAll());
+    await page.evaluate(() => (window as any).fixture.tree.collapseAll());
     await expect.poll(() => rows(page)).toEqual(['1', '2', '3']);
-    await page.evaluate((s) => { (window as any).tree.expandedPaths = s; }, saved);
+    await page.evaluate((s) => { (window as any).fixture.tree.expandedPaths = s; }, saved);
     await expect.poll(() => rows(page)).toEqual(['1', '2', '2.1', '3', '3.1']);
   });
 
   test('assigning expandedPaths replaces (closes branches not in the list)', async ({ page }) => {
     await load(page, 'api');
-    await page.evaluate(() => { (window as any).tree.expandedPaths = ['2', '3']; });
+    await page.evaluate(() => { (window as any).fixture.tree.expandedPaths = ['2', '3']; });
     await expect.poll(() => rows(page)).toEqual(['1', '2', '2.1', '3', '3.1']);
-    await page.evaluate(() => { (window as any).tree.expandedPaths = ['1']; });
+    await page.evaluate(() => { (window as any).fixture.tree.expandedPaths = ['1']; });
     await expect.poll(() => rows(page)).toEqual(['1', '1.1', '2', '3']);
   });
 });
@@ -86,11 +86,11 @@ test.describe('expanded-change', () => {
   async function listen(page: Page) {
     await page.evaluate(() => {
       const w = window as any;
-      w.__exp = [];
-      w.tree.addEventListener('expanded-change', (e: CustomEvent) => w.__exp.push([...e.detail.paths].sort().join(',')));
+      w.fixture.exp = [];
+      w.fixture.tree.addEventListener('expanded-change', (e: CustomEvent) => w.fixture.exp.push([...e.detail.paths].sort().join(',')));
     });
   }
-  const events = (page: Page) => page.evaluate(() => (window as any).__exp as string[]);
+  const events = (page: Page) => page.evaluate(() => (window as any).fixture.exp as string[]);
 
   test('a toggle fires one expanded-change with the whole new set', async ({ page }) => {
     await load(page, 'api');
@@ -106,28 +106,28 @@ test.describe('expanded-change', () => {
     await listen(page);
     await page.evaluate(() => {
       const w = window as any;
-      w.__twin = [];
-      w.tree.onExpandedChange = (d: any) => w.__twin.push(d.paths.length);
+      w.fixture.twin = [];
+      w.fixture.tree.onExpandedChange = (d: any) => w.fixture.twin.push(d.paths.length);
     });
-    await page.evaluate(() => (window as any).tree.expandAll());
+    await page.evaluate(() => (window as any).fixture.tree.expandAll());
     await expect.poll(() => events(page)).toEqual(['1,1.1,1.1.1,2,2.1,3,3.1']);
-    await page.evaluate(() => (window as any).tree.collapseAll(null, { isSilent: true }));
+    await page.evaluate(() => (window as any).fixture.tree.collapseAll(null, { isSilent: true }));
     await page.waitForTimeout(50);
     expect(await events(page)).toEqual(['1,1.1,1.1.1,2,2.1,3,3.1']);
-    await page.evaluate(() => { (window as any).tree.expandedPaths = ['3']; }); // silent
-    await page.evaluate(() => (window as any).tree.expandNodes('1'));
+    await page.evaluate(() => { (window as any).fixture.tree.expandedPaths = ['3']; }); // silent
+    await page.evaluate(() => (window as any).fixture.tree.expandNodes('1'));
     await expect.poll(() => events(page)).toEqual(['1,1.1,1.1.1,2,2.1,3,3.1', '1,3']);
-    expect(await page.evaluate(() => (window as any).__twin)).toEqual([7, 2]);
+    expect(await page.evaluate(() => (window as any).fixture.twin)).toEqual([7, 2]);
   });
 
   test('toggleNodeExpanded(path, { isSilent }) changes the state without events; isExclusive collapses the rest', async ({ page }) => {
     await load(page, 'api');
     await listen(page);
-    await page.evaluate(() => (window as any).tree.toggleNodeExpanded('2', { isSilent: true }));
-    await expect.poll(() => page.evaluate(() => (window as any).tree.expandedPaths)).toEqual(['2']);
+    await page.evaluate(() => (window as any).fixture.tree.toggleNodeExpanded('2', { isSilent: true }));
+    await expect.poll(() => page.evaluate(() => (window as any).fixture.tree.expandedPaths)).toEqual(['2']);
     await page.waitForTimeout(50);
     expect(await events(page)).toEqual([]);
-    await page.evaluate(() => (window as any).tree.toggleNodeExpanded('3', { isExclusive: true }));
+    await page.evaluate(() => (window as any).fixture.tree.toggleNodeExpanded('3', { isExclusive: true }));
     await expect.poll(() => events(page)).toEqual(['3']);
   });
 
@@ -136,20 +136,20 @@ test.describe('expanded-change', () => {
     await listen(page);
     await page.evaluate(() => {
       const w = window as any;
-      w.__nodeEvents = 0;
-      w.tree.addEventListener('node-expand', () => w.__nodeEvents++);
-      w.tree.addEventListener('node-collapse', () => w.__nodeEvents++);
+      w.fixture.nodeEvents = 0;
+      w.fixture.tree.addEventListener('node-expand', () => w.fixture.nodeEvents++);
+      w.fixture.tree.addEventListener('node-collapse', () => w.fixture.nodeEvents++);
     });
-    await page.evaluate(() => (window as any).tree.expandNodes('2', { isSilent: true }));
+    await page.evaluate(() => (window as any).fixture.tree.expandNodes('2', { isSilent: true }));
     await expect.poll(() => rows(page)).toEqual(['1', '2', '2.1', '3']);
-    await page.evaluate(() => (window as any).tree.collapseNodes('2', { isSilent: true }));
+    await page.evaluate(() => (window as any).fixture.tree.collapseNodes('2', { isSilent: true }));
     await expect.poll(() => rows(page)).toEqual(['1', '2', '3']);
-    await page.evaluate(() => (window as any).tree.expandAll(null, { isSilent: true }));
+    await page.evaluate(() => (window as any).fixture.tree.expandAll(null, { isSilent: true }));
     await expect.poll(() => rows(page)).toEqual(['1', '1.1', '1.1.1', '2', '2.1', '3', '3.1']);
-    await page.evaluate(() => (window as any).tree.collapseAll(null, { isSilent: true }));
+    await page.evaluate(() => (window as any).fixture.tree.collapseAll(null, { isSilent: true }));
     await expect.poll(() => rows(page)).toEqual(['1', '2', '3']);
     await page.waitForTimeout(50);
     expect(await events(page)).toEqual([]);
-    expect(await page.evaluate(() => (window as any).__nodeEvents)).toBe(0);
+    expect(await page.evaluate(() => (window as any).fixture.nodeEvents)).toBe(0);
   });
 });

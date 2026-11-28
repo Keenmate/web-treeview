@@ -13,15 +13,18 @@
     <main>
         <h1>Sorting Fixture</h1>
         <p>isSortingEnabled / enable-sorting, sortNodes / sortAll, nodes-sort, sort menu built-ins.
-            <code>window.make({ attrs, props, nodes })</code> builds a fresh tree in <code>#host</code>.</p>
+            <code>window.fixture.make({ attrs, props, nodes })</code> builds a fresh tree in <code>#host</code>.</p>
         <div class="tree-container" id="host"></div>
     </main>
 
     <script type="module">
         import '/src/index.ts';
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
 
         // Unsorted input on purpose: "Item 10" before "Item 2" (numeric-aware collator puts 2 first).
-        window.baseNodes = () => [
+        window.fixture.baseNodes = () => [
             { id: 3, path: '3', name: 'Item 10', order: 30 },
             { id: 1, path: '1', name: 'Item 2', order: 10 },
             { id: 2, path: '2', name: 'Item 1', order: 20 },
@@ -31,7 +34,7 @@
             { id: 112, path: '1.1.2', name: 'x', order: 20 },
         ];
 
-        window.make = async ({ attrs = {}, props = {}, nodes } = {}) => {
+        window.fixture.make = async ({ attrs = {}, props = {}, nodes } = {}) => {
             await customElements.whenDefined('web-treeview');
             const host = document.getElementById('host');
             host.innerHTML = '';
@@ -43,27 +46,29 @@
             tree.pathMember = 'path';
             tree.displayValueMember = 'name';
             Object.assign(tree, props);
-            tree.nodes = nodes ?? window.baseNodes();
-            window.__reorders = [];
-            tree.addEventListener('nodes-sort', (e) => window.__reorders.push({
+            tree.nodes = nodes ?? window.fixture.baseNodes();
+            window.fixture.reorders = [];
+            tree.addEventListener('nodes-sort', (e) => window.fixture.reorders.push({
                 parentPath: e.detail.parentPath,
                 nodes: e.detail.nodes.map((n) => n.path),
                 changes: e.detail.changes,
             }));
             host.appendChild(tree);
             await tree.whenReady();
-            window.tree = tree;
+            window.fixture.tree = tree;
             return true;
         };
 
         /** Visible rows (display names) in DOM order. */
-        window.rowNames = () => [...window.tree.shadowRoot.querySelectorAll('.wtv__node')]
+        window.fixture.rowNames = () => [...window.fixture.tree.shadowRoot.querySelectorAll('.wtv__node')]
             .map((e) => e.querySelector('.wtv__node-label')?.textContent?.trim() ?? '');
         /** Child display names of one parent ('' = roots), in tree order. */
-        const parentOf = (path) => (path ? window.tree.getNodeByPath(path) : window.tree.getTree().root);
-        window.childNames = (path) => Object.values(parentOf(path).children).map((n) => n.data.name);
+        const parentOf = (path) => (path ? window.fixture.tree.getNodeByPath(path) : window.fixture.tree.getTree().root);
+        window.fixture.childNames = (path) => Object.values(parentOf(path).children).map((n) => n.data.name);
         /** orderMember values of one parent's children, in tree order. */
-        window.childOrders = (path) => Object.values(parentOf(path).children).map((n) => n.data.order);
+        window.fixture.childOrders = (path) => Object.values(parentOf(path).children).map((n) => n.data.order);
+
+        markFixtureReady();
     </script>
 </body>
 </html>

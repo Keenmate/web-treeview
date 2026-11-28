@@ -1,4 +1,4 @@
-import { test, expect, type Page, nodeByPath } from './fixtures';
+import { test, expect, type Page, nodeByPath, loadFixture } from './fixtures';
 
 /**
  * Page-wide labels through core `/locale` (D-NC-24): per key the instance `labels` →
@@ -16,10 +16,10 @@ test.afterEach(async ({ page }) => {
 });
 
 const step = (page: Page, fn: 'start' | 'over' | 'end', path?: string, fx?: number) =>
-  page.evaluate(([fn, path, fx]) => (window as any).drag[fn as string](path, fx), [fn, path, fx] as const);
+  page.evaluate(([fn, path, fx]) => (window as any).fixture.drag[fn as string](path, fx), [fn, path, fx] as const);
 
 test('page-wide labels text the floating drop pads; the instance labels win per key', async ({ page }) => {
-  await page.goto('/test/drag-visuals.html?drop-zone-mode=floating');
+  await loadFixture(page, 'drag-visuals?drop-zone-mode=floating');
   await expect(nodeByPath(page, '4')).toBeVisible();
   const pads = page.locator('.wtv__drop-zones .wtv__drop-zone');
 
@@ -37,7 +37,7 @@ test('page-wide labels text the floating drop pads; the instance labels win per 
 });
 
 test('assigning window.components.locale re-renders live texts (localeChanged); translateCallback translates them', async ({ page }) => {
-  await page.goto('/test/render-callbacks.html');
+  await loadFixture(page, 'render-callbacks');
   const plain = page.locator('web-treeview#empty-default .wtv__empty-state');
   const own = page.locator('web-treeview#empty-text .wtv__empty-state');
   await expect(plain).toHaveText('No data');
@@ -61,7 +61,7 @@ test('assigning window.components.locale re-renders live texts (localeChanged); 
 });
 
 test("the element's own translateCallback beats the page-wide one; null passes on; instance labels beat both", async ({ page }) => {
-  await page.goto('/test/render-callbacks.html');
+  await loadFixture(page, 'render-callbacks');
   const plain = page.locator('web-treeview#empty-default .wtv__empty-state');
   const own = page.locator('web-treeview#empty-text .wtv__empty-state');
   await expect(plain).toHaveText('No data');
@@ -92,7 +92,7 @@ test("the element's own translateCallback beats the page-wide one; null passes o
 });
 
 test('a page-wide labels.noDisplayValue repaints the node labels live; the tree state is kept', async ({ page }) => {
-  await page.goto('/test/data.html');
+  await loadFixture(page, 'data');
   const card = page.locator('.card').filter({ has: page.locator('h2', { hasText: 'Display Value Fallback' }) }).first();
   const tree = card.locator('.tree-container').first();
   await expect(nodeByPath(tree, '1.1')).toBeVisible();

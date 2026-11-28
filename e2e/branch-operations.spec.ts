@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator, nodeByPath } from './fixtures';
+import { test, expect, Page, Locator, nodeByPath, loadFixture } from './fixtures';
 
 /**
  * E2E coverage for the branch-operations test fixture at /test/branch-operations.html.
@@ -11,10 +11,10 @@ import { test, expect, Page, Locator, nodeByPath } from './fixtures';
  * removeBranch → {success, count, error?}.
  */
 
-const PAGE = '/test/branch-operations.html';
+const PAGE = 'branch-operations';
 
 async function gotoFixture(page: Page) {
-  await page.goto(PAGE);
+  await loadFixture(page, PAGE);
   await expect(page.locator('.wtv__node').first()).toBeVisible();
 }
 
@@ -299,7 +299,7 @@ test.describe('reset', () => {
 
 const insert = (page: Page, parentPath: string, items: unknown[]) =>
   page.evaluate(([pp, data]) => {
-    const r = (window as any).tree.addBranch(pp, data);
+    const r = (window as any).fixture.tree.addBranch(pp, data);
     return {
       success: r.success,
       count: r.count,
@@ -316,9 +316,9 @@ test.describe('addBranch (TV-1)', () => {
       { id: 901, path: '2.1.9', name: 'Deep-top', sortOrder: 30 },
     ]);
     expect(r).toEqual({ success: true, count: 3, parentPath: '2.1', failed: [] });
-    expect(await page.evaluate(() => (window as any).tree.getNodeByPath('2.1.9.1.1')?.data?.name)).toBe('Deep-leaf');
-    expect(await page.evaluate(() => (window as any).tree.getNodeByPath('2.1.9.1')?.parentPath)).toBe('2.1.9');
-    expect(await page.evaluate(() => (window as any).tree.getChildren('2.1').map((n: any) => n.path))).toEqual(['2.1.1', '2.1.2', '2.1.9']);
+    expect(await page.evaluate(() => (window as any).fixture.tree.getNodeByPath('2.1.9.1.1')?.data?.name)).toBe('Deep-leaf');
+    expect(await page.evaluate(() => (window as any).fixture.tree.getNodeByPath('2.1.9.1')?.parentPath)).toBe('2.1.9');
+    expect(await page.evaluate(() => (window as any).fixture.tree.getChildren('2.1').map((n: any) => n.path))).toEqual(['2.1.1', '2.1.2', '2.1.9']);
   });
 
   test('failed reasons: empty path, duplicate path, not under the parent, missing parent', async ({ page }) => {
@@ -338,8 +338,8 @@ test.describe('addBranch (TV-1)', () => {
     expect(reason('Elsewhere')).toContain('is not under 1');
     expect(reason('Orphan')).toContain('Could not find parent node: 1.77');
     // Nothing failed was inserted; the duplicate kept the original node.
-    expect(await page.evaluate(() => (window as any).tree.getNodeByPath('1.1')?.data?.name)).toBe('A-child-1');
-    expect(await page.evaluate(() => (window as any).tree.getNodeByPath('2.13'))).toBeNull();
+    expect(await page.evaluate(() => (window as any).fixture.tree.getNodeByPath('1.1')?.data?.name)).toBe('A-child-1');
+    expect(await page.evaluate(() => (window as any).fixture.tree.getNodeByPath('2.13'))).toBeNull();
   });
 
   test('one console.warn summarises the failures; a clean insert warns nothing', async ({ page }) => {
@@ -356,7 +356,7 @@ test.describe('addBranch (TV-1)', () => {
 
   test('replaceBranch returns the richer shape (failed, removed descendants, added)', async ({ page }) => {
     const r = await page.evaluate(() => {
-      const res = (window as any).tree.replaceBranch('2', [
+      const res = (window as any).fixture.tree.replaceBranch('2', [
         { id: 930, path: '2.5', name: 'R-1' },
         { id: 931, path: '7', name: 'R-bad' },
       ]);
@@ -364,7 +364,7 @@ test.describe('addBranch (TV-1)', () => {
     });
     // '2' had 2.1, 2.1.1, 2.1.2 below it.
     expect(r).toEqual({ success: true, count: 1, added: 1, removed: 3, failed: 1 });
-    expect(await page.evaluate(() => (window as any).tree.getChildren('2').map((n: any) => n.path))).toEqual(['2.5']);
+    expect(await page.evaluate(() => (window as any).fixture.tree.getChildren('2').map((n: any) => n.path))).toEqual(['2.5']);
   });
 });
 
@@ -387,7 +387,7 @@ test('replaceBranch notifies the tree once (NOTES #2)', async ({ page }) => {
 test('replaceBranch keeps the search index aligned: a node after the replaced branch is still found', async ({ page }) => {
   // Rebuild the fixture tree with the internal search index on (keyed by flat position).
   await page.evaluate(() => {
-    const t = (window as any).tree;
+    const t = (window as any).fixture.tree;
     t.isInternalSearchIndexEnabled = true;
     t.searchValueMember = 'name';
     t.nodes = [
@@ -399,11 +399,11 @@ test('replaceBranch keeps the search index aligned: a node after the replaced br
       { id: 6, path: '3', name: 'Charlie', sortOrder: 30 },
     ];
   });
-  const find = (q: string) => page.evaluate((s) => (window as any).tree.searchNodes(s).map((n: any) => n?.path ?? null), q);
+  const find = (q: string) => page.evaluate((s) => (window as any).fixture.tree.searchNodes(s).map((n: any) => n?.path ?? null), q);
   await expect.poll(() => find('Charlie')).toEqual(['3']);
 
   // Replace 1's two children with one: the old positions of 1.1 / 1.2 go away.
-  await page.evaluate(() => (window as any).tree.replaceBranch('1', [{ id: 7, path: '1.9', name: 'Delta', sortOrder: 10 }]));
+  await page.evaluate(() => (window as any).fixture.tree.replaceBranch('1', [{ id: 7, path: '1.9', name: 'Delta', sortOrder: 10 }]));
 
   await expect.poll(() => find('Charlie')).toEqual(['3']);
   await expect.poll(() => find('Bravo')).toEqual(['2.1']);

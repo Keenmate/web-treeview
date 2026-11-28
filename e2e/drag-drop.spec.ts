@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator, nodeByPath } from './fixtures';
+import { test, expect, Page, Locator, nodeByPath, loadFixture } from './fixtures';
 
 /**
  * E2E coverage for the drag-and-drop test fixture at /test/drag-drop.html.
@@ -11,10 +11,10 @@ import { test, expect, Page, Locator, nodeByPath } from './fixtures';
  * native-drag-synth chain is flaky for the modifier-aware paths.
  */
 
-const PAGE = '/test/drag-drop.html';
+const PAGE = 'drag-drop';
 
 async function gotoFixture(page: Page) {
-  await page.goto(PAGE);
+  await loadFixture(page, PAGE);
   await expect(page.locator('.wtv__node').first()).toBeVisible();
 }
 

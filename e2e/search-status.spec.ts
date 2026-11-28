@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, loadFixture } from './fixtures';
 
 /**
  * Search status API on /test/search-status.html: max-search-result-count truncation detection,
@@ -8,10 +8,10 @@ import { test, expect } from '@playwright/test';
  * status text = `${searchTerm}|${matchCount}|${isLimited}|${limit}`.
  */
 
-const PAGE = '/test/search-status.html';
+const PAGE = 'search-status';
 
 test('a tree that STARTS with a search-term shows its matches once the index is built', async ({ page }) => {
-  await page.goto(`${PAGE}?term=Leaf 7-3`);
+  await loadFixture(page, `${PAGE}?term=Leaf 7-3`);
   await expect(page.getByTestId('index-complete')).toHaveText('true');
   // The filter first ran against an empty index; the completion re-filter must reveal the match.
   await expect(page.locator('#tree .wtv__node[data-tree-path="7.3"]')).toHaveCount(1);
@@ -21,14 +21,14 @@ test('a tree that STARTS with a search-term shows its matches once the index is 
 });
 
 test("default limit is no longer FlexSearch's silent 100", async ({ page }) => {
-  await page.goto(PAGE);
+  await loadFixture(page, PAGE);
   await expect(page.getByTestId('index-complete')).toHaveText('true');
   await page.getByTestId('term').fill('Leaf');
   await expect(page.getByTestId('status')).toHaveText('Leaf|200|false|1000');
 });
 
 test('max-search-result-count truncates and reports isLimited', async ({ page }) => {
-  await page.goto(PAGE);
+  await loadFixture(page, PAGE);
   await expect(page.getByTestId('index-complete')).toHaveText('true');
   await page.getByTestId('term').fill('Leaf');
   await page.getByTestId('limit-5').click();
@@ -38,7 +38,7 @@ test('max-search-result-count truncates and reports isLimited', async ({ page })
 });
 
 test('index-progress reports completion with processed === total', async ({ page }) => {
-  await page.goto(PAGE);
+  await loadFixture(page, PAGE);
   await expect(page.getByTestId('index-complete')).toHaveText('true');
   await expect(page.getByTestId('index-progress')).toHaveText('220/220');
 });

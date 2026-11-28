@@ -1,4 +1,4 @@
-import { test, expect, Page } from './fixtures';
+import { test, expect, Page, loadFixture } from './fixtures';
 
 /**
  * Node tooltips (show-node-tooltips + getNodeTooltipCallback), built on the shared
@@ -10,13 +10,13 @@ import { test, expect, Page } from './fixtures';
  * Fixture: test/tooltip.html
  */
 
-const PAGE = '/test/tooltip.html';
+const PAGE = 'tooltip';
 
 const row = (page: Page, treeId: string, path: string) =>
 	page.locator(`#${treeId} [data-tree-path="${path}"] .wtv__node-content`).first();
 
 test.beforeEach(async ({ page }) => {
-	await page.goto(PAGE);
+	await loadFixture(page, PAGE);
 	await row(page, 'text', '1').waitFor();
 });
 

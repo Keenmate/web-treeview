@@ -25,6 +25,9 @@
     <script type="module">
         import '/src/index.ts';
         import { setupTree } from './fixture-kit.js';
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
 
         const data = () => [
             { id: 1, path: '1', name: 'Fruit' },
@@ -53,17 +56,18 @@
             document.getElementById('host').appendChild(tree);
             return tree;
         };
-        window.tree = make('tree', { 'expand-level': '1' }, data());
-        window.multi = make('multi', { 'expand-level': '1', 'selection-mode': 'multiple' }, data(), { labels: { 'ariaLabels.tree': 'Food' } });
-        window.checks = make('checks', { 'expand-level': '2', 'show-checkboxes': 'true', 'checkbox-mode': 'cascade' }, data());
-        window.big = make('big', {
+        window.fixture.tree = make('tree', { 'expand-level': '1' }, data());
+        window.fixture.multi = make('multi', { 'expand-level': '1', 'selection-mode': 'multiple' }, data(), { labels: { 'ariaLabels.tree': 'Food' } });
+        window.fixture.checks = make('checks', { 'expand-level': '2', 'show-checkboxes': 'true', 'checkbox-mode': 'cascade' }, data());
+        window.fixture.big = make('big', {
             'expand-level': '1',
             'enable-virtual-scroll': 'true',
             'virtual-scroll-overscan': '5',
             'virtual-scroll-container-height': '300px',
         }, bigData());
-        await Promise.all([window.tree, window.multi, window.checks, window.big].map((t) => t.whenReady()));
-        window.__ready = true;
+        await Promise.all([window.fixture.tree, window.fixture.multi, window.fixture.checks, window.fixture.big].map((t) => t.whenReady()));
+
+        markFixtureReady();
     </script>
 </body>
 </html>

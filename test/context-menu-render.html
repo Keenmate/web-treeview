@@ -22,6 +22,9 @@
     <script type="module">
         import '/src/index.ts';
         import { setupTree, logTo } from './fixture-kit.js';
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
 
         const params = new URLSearchParams(location.search);
         const mode = params.get('mode') ?? 'items';
@@ -92,7 +95,9 @@
         setupTree(tree, data, extra);
         if (mode === 'run') tree.addEventListener('action', (e) => logTo('cm-log', `action:${e.detail.action}:${e.detail.node.path}`));
         document.getElementById('host').appendChild(tree);
-        window.tree = tree;
+        window.fixture.tree = tree;
+
+        markFixtureReady();
     </script>
 </body>
 </html>

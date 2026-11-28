@@ -1,12 +1,12 @@
-import { test, expect, type Page, nodeByPath, nodeContent } from './fixtures';
+import { test, expect, type Page, nodeByPath, nodeContent, loadFixture } from './fixtures';
 
 /**
  * beforeScrollCallback + scrollToPath's shouldRevealContainer: /test/before-scroll.html —
  * 60 children in a 200px scroll box (#box) below a 1600px spacer (the tree starts off-screen).
- * `window.scrollCtx` records each ctx; `window.scrollAnswer` is what the callback returns.
+ * `window.fixture.scrollCtx` records each ctx; `window.fixture.scrollAnswer` is what the callback returns.
  */
 
-const PAGE = '/test/before-scroll.html';
+const PAGE = 'before-scroll';
 
 type Recorded = {
   source: string; path: string; nodePath: string; container: string | null;
@@ -14,15 +14,15 @@ type Recorded = {
   hasController: boolean; hasElement: boolean;
 };
 
-const ctxs = (page: Page): Promise<Recorded[]> => page.evaluate(() => (window as any).scrollCtx);
-const boxScrollTop = (page: Page): Promise<number> => page.evaluate(() => (window as any).box.scrollTop);
+const ctxs = (page: Page): Promise<Recorded[]> => page.evaluate(() => (window as any).fixture.scrollCtx);
+const boxScrollTop = (page: Page): Promise<number> => page.evaluate(() => (window as any).fixture.box.scrollTop);
 const pageScrollY = (page: Page): Promise<number> => page.evaluate(() => window.scrollY);
-const answer = (page: Page, value: unknown) => page.evaluate((v) => { (window as any).scrollAnswer = v; }, value);
+const answer = (page: Page, value: unknown) => page.evaluate((v) => { (window as any).fixture.scrollAnswer = v; }, value);
 const scrollToPath = (page: Page, path: string, options?: object): Promise<boolean> =>
-  page.evaluate(([p, o]) => (window as any).tree.scrollToPath(p, o), [path, options] as const);
+  page.evaluate(([p, o]) => (window as any).fixture.tree.scrollToPath(p, o), [path, options] as const);
 
 async function load(page: Page) {
-  await page.goto(PAGE);
+  await loadFixture(page, PAGE);
   await expect(nodeByPath(page, '1.60')).toHaveCount(1);
 }
 
@@ -63,8 +63,8 @@ test('returning { block: "start" } aligns the row to the top of the box', async 
   await answer(page, { block: 'start', shouldRevealContainer: false });
   await scrollToPath(page, '1.30');
   const delta = await page.evaluate(() => {
-    const row = (window as any).tree.shadowRoot.querySelector('.wtv__node[data-tree-path="1.30"] .wtv__node-content');
-    const box = (window as any).box as HTMLElement;
+    const row = (window as any).fixture.tree.shadowRoot.querySelector('.wtv__node[data-tree-path="1.30"] .wtv__node-content');
+    const box = (window as any).fixture.box as HTMLElement;
     return row.getBoundingClientRect().top - (box.getBoundingClientRect().top + box.clientTop);
   });
   expect(Math.abs(delta)).toBeLessThan(2);
@@ -93,7 +93,7 @@ test('keyboard: source "keyboard", nearest + instant, no reveal; false keeps the
 test('paste into a node: source "paste", nearest', async ({ page }) => {
   await load(page);
   await page.evaluate(() => {
-    const tree = (window as any).tree;
+    const tree = (window as any).fixture.tree;
     tree.collapseAll('2');
     tree.copyNodes(['1.5']);
     tree.pasteNodes('2', undefined, 'child');

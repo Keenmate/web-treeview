@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator } from './fixtures';
+import { test, expect, Page, Locator, loadFixture } from './fixtures';
 
 /**
  * E2E coverage for /test/theming.html — verifies that dark-mode signals
@@ -28,7 +28,7 @@ import { test, expect, Page, Locator } from './fixtures';
  *      @keenmate/web-components-core (tests 8–13).
  */
 
-const PAGE = '/test/theming.html';
+const PAGE = 'theming';
 
 const LIGHT_BG = 'rgb(255, 255, 255)';
 const DARK_BG = 'rgb(30, 41, 59)'; // #1e293b, the contract's dark --base-main-bg
@@ -49,7 +49,7 @@ async function backgroundColor(loc: Locator): Promise<string> {
 
 test.describe('Theming — library defaults + per-instance data-theme', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto(PAGE);
+    await loadFixture(page, PAGE);
     await page.locator('h1').first().waitFor();
     await expect(page.locator('.wtv__container').first()).toBeAttached();
   });
@@ -78,7 +78,7 @@ test.describe('Theming — library defaults + per-instance data-theme', () => {
 
 test.describe('Theming — brand theme with light-dark() inherits through Shadow DOM', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto(PAGE);
+    await loadFixture(page, PAGE);
     await page.locator('h1').first().waitFor();
     await expect(page.locator('.wtv__container').first()).toBeAttached();
   });
@@ -98,7 +98,7 @@ test.describe('Theming — brand theme with light-dark() inherits through Shadow
   test('6. Brand theme, OS color-scheme=dark → GREEN', async ({ browser }) => {
     const context = await browser.newContext({ colorScheme: 'dark' });
     const page = await context.newPage();
-    await page.goto(PAGE);
+    await loadFixture(page, PAGE);
     await page.locator('h1').first().waitFor();
     const tree = ltreeContainer(scenarioCard(page, 'brand-debug'));
     expect(await backgroundColor(tree)).toBe(BRAND_DARK_BG);
@@ -110,7 +110,7 @@ test.describe('Theming — OS preference only through the page color-scheme', ()
   test('7. OS dark, page declares nothing → tree stays light (matches the page)', async ({ browser }) => {
     const context = await browser.newContext({ colorScheme: 'dark' });
     const page = await context.newPage();
-    await page.goto(PAGE);
+    await loadFixture(page, PAGE);
     await page.locator('h1').first().waitFor();
     const tree = ltreeContainer(scenarioCard(page, 'baseline-light'));
     expect(await backgroundColor(tree)).toBe(LIGHT_BG);
@@ -120,7 +120,7 @@ test.describe('Theming — OS preference only through the page color-scheme', ()
   test('7b. Page color-scheme: light dark → tree follows the OS, live', async ({ browser }) => {
     const context = await browser.newContext({ colorScheme: 'dark' });
     const page = await context.newPage();
-    await page.goto(PAGE);
+    await loadFixture(page, PAGE);
     await page.locator('h1').first().waitFor();
     await page.evaluate(() => { document.documentElement.style.colorScheme = 'light dark'; });
     const tree = ltreeContainer(scenarioCard(page, 'baseline-light'));
@@ -143,7 +143,7 @@ test.describe('Theming — page signal via data-context-theme', () => {
   ];
   pageSignals.forEach(([label, apply], i) => {
     test(`${8 + i}. Page ${label} → library dark default on baseline tree`, async ({ page }) => {
-      await page.goto(PAGE);
+      await loadFixture(page, PAGE);
       await page.locator('h1').first().waitFor();
       await page.evaluate(`(${apply.toString()})(document.documentElement)`);
       const card = scenarioCard(page, 'baseline-light');
@@ -155,7 +155,7 @@ test.describe('Theming — page signal via data-context-theme', () => {
   test('11. Page data-theme="light" beats OS dark', async ({ browser }) => {
     const context = await browser.newContext({ colorScheme: 'dark' });
     const page = await context.newPage();
-    await page.goto(PAGE);
+    await loadFixture(page, PAGE);
     await page.locator('h1').first().waitFor();
     await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
     const tree = ltreeContainer(scenarioCard(page, 'baseline-light'));
@@ -164,7 +164,7 @@ test.describe('Theming — page signal via data-context-theme', () => {
   });
 
   test('12. Wrapper data-theme="dark" + theme-source="closest" → dark', async ({ page }) => {
-    await page.goto(PAGE);
+    await loadFixture(page, PAGE);
     await page.locator('h1').first().waitFor();
     const card = scenarioCard(page, 'baseline-light');
     await card.evaluate((el) => {
@@ -175,7 +175,7 @@ test.describe('Theming — page signal via data-context-theme', () => {
   });
 
   test('12b. theme-source="closest" follows a section themed after the tree connected (core rc19)', async ({ page }) => {
-    await page.goto(PAGE);
+    await loadFixture(page, PAGE);
     await page.locator('h1').first().waitFor();
     const card = scenarioCard(page, 'baseline-light');
     await card.evaluate((el) => { el.querySelector('web-treeview')!.setAttribute('theme-source', 'closest'); });
@@ -187,7 +187,7 @@ test.describe('Theming — page signal via data-context-theme', () => {
   });
 
   test('13. Per-instance data-theme="light" wins over page dark', async ({ page }) => {
-    await page.goto(PAGE);
+    await loadFixture(page, PAGE);
     await page.locator('h1').first().waitFor();
     await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
     const tree = ltreeContainer(scenarioCard(page, 'per-instance-light'));

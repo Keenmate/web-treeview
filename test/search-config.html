@@ -19,6 +19,9 @@
     <script type="module">
         import '/src/index.ts';
         import { setupTree } from './fixture-kit.js';
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
 
         const mode = new URLSearchParams(location.search).get('mode') ?? 'member';
         const data = [
@@ -40,9 +43,11 @@
         if (mode === 'callback') extra.getSearchValueCallback = ({ node }) => `${node.data.code} ${node.data.name}`;
         setupTree(tree, data, extra);
         document.getElementById('host').appendChild(tree);
-        window.tree = tree;
-        window.rowNames = () => [...tree.shadowRoot.querySelectorAll('.wtv__node .wtv__node-label')].map((l) => l.textContent);
-        window.found = (q) => tree.searchNodes(q).map((n) => n.data.name).sort();
+        window.fixture.tree = tree;
+        window.fixture.rowNames = () => [...tree.shadowRoot.querySelectorAll('.wtv__node .wtv__node-label')].map((l) => l.textContent);
+        window.fixture.found = (q) => tree.searchNodes(q).map((n) => n.data.name).sort();
+
+        markFixtureReady();
     </script>
 </body>
 </html>

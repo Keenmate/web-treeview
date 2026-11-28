@@ -1,4 +1,4 @@
-import { test, expect, Page } from './fixtures';
+import { test, expect, Page, loadFixture } from './fixtures';
 
 /**
  * E2E coverage for the `isSilent: true` option on selectNode / selectNodes /
@@ -12,10 +12,10 @@ import { test, expect, Page } from './fixtures';
  * silent mode but state still updates.
  */
 
-const PAGE = '/test/silent-selection.html';
+const PAGE = 'silent-selection';
 
 async function goto(page: Page) {
-  await page.goto(PAGE);
+  await loadFixture(page, PAGE);
   await expect(page.locator('.wtv__node').first()).toBeVisible();
 }
 

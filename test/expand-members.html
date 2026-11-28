@@ -20,6 +20,9 @@
     <script type="module">
         import '/src/index.ts';
         import { setupTree } from './fixture-kit.js';
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
 
         const mode = new URLSearchParams(location.search).get('mode') ?? 'api';
         const data = [
@@ -42,8 +45,10 @@
         if (mode === 'collapsible') tree.setAttribute('is-collapsible-member', 'collapsible');
         setupTree(tree, data, extra);
         document.getElementById('host').appendChild(tree);
-        window.tree = tree;
-        window.rowPaths = () => [...tree.shadowRoot.querySelectorAll('.wtv__node')].map((e) => e.getAttribute('data-tree-path'));
+        window.fixture.tree = tree;
+        window.fixture.rowPaths = () => [...tree.shadowRoot.querySelectorAll('.wtv__node')].map((e) => e.getAttribute('data-tree-path'));
+
+        markFixtureReady();
     </script>
 </body>
 </html>

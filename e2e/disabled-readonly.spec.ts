@@ -1,4 +1,4 @@
-import { test, expect, type Page, nodeByPath, nodeContent, logLines } from './fixtures';
+import { test, expect, type Page, nodeByPath, nodeContent, logLines, loadFixture } from './fixtures';
 
 /**
  * `disabled` / `readonly` (core SPEC §6.4 — every data-input component has the pair)
@@ -14,11 +14,11 @@ import { test, expect, type Page, nodeByPath, nodeContent, logLines } from './fi
  * Calls from code work under both.
  */
 
-const PAGE = '/test/disabled-readonly.html';
+const PAGE = 'disabled-readonly';
 const LOG = 'log';
 
 async function load(page: Page, state = '') {
-  await page.goto(PAGE + (state ? `?state=${state}` : ''));
+  await loadFixture(page, PAGE + (state ? `?state=${state}` : ''));
   await expect(nodeByPath(page, '3')).toBeVisible();
 }
 
@@ -28,15 +28,15 @@ const content = (page: Page, path: string) => nodeContent(nodeByPath(page, path)
 const lines = (page: Page) => logLines(page, LOG);
 const clearLog = (page: Page) => page.getByTestId(LOG).evaluate((el) => { el.textContent = ''; });
 const setProp = (page: Page, key: string, value: unknown) =>
-  page.evaluate(([k, v]) => { (window as any).tree[k as string] = v; return (window as any).tree.whenSettled(); }, [key, value] as const);
+  page.evaluate(([k, v]) => { (window as any).fixture.tree[k as string] = v; return (window as any).fixture.tree.whenSettled(); }, [key, value] as const);
 /** The shadow root's focused element (class name) — `''` when focus is elsewhere. */
 const shadowFocus = (page: Page) =>
-  page.evaluate(() => ((window as any).tree.shadowRoot.activeElement as HTMLElement | null)?.className ?? '');
+  page.evaluate(() => ((window as any).fixture.tree.shadowRoot.activeElement as HTMLElement | null)?.className ?? '');
 
 /** A synthesized pointer drag of `path` onto `to` (the tree drags through core createPointerDrag). */
 const pointerDrag = (page: Page, path: string, to: string) =>
   page.evaluate(async ([p, t]) => {
-    const tree = (window as any).tree as HTMLElement;
+    const tree = (window as any).fixture.tree as HTMLElement;
     const pill = (x: string) => tree.shadowRoot!.querySelector(`.wtv__node[data-tree-path="${x}"] .wtv__node-content`)!;
     const fire = (type: string, el: Element, x: number, y: number) =>
       el.dispatchEvent(new PointerEvent(type, {
@@ -60,7 +60,7 @@ const pointerDrag = (page: Page, path: string, to: string) =>
 /** Synthetic keydown on the tree body (reaches the listener even when the body can't take focus). */
 const keyOnBody = (page: Page, key: string, init: KeyboardEventInit = {}) =>
   page.evaluate(([k, i]) => {
-    const tree = (window as any).tree as HTMLElement;
+    const tree = (window as any).fixture.tree as HTMLElement;
     tree.shadowRoot!.querySelector('.wtv__tree')!.dispatchEvent(new KeyboardEvent('keydown', { key: k as string, bubbles: true, cancelable: true, ...(i as object) }));
   }, [key, init] as const);
 
@@ -109,7 +109,7 @@ test.describe('disabled', () => {
 
   test('keyboard does nothing (navigation, Space, Delete, Ctrl+X)', async ({ page }) => {
     await load(page, 'disabled');
-    await page.evaluate(() => (window as any).tree.focusNode?.('1.1'));
+    await page.evaluate(() => (window as any).fixture.tree.focusNode?.('1.1'));
     await clearLog(page);
     for (const key of ['ArrowDown', ' ', 'Enter', 'Delete']) await keyOnBody(page, key);
     await keyOnBody(page, 'x', { ctrlKey: true });
@@ -137,7 +137,7 @@ test.describe('disabled', () => {
 
   test('calls from code still work', async ({ page }) => {
     await load(page, 'disabled');
-    await page.evaluate(() => { const t = (window as any).tree; t.checkNode('1.1'); t.expandAll(); });
+    await page.evaluate(() => { const t = (window as any).fixture.tree; t.checkNode('1.1'); t.expandAll(); });
     await expect(box(page, '1.1')).toBeChecked();
     await expect(nodeByPath(page, '2.1')).toBeVisible();
   });
@@ -226,7 +226,7 @@ test.describe('readonly', () => {
 
   test('calls from code still work', async ({ page }) => {
     await load(page, 'readonly');
-    await page.evaluate(() => { const t = (window as any).tree; t.checkNode('1.1'); t.removeNodes(['3']); });
+    await page.evaluate(() => { const t = (window as any).fixture.tree; t.checkNode('1.1'); t.removeNodes(['3']); });
     await expect(box(page, '1.1')).toBeChecked();
     await expect(nodeByPath(page, '3')).toHaveCount(0);
   });

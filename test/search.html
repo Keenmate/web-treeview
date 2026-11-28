@@ -31,6 +31,7 @@
 
     <script type="module">
         import '/src/index.ts';
+        import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
 
         const data = [
             { id: 1, path: '1', name: 'United States' },
@@ -106,6 +107,8 @@
                 runFilter();
             });
         });
+
+        markFixtureReady();
     </script>
 </body>
 </html>

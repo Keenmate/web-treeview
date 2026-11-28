@@ -1,4 +1,4 @@
-import { test, expect, type Page, nodeByPath, nodeContent } from './fixtures';
+import { test, expect, type Page, nodeByPath, nodeContent, loadFixture } from './fixtures';
 
 /**
  * Data mapping members, sorting and display values (/test/data-members.html).
@@ -9,14 +9,14 @@ import { test, expect, type Page, nodeByPath, nodeContent } from './fixtures';
  *   3 Cucumber (rank 2)
  */
 
-const PAGE = '/test/data-members.html';
+const PAGE = 'data-members';
 
 async function load(page: Page, mode: string) {
-  await page.goto(`${PAGE}?mode=${mode}`);
+  await loadFixture(page, `${PAGE}?mode=${mode}`);
   await expect(nodeByPath(page, '3')).toBeVisible();
 }
 
-const labels = (page: Page): Promise<string[]> => page.evaluate(() => (window as any).labels());
+const labels = (page: Page): Promise<string[]> => page.evaluate(() => (window as any).fixture.labels());
 
 test('default: siblings are ordered by display value', async ({ page }) => {
   await load(page, 'default');
@@ -30,10 +30,10 @@ test('order-member orders siblings by that field (then by name)', async ({ page 
 
 test('order-member: insertNode / insertBranch get order values between the neighbours (block order kept)', async ({ page }) => {
   await load(page, 'order');
-  await page.evaluate(() => (window as any).tree.insertNode('2', { key: 'k4', name: 'Zebra' }, 'after'));
+  await page.evaluate(() => (window as any).fixture.tree.insertNode('2', { key: 'k4', name: 'Zebra' }, 'after'));
   await expect.poll(() => labels(page)).toEqual(['Banana', 'Zebra', 'Cucumber', 'Apple', '  Cherry', '  Date']);
-  expect(await page.evaluate(() => (window as any).tree.getNodeByPath('k4').data.rank)).toBe(1.5);
-  await page.evaluate(() => (window as any).tree.insertBranch('3', [
+  expect(await page.evaluate(() => (window as any).fixture.tree.getNodeByPath('k4').data.rank)).toBe(1.5);
+  await page.evaluate(() => (window as any).fixture.tree.insertBranch('3', [
     { key: 'k5', path: '5', name: 'Yak' },
     { key: 'k6', path: '6', name: 'Xenon' },
   ], 'before'));
@@ -43,12 +43,12 @@ test('order-member: insertNode / insertBranch get order values between the neigh
 test('a sibling sortCallback without sorted keeps every node (no orphaned children)', async ({ page }) => {
   await load(page, 'callback');
   expect(await labels(page)).toEqual(['Cucumber', 'Banana', 'Apple', '  Date', '  Cherry']);
-  expect(await page.evaluate(() => (window as any).tree.insertResult?.failed?.length ?? 0)).toBe(0);
+  expect(await page.evaluate(() => (window as any).fixture.tree.insertResult?.failed?.length ?? 0)).toBe(0);
 });
 
 test('sortCallback only ever sees the children of one parent', async ({ page }) => {
   await load(page, 'callback');
-  const calls: string[][] = await page.evaluate(() => (window as any).sortCalls);
+  const calls: string[][] = await page.evaluate(() => (window as any).fixture.sortCalls);
   // one call per sibling group (root + under "1"), never the whole flat list
   expect(calls.map((c) => [...c].sort())).toEqual([['1', '2', '3'], ['1.1', '1.2']]);
 });
@@ -61,14 +61,14 @@ test('sorted renders pre-sorted data exactly as given (no reorder)', async ({ pa
 
 test('sorted skips all sorting on insert (sortCallback is never called)', async ({ page }) => {
   await load(page, 'presorted');
-  expect(await page.evaluate(() => (window as any).sortCalls.length)).toBe(0);
+  expect(await page.evaluate(() => (window as any).fixture.sortCalls.length)).toBe(0);
 });
 
 test('sorted with badly ordered data drops orphans into insertResult.failed', async ({ page }) => {
   await load(page, 'presorted-bad');
   // 1.1 is listed before its parent 1 → caller broke the hint's contract; it is reported, not rendered
   const failed: string[] = await page.evaluate(() =>
-    (window as any).tree.insertResult.failed.map((f: any) => f.originalData?.path ?? f.node?.path));
+    (window as any).fixture.tree.insertResult.failed.map((f: any) => f.originalData?.path ?? f.node?.path));
   expect(failed).toEqual(['1.1']);
   expect(await labels(page)).toEqual(['Apple', '  Cherry', 'Banana', 'Cucumber']);
 });
@@ -77,9 +77,9 @@ test('sorted: addBranch still re-sorts the affected parent (the hint covers the 
   await load(page, 'presorted');
   // as given: Apple's children Cherry, Date; the callback orders descending by name
   const result = await page.evaluate(() => {
-    (window as any).sortCalls.length = 0;
-    const r = (window as any).tree.addBranch('1', [{ key: 'k13', path: '1.3', name: 'Daisy', rank: 5, parent: '1', lvl: 2 }]);
-    return { count: r.count, failed: r.failed.length, calls: (window as any).sortCalls };
+    (window as any).fixture.sortCalls.length = 0;
+    const r = (window as any).fixture.tree.addBranch('1', [{ key: 'k13', path: '1.3', name: 'Daisy', rank: 5, parent: '1', lvl: 2 }]);
+    return { count: r.count, failed: r.failed.length, calls: (window as any).fixture.sortCalls };
   });
   expect(result).toMatchObject({ count: 1, failed: 0 });
   // one re-sort, of the affected parent only
@@ -96,7 +96,7 @@ test('getDisplayValueCallback supplies the label when the member is absent', asy
 
 test('id-member: node ids come from the configured field', async ({ page }) => {
   await load(page, 'default');
-  const id = await page.evaluate(() => (window as any).tree.getNodeByPath('1.1')?.id);
+  const id = await page.evaluate(() => (window as any).fixture.tree.getNodeByPath('1.1')?.id);
   expect(id).toBe('k11');
   // The row's DOM id comes from the PATH (unique per tree), not the node id (may repeat).
   await expect(nodeByPath(page, '1.1')).toHaveAttribute('id', /-1\.1$/);
@@ -105,7 +105,7 @@ test('id-member: node ids come from the configured field', async ({ page }) => {
 test('parent-path-member + level-member are read from data', async ({ page }) => {
   await load(page, 'members');
   const n = await page.evaluate(() => {
-    const x = (window as any).tree.getNodeByPath('1.2');
+    const x = (window as any).fixture.tree.getNodeByPath('1.2');
     return { parent: x?.parentPath, level: x?.level };
   });
   expect(n).toEqual({ parent: '1', level: 2 });
@@ -117,8 +117,8 @@ test('reassigning data re-renders and keeps the expansion of surviving paths', a
   // collapse Apple, then reassign data with one extra child under it
   await nodeByPath(page, '1').locator('> .wtv__node-row .wtv__toggle-icon').first().click();
   await expect(nodeByPath(page, '1.1')).toHaveCount(0);
-  await page.evaluate(() => (window as any).reassign());
-  await expect.poll(() => page.evaluate(() => (window as any).tree.getNodeByPath('1.3')?.data?.name)).toBe('Elder');
+  await page.evaluate(() => (window as any).fixture.reassign());
+  await expect.poll(() => page.evaluate(() => (window as any).fixture.tree.getNodeByPath('1.3')?.data?.name)).toBe('Elder');
   // still collapsed …
   await expect(nodeByPath(page, '1.1')).toHaveCount(0);
   // … and the new child shows once expanded

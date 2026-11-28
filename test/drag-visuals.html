@@ -21,6 +21,9 @@
     <script type="module">
         import '/src/index.ts';
         import { setupTree, logTo } from './fixture-kit.js';
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
 
         const data = [
             { id: 1, path: '1', name: 'Alpha', draggable: true, canDrop: true },
@@ -45,7 +48,7 @@
         }
         tree.addEventListener('node-drop', (e) =>
             logTo('dv-log', `node-drop:${e.detail.source?.path}:${e.detail.position}:${e.detail.target?.path ?? 'null'}`));
-        window.tree = tree;
+        window.fixture.tree = tree;
 
         // ── Step-wise synthesized pointer drag (so a spec can assert mid-drag) ──
         // The tree drags through core createPointerDrag: pointerdown on the row, then window-level
@@ -64,7 +67,7 @@
                 isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y,
             }));
         };
-        window.drag = {
+        window.fixture.drag = {
             // Press the row and move past the 5px threshold: the drag starts.
             async start(p) {
                 const el = row(p);
@@ -117,6 +120,8 @@
                 await frame();
             }
         };
+
+        markFixtureReady();
     </script>
 </body>
 </html>

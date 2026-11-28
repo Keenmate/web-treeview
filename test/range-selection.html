@@ -17,6 +17,9 @@
     <script type="module">
         import '/src/index.ts';
         import { setupTree, logEvents } from './fixture-kit.js';
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
 
         const params = new URLSearchParams(location.search);
         // 1.1 and 2.1 are collapsed (expand-level=1) — their children are hidden.
@@ -38,7 +41,9 @@
         tree.setAttribute('range-selection-mode', params.get('range') ?? 'visual');
         setupTree(tree, data);
         logEvents(tree, 'rs-log', ['selection-change', 'focus-change']);
-        window.tree = tree;
+        window.fixture.tree = tree;
+
+        markFixtureReady();
     </script>
 </body>
 </html>

@@ -18,6 +18,9 @@
     <script type="module">
         import '/src/index.ts';
         import { setupTree, logEvents } from './fixture-kit.js';
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
 
         const data = [
             { id: 1, path: '1', name: 'A' },
@@ -31,14 +34,16 @@
         const tree = document.getElementById('tree');
         setupTree(tree, data);
         logEvents(tree, 'lc-log', ['node-click', 'selection-change', 'checked-change']);
-        window.tree = tree;
-        window.moveTo = (slot) => document.getElementById(slot).appendChild(tree);
-        window.detachFor = async (ms) => {
+        window.fixture.tree = tree;
+        window.fixture.moveTo = (slot) => document.getElementById(slot).appendChild(tree);
+        window.fixture.detachFor = async (ms) => {
             const parent = tree.parentElement;
             tree.remove();
             await new Promise((r) => setTimeout(r, ms));
             parent.appendChild(tree);
         };
+
+        markFixtureReady();
     </script>
 </body>
 </html>

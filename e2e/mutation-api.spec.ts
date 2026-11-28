@@ -1,4 +1,4 @@
-import { test, expect, type Page, nodeByPath, logLines } from './fixtures';
+import { test, expect, type Page, nodeByPath, logLines, loadFixture } from './fixtures';
 
 /**
  * Programmatic mutation API (/test/mutation-api.html).
@@ -12,25 +12,25 @@ import { test, expect, type Page, nodeByPath, logLines } from './fixtures';
  * model, plus the result shape and one `nodes-change` per operation.
  */
 
-const PAGE = '/test/mutation-api.html';
+const PAGE = 'mutation-api';
 const LOG = 'mu-log';
 
 const INITIAL = ['Fruits', '  Apple', '  Banana', 'Veg', '  Carrot', '    Baby carrot', 'Nuts'];
 
 async function load(page: Page) {
-  await page.goto(PAGE);
+  await loadFixture(page, PAGE);
   await expect(nodeByPath(page, '3')).toBeVisible();
   await expect.poll(() => domOutline(page)).toEqual(INITIAL);
 }
 
-const outline = (page: Page) => page.evaluate(() => (window as any).outline());
-const domOutline = (page: Page) => page.evaluate(() => (window as any).domOutline());
+const outline = (page: Page) => page.evaluate(() => (window as any).fixture.outline());
+const domOutline = (page: Page) => page.evaluate(() => (window as any).fixture.domOutline());
 const treeChanges = async (page: Page) => (await logLines(page, LOG)).filter((l) => l.startsWith('nodes-change')).length;
 
 /** Run `expr` against `tree`, return its JSON-safe result (node objects → paths). */
 async function run(page: Page, expr: string) {
   return page.evaluate((expr) => {
-    const tree = (window as any).tree;
+    const tree = (window as any).fixture.tree;
     const v = new Function('tree', `return (${expr});`)(tree);
     return JSON.parse(JSON.stringify(v, (k, x) =>
       x && typeof x === 'object' && 'path' in x && 'data' in x ? x.path : x));

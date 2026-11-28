@@ -1,4 +1,4 @@
-import { test, expect, type Page, nodeByPath, nodeContent, logLines } from './fixtures';
+import { test, expect, type Page, nodeByPath, nodeContent, logLines, loadFixture } from './fixtures';
 
 /**
  * Regressions from svelte-treeview's 2026-11-19 review (svelte-treeview
@@ -12,7 +12,7 @@ import { test, expect, type Page, nodeByPath, nodeContent, logLines } from './fi
  * Drag regressions (B7, B9) live in drag-hooks.spec.ts (they need the HTML5 drag fixture).
  */
 
-const PAGE = '/test/regressions.html';
+const PAGE = 'regressions';
 
 const section = (page: Page, id: string) => page.getByTestId(`${id}-section`);
 const row = (page: Page, path: string, id = 'main') => nodeByPath(section(page, id), path);
@@ -21,12 +21,11 @@ const box = (page: Page, path: string) => row(page, path).locator('.wtv__checkbo
 const label = (page: Page, path: string, id = 'main') => row(page, path, id).locator('.wtv__node-label').first();
 const toggle = (page: Page, path: string, id = 'main') => row(page, path, id).locator('.wtv__toggle-icon').first();
 const setSearch = (page: Page, term: string) =>
-  page.evaluate((t) => { (window as any).__main.searchTerm = t; }, term);
-const real = (page: Page) => page.evaluate(() => (window as any).__real() as string[]);
+  page.evaluate((t) => { (window as any).fixture.main.searchTerm = t; }, term);
+const real = (page: Page) => page.evaluate(() => (window as any).fixture.real() as string[]);
 
 async function load(page: Page, query = '') {
-  await page.goto(PAGE + query);
-  await page.waitForFunction(() => !!(window as any).__ready);
+  await loadFixture(page, PAGE + query);
   await expect(row(page, '1.1.1')).toBeVisible();
 }
 
@@ -36,7 +35,7 @@ test.describe('checkbox state', () => {
   test('R1: uncheckAll clears a [-] branch too', async ({ page }) => {
     await box(page, '1.1.1').click();
     await expect(box(page, '1.1')).toHaveClass(/wtv__checkbox--indeterminate/);
-    await page.evaluate(() => (window as any).__main.uncheckAll());
+    await page.evaluate(() => (window as any).fixture.main.uncheckAll());
     for (const p of ['1', '1.1', '1.1.1']) {
       await expect(box(page, p), p).not.toHaveClass(/wtv__checkbox--indeterminate/);
       await expect(box(page, p), p).not.toBeChecked();
@@ -46,7 +45,7 @@ test.describe('checkbox state', () => {
   test('R1: assigning checkedPaths clears a [-] branch the new set does not cover', async ({ page }) => {
     await box(page, '1.1.1').click();
     await expect(box(page, '1')).toHaveClass(/wtv__checkbox--indeterminate/);
-    await page.evaluate(() => { (window as any).__main.checkedPaths = ['2.1']; });
+    await page.evaluate(() => { (window as any).fixture.main.checkedPaths = ['2.1']; });
     await expect(box(page, '2.1')).toBeChecked();
     for (const p of ['1', '1.1', '1.1.1']) {
       await expect(box(page, p), p).not.toHaveClass(/wtv__checkbox--indeterminate/);
@@ -58,9 +57,9 @@ test.describe('checkbox state', () => {
 test.describe('B2: state follows a removal / move', () => {
   test.beforeEach(({ page }) => load(page));
   const call = (page: Page, fn: string, ...args: unknown[]) =>
-    page.evaluate(([fn, args]) => (window as any).__main[fn as string](...(args as unknown[])), [fn, args] as const);
+    page.evaluate(([fn, args]) => (window as any).fixture.main[fn as string](...(args as unknown[])), [fn, args] as const);
   const read = (page: Page, prop: string) =>
-    page.evaluate((p) => [...(window as any).__main[p]].sort(), prop);
+    page.evaluate((p) => [...(window as any).fixture.main[p]].sort(), prop);
 
   test('a removed checked node leaves checkedPaths and its parent re-derives', async ({ page }) => {
     await box(page, '1.1.1').click();
@@ -96,14 +95,14 @@ test.describe('B2: state follows a removal / move', () => {
     await call(page, 'focusNode', '1.1.1');
     await call(page, 'removeNode', '1.1');
     await expect.poll(() => read(page, 'selectedPaths')).toEqual(['2']);
-    await expect.poll(() => page.evaluate(() => (window as any).__main.focusedNode?.path ?? null)).toBe(null);
+    await expect.poll(() => page.evaluate(() => (window as any).fixture.main.focusedNode?.path ?? null)).toBe(null);
   });
 
   test('assigning nodes right after a mutation loads the new data', async ({ page }) => {
     // Guard: a mutation no longer sets _skipInsertArray (a direct TreeViewState.data set right
     // after one was ignored; the element batches nodes to a microtask, so it never hit this).
     await page.evaluate(() => {
-      const t = (window as any).__main;
+      const t = (window as any).fixture.main;
       t.removeNode('2');
       t.nodes = [{ id: 50, path: '1', name: 'Fresh' }];
     });
@@ -115,7 +114,7 @@ test.describe('B2: state follows a removal / move', () => {
 test('R2: pasting a 3-level subtree with an id-minting transform keeps the grandchildren', async ({ page }) => {
   await load(page);
   const result = await page.evaluate(() => {
-    const t = (window as any).__main;
+    const t = (window as any).fixture.main;
     t.copyNodes(['1']);
     return t.pasteNodes('2', undefined, 'child');
   });
@@ -128,13 +127,13 @@ test('R2: pasting a 3-level subtree with an id-minting transform keeps the grand
 test('B12: a before / after paste lands next to the target, roots in source order', async ({ page }) => {
   await load(page);
   const childNames = (path: string) =>
-    page.evaluate((p) => (window as any).__main.getChildren(p).map((n: any) => n.data.name), path);
-  await page.evaluate(() => ((window as any).__main.isSortingEnabled = false));
-  await expect.poll(() => page.evaluate(() => (window as any).__main.isSortingEnabled)).toBe(false);
+    page.evaluate((p) => (window as any).fixture.main.getChildren(p).map((n: any) => n.data.name), path);
+  await page.evaluate(() => ((window as any).fixture.main.isSortingEnabled = false));
+  await expect.poll(() => page.evaluate(() => (window as any).fixture.main.isSortingEnabled)).toBe(false);
   const paste = (paths: string[], target: string, position: string) =>
     page.evaluate(
       ([paths, target, position]) => {
-        const t = (window as any).__main;
+        const t = (window as any).fixture.main;
         t.copyNodes(paths);
         return t.pasteNodes(target, undefined, position);
       },
@@ -158,7 +157,7 @@ test.describe('while filtered', () => {
   });
 
   test('R3: a node removed while filtered is gone at once and stays gone when the filter clears', async ({ page }) => {
-    await page.evaluate(() => (window as any).__main.removeNode('2.1'));
+    await page.evaluate(() => (window as any).fixture.main.removeNode('2.1'));
     await expect(row(page, '2.1')).toHaveCount(0);
     await setSearch(page, '');
     await expect(row(page, '1.1')).toBeVisible();
@@ -168,7 +167,7 @@ test.describe('while filtered', () => {
   });
 
   test('R3: a node moved while filtered lands in the real tree', async ({ page }) => {
-    await page.evaluate(() => (window as any).__main.moveNode('1.2', '2', 'child'));
+    await page.evaluate(() => (window as any).fixture.main.moveNode('1.2', '2', 'child'));
     await setSearch(page, '');
     await expect(row(page, '1.1')).toBeVisible();
     expect(await real(page)).toContain('2.2=Eta match');
@@ -184,7 +183,7 @@ test.describe('while filtered', () => {
     // focusedNode is the REAL node, not the filtered copy that was thrown away.
     expect(
       await page.evaluate(() => {
-        const t = (window as any).__main;
+        const t = (window as any).fixture.main;
         return t.focusedNode === t.getTree().getNodeByPath('2.1', t.getTree().root);
       })
     ).toBe(true);
@@ -194,7 +193,7 @@ test.describe('while filtered', () => {
 test('R4: assigning expandedPaths updates the expand arrow of a still-visible row', async ({ page }) => {
   await load(page);
   await expect(toggle(page, '1')).toHaveClass(/wtv__toggle-icon--expanded/);
-  await page.evaluate(() => { (window as any).__main.expandedPaths = ['2']; });
+  await page.evaluate(() => { (window as any).fixture.main.expandedPaths = ['2']; });
   await expect(row(page, '1.1')).toHaveCount(0);
   await expect(toggle(page, '1')).not.toHaveClass(/wtv__toggle-icon--expanded/);
   await expect(toggle(page, '2')).toHaveClass(/wtv__toggle-icon--expanded/);
@@ -225,7 +224,7 @@ test('B1: node-delete reports the removed paths when one in the middle fails', a
 test.describe('B3: keyboard toggle = the toggle glyph', () => {
   test.beforeEach(async ({ page }) => {
     await load(page);
-    await page.evaluate(() => { (window as any).__acc.expandedPaths = ['1', '3']; });
+    await page.evaluate(() => { (window as any).fixture.acc.expandedPaths = ['1', '3']; });
     await expect(row(page, '1.1', 'acc')).toBeVisible();
     await expect(row(page, '3.1', 'acc')).toBeVisible();
     await expect(row(page, '2.1', 'acc')).toHaveCount(0);
@@ -281,7 +280,7 @@ test('B18: keys typed in an input inside a row edit the input, not the tree', as
 test('B19: insertArray reports duplicate paths as failures with their own row', async ({ page }) => {
   await load(page);
   const result = await page.evaluate(() => {
-    const t = (window as any).__inp;
+    const t = (window as any).fixture.inp;
     t.nodes = [
       { id: 1, path: '1', name: 'First' },
       { id: 2, path: '1', name: 'Duplicate' },
@@ -303,7 +302,7 @@ test.describe('B20: statistics', () => {
 
   test('removeNode(path) still drops the whole subtree from nodeCount', async ({ page }) => {
     const counts = await page.evaluate(() => {
-      const lt = (window as any).__main.getTree();
+      const lt = (window as any).fixture.main.getTree();
       const before = lt.statistics.nodeCount;
       lt.removeNode('1.1');
       return [before, lt.statistics.nodeCount];
@@ -315,7 +314,7 @@ test.describe('B20: statistics', () => {
     await setSearch(page, 'match');
     await expect(row(page, '1.1')).toHaveCount(0);
     // Alpha, Eta match, Epsilon, Zeta match
-    expect(await page.evaluate(() => (window as any).__main.getTree().statistics.filteredNodeCount)).toBe(4);
+    expect(await page.evaluate(() => (window as any).fixture.main.getTree().statistics.filteredNodeCount)).toBe(4);
   });
 });
 
@@ -325,10 +324,10 @@ test.describe('options after setup (svelte §3.1)', () => {
   test('B17: a new member re-inserts the data — expansion, selection and checks kept by path', async ({ page }) => {
     await box(page, '2.1').click();
     await label(page, '1.1.1').click();
-    await page.evaluate(() => (window as any).__main.collapseNodes('2'));
+    await page.evaluate(() => (window as any).fixture.main.collapseNodes('2'));
     await expect(row(page, '2.1')).toHaveCount(0);
 
-    await page.evaluate(() => ((window as any).__main.displayValueMember = 'path'));
+    await page.evaluate(() => ((window as any).fixture.main.displayValueMember = 'path'));
     await expect(label(page, '1.1.1')).toHaveText('1.1.1');
     await expect(row(page, '2.1')).toHaveCount(0);
     await expect(content(page, '1.1.1')).toHaveClass(/wtv__node-content--selected/);
@@ -336,7 +335,7 @@ test.describe('options after setup (svelte §3.1)', () => {
   });
 
   test('B17: expandLevel re-seeds the expansion', async ({ page }) => {
-    await page.evaluate(() => ((window as any).__main.expandLevel = 1));
+    await page.evaluate(() => ((window as any).fixture.main.expandLevel = 1));
     await expect(row(page, '1.1')).toBeVisible();
     await expect(row(page, '1.1.1')).toHaveCount(0);
   });

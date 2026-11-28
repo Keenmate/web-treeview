@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator, nodeByPath, nodeContent } from './fixtures';
+import { test, expect, Page, Locator, nodeByPath, nodeContent, loadFixture } from './fixtures';
 
 /**
  * E2E coverage for /test/keyboard-nav.html.
@@ -34,10 +34,10 @@ import { test, expect, Page, Locator, nodeByPath, nodeContent } from './fixtures
  * the bottom.
  */
 
-const PAGE = '/test/keyboard-nav.html';
+const PAGE = 'keyboard-nav';
 
 async function gotoFixture(page: Page) {
-  await page.goto(PAGE);
+  await loadFixture(page, PAGE);
   await expect(page.locator('.wtv__node').first()).toBeVisible();
 }
 
@@ -403,9 +403,9 @@ test.describe('navigationOverrides', () => {
   test('overriding focusAndSelectNode changes every built-in move', async ({ page }) => {
     await page.evaluate(() => {
       const w = window as any;
-      w.__navToCalls = [];
+      w.fixture.navToCalls = [];
       (document.getElementById('tree') as any).navigationOverrides = {
-        focusAndSelectNode(path: string) { w.__navToCalls.push(path); },
+        focusAndSelectNode(path: string) { w.fixture.navToCalls.push(path); },
       };
     });
     await clickToFocus(page, '1');
@@ -413,7 +413,7 @@ test.describe('navigationOverrides', () => {
     await page.keyboard.press('PageDown');
     // The override swallowed the moves: focus stays, but both targets were requested.
     await expect(page.getByTestId('focused-path')).toHaveText('1');
-    expect(await page.evaluate(() => (window as any).__navToCalls)).toEqual(['2', '2.1.1']);
+    expect(await page.evaluate(() => (window as any).fixture.navToCalls)).toEqual(['2', '2.1.1']);
   });
 
   test('reassigning at runtime swaps the behaviour; null restores the defaults', async ({ page }) => {
@@ -440,16 +440,16 @@ test.describe('navigationOverrides', () => {
   test('beforeKeydownCallback runs first and can suppress an overridden key', async ({ page }) => {
     await page.evaluate(() => {
       const w = window as any;
-      w.__overrideCalls = 0;
+      w.fixture.overrideCalls = 0;
       const tree = document.getElementById('tree') as any;
-      tree.navigationOverrides = { focusNextPage() { w.__overrideCalls++; } };
+      tree.navigationOverrides = { focusNextPage() { w.fixture.overrideCalls++; } };
       tree.beforeKeydownCallback = (ctx: { event: KeyboardEvent }) => (ctx.event.key === 'PageDown' ? false : undefined);
     });
     await clickToFocus(page, '1');
     await page.keyboard.press('PageDown');
     await page.keyboard.press('ArrowDown');
     await expect(page.getByTestId('focused-path')).toHaveText('2');
-    expect(await page.evaluate(() => (window as any).__overrideCalls)).toBe(0);
+    expect(await page.evaluate(() => (window as any).fixture.overrideCalls)).toBe(0);
   });
 });
 
@@ -457,7 +457,7 @@ test.describe('navigationOverrides', () => {
 
 test.describe('dir="rtl" — indent on the right, ArrowLeft / ArrowRight swapped', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto(`${PAGE}?dir=rtl`);
+    await loadFixture(page, `${PAGE}?dir=rtl`);
     await expect.poll(() => visibleCount(page)).toBe(18);
   });
 
@@ -494,7 +494,7 @@ test.describe('dir="rtl" — indent on the right, ArrowLeft / ArrowRight swapped
 
 test.describe("navigationPreset 'wai-aria' — → opens then enters, ← collapses then goes up, * expands siblings", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto(`${PAGE}?preset=wai-aria`);
+    await loadFixture(page, `${PAGE}?preset=wai-aria`);
     await expect.poll(() => visibleCount(page)).toBe(18);
   });
 
@@ -551,7 +551,7 @@ test.describe("navigationPreset 'wai-aria' — → opens then enters, ← collap
   });
 
   test('dir="rtl" swaps them: ArrowLeft opens / enters, ArrowRight collapses / goes up', async ({ page }) => {
-    await page.goto(`${PAGE}?preset=wai-aria&dir=rtl`);
+    await loadFixture(page, `${PAGE}?preset=wai-aria&dir=rtl`);
     await expect.poll(() => visibleCount(page)).toBe(18);
     await clickToFocus(page, '1.1');
     await page.keyboard.press('ArrowRight');

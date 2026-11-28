@@ -117,6 +117,7 @@
 
     <script type="module">
         import '/src/index.ts';
+        import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
 
         const singleData = [
             { id: 1, path: '1', name: 'Alpha', sortOrder: 10 },
@@ -277,6 +278,8 @@
             };
             noDrop.nodes = noDropData;
         });
+
+        markFixtureReady();
     </script>
 </body>
 </html>

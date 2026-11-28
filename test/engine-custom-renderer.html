@@ -11,7 +11,7 @@
          click toggles; its aria-label comes from config.labels. #bare = an engine with ONLY `nodes` (built-in
          renderer) next to #element (<web-treeview>, same nodes, no attributes): every option the engine isn't
          given has the element's default (displayValueMember 'displayValue', …). Targeted by
-         e2e/engine-custom-renderer.spec.ts. window.bareState = a headless TreeViewState given only `data`
+         e2e/engine-custom-renderer.spec.ts. window.fixture.bareState = a headless TreeViewState given only `data`
          (level 2) — the same defaults (id / path / displayValue). #drawn = an engine (built-in renderer) with a
          renderNodeCallback + header region — a later partial setOptions() must keep both. -->
     <div id="list"></div>
@@ -21,6 +21,9 @@
 
     <script type="module">
         import { TreeViewEngine, TreeViewState } from '/src/index.ts';
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
 
         // A page-wide hook the engine's own translateCallback must beat.
         window.components = window.components || {};
@@ -69,25 +72,26 @@
             { id: 3, path: '2',   displayValue: 'Photos' },
         ];
 
-        window.expanded = [];
-        window.engine = new TreeViewEngine(document.getElementById('list'), {
+        window.fixture.expanded = [];
+        window.fixture.engine = new TreeViewEngine(document.getElementById('list'), {
             nodes: nodes(),
-            onNodeExpand: ({ node }) => window.expanded.push(node.path),
+            onNodeExpand: ({ node }) => window.fixture.expanded.push(node.path),
             translateCallback: ({ key }) => (key === 'web-treeview.ariaLabels.tree' ? 'own' : null),
         }, new ListRenderer());
 
         // No options but the data: the element's defaults apply (one source, the input table).
-        window.bareEngine = new TreeViewEngine(document.getElementById('bare'), { nodes: nodes() });
+        window.fixture.bareEngine = new TreeViewEngine(document.getElementById('bare'), { nodes: nodes() });
         // Built-in renderer + custom node rendering + a header region; setOptions(partial) must not reset them.
-        window.drawnEngine = new TreeViewEngine(document.getElementById('drawn'), {
+        window.fixture.drawnEngine = new TreeViewEngine(document.getElementById('drawn'), {
             nodes: nodes(),
             renderNodeCallback: ({ node }) => `<span class="custom-node">* ${node.data.displayValue}</span>`,
             renderHeaderCallback: () => '<span class="custom-header">Header</span>',
         });
         // Level 2: a bare headless TreeViewState — no engine, no renderer; the same defaults.
-        window.bareState = new TreeViewState({ data: nodes() });
+        window.fixture.bareState = new TreeViewState({ data: nodes() });
         document.getElementById('element').nodes = nodes();
-        window.fixtureReady = true;
+
+        markFixtureReady();
     </script>
 </body>
 </html>

@@ -36,6 +36,7 @@
 
     <script type="module">
         import '/src/index.ts';
+        import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
 
         const data = [
             { id: 1, path: '1', name: 'Documents',  selectable: true,  selected: false },
@@ -71,6 +72,8 @@
             // emit a synthetic refresh on first frame so the initial readout matches.
             requestAnimationFrame(refresh);
         });
+
+        markFixtureReady();
     </script>
 </body>
 </html>

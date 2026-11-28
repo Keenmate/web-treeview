@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator, nodeContent, nodeByPath } from './fixtures';
+import { test, expect, Page, Locator, nodeContent, nodeByPath, loadFixture } from './fixtures';
 
 /**
  * E2E coverage for /test/feature-port.html — the rc-cycle features ported from
@@ -14,7 +14,7 @@ import { test, expect, Page, Locator, nodeContent, nodeByPath } from './fixtures
  *   '2.1' Photo.jpg (file)
  */
 
-const PAGE = '/test/feature-port.html';
+const PAGE = 'feature-port';
 
 function tree(page: Page): Locator {
   return page.locator('.tree-container').first();
@@ -33,7 +33,7 @@ function clipLog(page: Page): Locator {
 }
 
 async function goto(page: Page) {
-  await page.goto(PAGE);
+  await loadFixture(page, PAGE);
   await expect(page.locator('.wtv__node').first()).toBeVisible();
 }
 

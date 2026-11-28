@@ -1,4 +1,4 @@
-import { test, expect, type Page, nodeByPath, nodeContent, logLines } from './fixtures';
+import { test, expect, type Page, nodeByPath, nodeContent, logLines, loadFixture, attachFixtureInitScript } from './fixtures';
 
 /**
  * DOM move keeps state (decision D1, e2e-coverage-plan): a re-parent is
@@ -8,16 +8,16 @@ import { test, expect, type Page, nodeByPath, nodeContent, logLines } from './fi
  *   2 B ── 2.1 B1
  */
 
-const PAGE = '/test/lifecycle.html';
+const PAGE = 'lifecycle';
 const LOG = 'lc-log';
 
 async function load(page: Page) {
-  await page.goto(PAGE);
+  await loadFixture(page, PAGE);
   await expect(nodeByPath(page, '2')).toBeVisible();
 }
 
 const rows = (page: Page) => page.locator('.wtv__node[data-tree-path]').evaluateAll((els) => els.map((e) => e.getAttribute('data-tree-path')));
-const selected = (page: Page) => page.evaluate(() => [...(window as any).tree.selectedPaths].sort());
+const selected = (page: Page) => page.evaluate(() => [...(window as any).fixture.tree.selectedPaths].sort());
 const toggleOf = (page: Page, path: string) => nodeByPath(page, path).locator('> .wtv__node-row .wtv__toggle-icon').first();
 
 async function setUpState(page: Page) {
@@ -33,22 +33,22 @@ test('re-parenting keeps expansion, selection, checks and focus', async ({ page 
   await load(page);
   await setUpState(page);
   const rowsBefore = await rows(page);
-  const focusedBefore = await page.evaluate(() => (window as any).tree.focusedNode?.path);
+  const focusedBefore = await page.evaluate(() => (window as any).fixture.tree.focusedNode?.path);
 
-  await page.evaluate(() => (window as any).moveTo('slot-b'));
+  await page.evaluate(() => (window as any).fixture.moveTo('slot-b'));
   await expect(page.locator('#slot-b web-treeview')).toHaveCount(1);
 
   expect(await rows(page)).toEqual(rowsBefore);
   expect(await selected(page)).toEqual(['1.1', '2']);
   await expect(nodeContent(nodeByPath(page, '1.1'))).toHaveClass(/wtv__node-content--selected/);
   await expect(nodeByPath(page, '1.2').locator('.wtv__checkbox').first()).toBeChecked();
-  expect(await page.evaluate(() => (window as any).tree.focusedNode?.path)).toBe(focusedBefore);
+  expect(await page.evaluate(() => (window as any).fixture.tree.focusedNode?.path)).toBe(focusedBefore);
 });
 
 test('after a move, clicks and keys still work and fire exactly once', async ({ page }) => {
   await load(page);
   await setUpState(page);
-  await page.evaluate(() => (window as any).moveTo('slot-b'));
+  await page.evaluate(() => (window as any).fixture.moveTo('slot-b'));
   await page.evaluate(() => { document.querySelector('[data-testid="lc-log"]')!.textContent = ''; });
 
   await nodeContent(nodeByPath(page, '2')).click();
@@ -58,14 +58,14 @@ test('after a move, clicks and keys still work and fire exactly once', async ({ 
   expect(clicks).toEqual(['node-click:2']);
 
   await page.keyboard.press('ArrowUp');
-  await expect.poll(() => page.evaluate(() => (window as any).tree.focusedNode?.path)).toBe('1');
+  await expect.poll(() => page.evaluate(() => (window as any).fixture.tree.focusedNode?.path)).toBe('1');
 });
 
 test('detached for a while then re-attached: state survives, no rebuild flash', async ({ page }) => {
   await load(page);
   await setUpState(page);
   const rowsBefore = await rows(page);
-  await page.evaluate(() => (window as any).detachFor(100));
+  await page.evaluate(() => (window as any).fixture.detachFor(100));
   await expect(page.locator('#slot-a web-treeview')).toHaveCount(1);
   expect(await rows(page)).toEqual(rowsBefore);
   expect(await selected(page)).toEqual(['1.1', '2']);
@@ -74,7 +74,7 @@ test('detached for a while then re-attached: state survives, no rebuild flash', 
 test('a config change made while detached is applied on reconnect', async ({ page }) => {
   await load(page);
   await page.evaluate(async () => {
-    const t = (window as any).tree;
+    const t = (window as any).fixture.tree;
     const parent = t.parentElement;
     t.remove();
     t.setAttribute('show-checkboxes', 'false');
@@ -87,12 +87,12 @@ test('a config change made while detached is applied on reconnect', async ({ pag
 test('remove + re-append (synchronous) keeps expansion, selection, checks, focus and search', async ({ page }) => {
   await load(page);
   await setUpState(page);
-  await page.evaluate(() => { (window as any).tree.searchTerm = 'A'; });
+  await page.evaluate(() => { (window as any).fixture.tree.searchTerm = 'A'; });
   const rowsBefore = await rows(page);
-  const focusedBefore = await page.evaluate(() => (window as any).tree.focusedNode?.path);
+  const focusedBefore = await page.evaluate(() => (window as any).fixture.tree.focusedNode?.path);
 
   await page.evaluate(() => {
-    const t = (window as any).tree;
+    const t = (window as any).fixture.tree;
     const parent = t.parentElement;
     t.remove();
     parent.appendChild(t);
@@ -100,13 +100,13 @@ test('remove + re-append (synchronous) keeps expansion, selection, checks, focus
 
   expect(await rows(page)).toEqual(rowsBefore);
   expect(await selected(page)).toEqual(['1.1', '2']);
-  expect(await page.evaluate(() => [...(window as any).tree.checkedPaths])).toEqual(['1.2']);
-  expect(await page.evaluate(() => (window as any).tree.focusedNode?.path)).toBe(focusedBefore);
-  expect(await page.evaluate(() => (window as any).tree.searchTerm)).toBe('A');
+  expect(await page.evaluate(() => [...(window as any).fixture.tree.checkedPaths])).toEqual(['1.2']);
+  expect(await page.evaluate(() => (window as any).fixture.tree.focusedNode?.path)).toBe(focusedBefore);
+  expect(await page.evaluate(() => (window as any).fixture.tree.searchTerm)).toBe('A');
 });
 
 test('a move keeps the virtual-scroll offset and the rendered window', async ({ page }) => {
-  await page.goto('/test/virtual-scroll.html?mode=virtual');
+  await loadFixture(page, 'virtual-scroll?mode=virtual');
   await expect(nodeByPath(page, '1.1')).toBeAttached();
   const vsBody = page.locator('.wtv__virtual-scroll').first();
   const rowH = await nodeByPath(page, '1').evaluate((el) => el.getBoundingClientRect().height);
@@ -117,7 +117,7 @@ test('a move keeps the virtual-scroll offset and the rendered window', async ({ 
 
   // Re-parent into a new wrapper (remove + insert elsewhere).
   await page.evaluate(() => {
-    const t = (window as any).tree as HTMLElement;
+    const t = (window as any).fixture.tree as HTMLElement;
     const wrap = document.createElement('div');
     document.body.appendChild(wrap);
     wrap.appendChild(t);
@@ -130,9 +130,9 @@ test('a move keeps the virtual-scroll offset and the rendered window', async ({ 
 
 /** Track the document / window listeners currently attached, per `target:type`. */
 async function trackGlobalListeners(page: Page) {
-  await page.addInitScript(() => {
+  await attachFixtureInitScript(page, (hooks) => {
     const live = new Map<string, Set<unknown>>();
-    (window as any).__globalListeners = () => {
+    hooks.globalListeners = () => {
       const out: Record<string, number> = {};
       for (const [k, set] of live) if (set.size) out[k] = set.size;
       return out;
@@ -158,23 +158,23 @@ test('no duplicated listeners after N moves; detached = document listeners relea
   await trackGlobalListeners(page);
   await load(page);
   await setUpState(page);
-  const listeners = () => page.evaluate(() => (window as any).__globalListeners());
+  const listeners = () => page.evaluate(() => (window as any).fixture.globalListeners());
   const baseline = await listeners();
 
   // Detached: nothing the tree put on document / window outlives it (the pointer drag only
   // listens on window WHILE a drag runs — there is no standing dragend listener any more).
   const detached = await page.evaluate(() => {
-    const t = (window as any).tree;
+    const t = (window as any).fixture.tree;
     const parent = t.parentElement;
     t.remove();
-    const snap = (window as any).__globalListeners();
+    const snap = (window as any).fixture.globalListeners();
     parent.appendChild(t);
     return snap;
   });
   for (const [key, count] of Object.entries(detached)) expect(count, key).toBeLessThanOrEqual(baseline[key] ?? 0);
 
   for (let i = 0; i < 6; i++) {
-    await page.evaluate((slot) => (window as any).moveTo(slot), i % 2 ? 'slot-a' : 'slot-b');
+    await page.evaluate((slot) => (window as any).fixture.moveTo(slot), i % 2 ? 'slot-a' : 'slot-b');
   }
   expect(await listeners()).toEqual(baseline);
 
@@ -185,31 +185,31 @@ test('no duplicated listeners after N moves; detached = document listeners relea
   await page.waitForTimeout(100);
   expect((await logLines(page, LOG)).filter((l) => l.startsWith('node-click:'))).toEqual(['node-click:1']);
   await page.keyboard.press('ArrowDown');
-  await expect.poll(() => page.evaluate(() => (window as any).tree.focusedNode?.path)).toBe('2');
+  await expect.poll(() => page.evaluate(() => (window as any).fixture.tree.focusedNode?.path)).toBe('2');
 });
 
 test('an open context menu closes on a move and leaves no document listeners behind', async ({ page }) => {
   await trackGlobalListeners(page);
   await load(page);
-  await page.evaluate(() => { (window as any).tree.getContextMenuItemsCallback = () => ['copy', 'delete']; });
-  const baseline = await page.evaluate(() => (window as any).__globalListeners());
+  await page.evaluate(() => { (window as any).fixture.tree.getContextMenuItemsCallback = () => ['copy', 'delete']; });
+  const baseline = await page.evaluate(() => (window as any).fixture.globalListeners());
 
-  await page.evaluate(() => (window as any).tree.openContextMenu('1', 50, 50));
+  await page.evaluate(() => (window as any).fixture.tree.openContextMenu('1', 50, 50));
   await expect(page.locator('.km-menu')).toBeVisible();
   // The menu's dismiss listeners attach on the next frame.
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 
-  await page.evaluate(() => (window as any).moveTo('slot-b'));
+  await page.evaluate(() => (window as any).fixture.moveTo('slot-b'));
   await expect(page.locator('.km-menu')).toBeHidden();
-  expect(await page.evaluate(() => (window as any).__globalListeners())).toEqual(baseline);
+  expect(await page.evaluate(() => (window as any).fixture.globalListeners())).toEqual(baseline);
 });
 
 test('core ready: `ready` attribute + :state(ready) after the first build, host visible', async ({ page }) => {
   await load(page);
   const tree = page.locator('#tree');
   await expect(tree).toHaveAttribute('ready', '');
-  expect(await page.evaluate(() => (window as any).tree.matches(':state(ready)'))).toBe(true);
-  expect(await page.evaluate(() => (window as any).tree.isReady)).toBe(true);
+  expect(await page.evaluate(() => (window as any).fixture.tree.matches(':state(ready)'))).toBe(true);
+  expect(await page.evaluate(() => (window as any).fixture.tree.isReady)).toBe(true);
   expect(await tree.evaluate((el) => getComputedStyle(el).visibility)).toBe('visible');
 });
 
@@ -237,7 +237,7 @@ test('a deferred tree stays hidden (no ready) until release()', async ({ page })
 test('destroy() tears the tree engine down: methods become no-ops, isDestroyed', async ({ page }) => {
   await load(page);
   const out = await page.evaluate(() => {
-    const el = (window as any).tree;
+    const el = (window as any).fixture.tree;
     el.destroy();
     el.expandAll();
     return { isDestroyed: el.isDestroyed, node: el.getNodeByPath('1') };
@@ -345,7 +345,7 @@ test.describe('state inputs: expanded-paths / selected-paths / checked-paths', (
     page.on('console', (m) => { if (m.type() === 'warning') consoleLines.push(m.text()); });
     await load(page);
     const out = await page.evaluate(async () => {
-      const el = (window as any).tree;
+      const el = (window as any).fixture.tree;
       el.setAttribute('expanded-paths', '["1"]');
       await el.whenSettled();
       const rejected: any[] = [];
@@ -364,7 +364,7 @@ test.describe('state inputs: expanded-paths / selected-paths / checked-paths', (
   test('property read-back returns the live state after a user click', async ({ page }) => {
     await load(page);
     await page.evaluate(() => {
-      const el = (window as any).tree;
+      const el = (window as any).fixture.tree;
       el.expandedPaths = new Set(['1']);
       el.selectedPaths = ['2'];
       el.checkedPaths = ['2.1'];
@@ -375,7 +375,7 @@ test.describe('state inputs: expanded-paths / selected-paths / checked-paths', (
     await toggleOf(page, '2').click();
     await expect(nodeByPath(page, '2.1')).toBeVisible();
     const out = await page.evaluate(() => {
-      const el = (window as any).tree;
+      const el = (window as any).fixture.tree;
       return { expanded: [...el.expandedPaths].sort(), selected: el.selectedPaths, checked: [...el.checkedPaths].sort() };
     });
     expect(out.expanded).toEqual(['1', '2']);

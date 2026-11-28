@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator } from './fixtures';
+import { test, expect, Page, Locator, loadFixture } from './fixtures';
 
 /**
  * Regression: the focused style must sit on EXACTLY ONE row.
@@ -18,7 +18,7 @@ import { test, expect, Page, Locator } from './fixtures';
  * Data (alpha-sorted): '1' Documents, '1.1' Work, '1.2' Personal, '2' Downloads.
  */
 
-const PAGE = '/test/selection-focus.html';
+const PAGE = 'selection-focus';
 const FOCUS_CLASS = 'test-focus';
 
 function nodeContent(page: Page, path: string): Locator {
@@ -30,7 +30,7 @@ function nodeContent(page: Page, path: string): Locator {
 }
 
 test('Ctrl+click across a multi-selection leaves the focus class on exactly one row', async ({ page }) => {
-  await page.goto(PAGE);
+  await loadFixture(page, PAGE);
   await expect(page.locator('.wtv__node').first()).toBeVisible();
   await page.getByLabel('Focus Class:').selectOption(FOCUS_CLASS);
 
@@ -64,7 +64,7 @@ test('Ctrl+click across a multi-selection leaves the focus class on exactly one 
  * (the null-clear contract, core SPEC §6.1), so the guard sees it and clears.
  */
 test('switching focusedNodeClass back to default clears the custom class and restores the default bar', async ({ page }) => {
-  await page.goto(PAGE);
+  await loadFixture(page, PAGE);
   await expect(page.locator('.wtv__node').first()).toBeVisible();
 
   const work = nodeContent(page, '1.1');

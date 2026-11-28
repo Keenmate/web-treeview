@@ -17,6 +17,9 @@
     </main>
     <script type="module">
         import '/src/index.ts';
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
         await customElements.whenDefined('web-treeview');
         const nodes = [{ id: 'a', path: '1', name: 'A' }, { id: 'b', path: '1.1', name: 'B' }];
         for (const el of document.querySelectorAll('web-treeview')) {
@@ -24,7 +27,7 @@
             el.nodes = nodes;
         }
         /** The tree's resolved motion tokens, read inside its shadow root. */
-        window.tokens = (id) => {
+        window.fixture.tokens = (id) => {
             const box = document.getElementById(id).shadowRoot.querySelector('.wtv__tree') ?? document.getElementById(id);
             const cs = getComputedStyle(box);
             return {
@@ -33,6 +36,8 @@
                 scroll: cs.getPropertyValue('--wtv-scroll-behavior').trim(),
             };
         };
+
+        markFixtureReady();
     </script>
 </body>
 </html>

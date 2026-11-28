@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator } from './fixtures';
+import { test, expect, Page, Locator, loadFixture } from './fixtures';
 
 /**
  * E2E coverage for /test/selection-focus.html — parity with svelte-treeview's
@@ -29,7 +29,7 @@ import { test, expect, Page, Locator } from './fixtures';
  * focuses + selects (replace).
  */
 
-const PAGE = '/test/selection-focus.html';
+const PAGE = 'selection-focus';
 
 const MARKER = 'wtv__node-content--selected';
 const FOCUS_MARKER = 'wtv__node-content--focused';
@@ -58,7 +58,7 @@ function outputValue(page: Page, label: string): Locator {
 }
 
 async function goto(page: Page) {
-  await page.goto(PAGE);
+  await loadFixture(page, PAGE);
   await expect(page.locator('.wtv__node').first()).toBeVisible();
 }
 

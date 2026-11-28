@@ -1,4 +1,4 @@
-import { test, expect, Page } from './fixtures';
+import { test, expect, Page, loadFixture } from './fixtures';
 
 /**
  * Regression (port of svelte-treeview a060d13): the internal search index is keyed by
@@ -9,10 +9,10 @@ import { test, expect, Page } from './fixtures';
  * Fixture: /test/search.html (15 nodes, internal index built on idle).
  */
 
-const PAGE = '/test/search.html';
+const PAGE = 'search';
 
 async function gotoSearch(page: Page) {
-  await page.goto(PAGE);
+  await loadFixture(page, PAGE);
   await expect(page.locator('.wtv__node').first()).toBeVisible();
   // Wait for the idle-built index.
   await expect.poll(() => hits(page, 'toronto')).toEqual(['Toronto']);

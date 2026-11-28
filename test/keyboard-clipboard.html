@@ -18,6 +18,9 @@
     <script type="module">
         import '/src/index.ts';
         import { setupTree, logEvents } from './fixture-kit.js';
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
 
         const params = new URLSearchParams(location.search);
         const data = [
@@ -35,8 +38,10 @@
         if (params.get('shortcuts') === 'off') tree.setAttribute('enable-keyboard-shortcuts', 'false');
         setupTree(tree, data);
         logEvents(tree, 'kc-log', ['node-copy', 'node-cut', 'node-paste', 'node-delete', 'selection-change']);
-        window.tree = tree;
-        window.childNames = (p) => tree.getChildren(p).map((n) => n.data.name).sort();
+        window.fixture.tree = tree;
+        window.fixture.childNames = (p) => tree.getChildren(p).map((n) => n.data.name).sort();
+
+        markFixtureReady();
     </script>
 </body>
 </html>

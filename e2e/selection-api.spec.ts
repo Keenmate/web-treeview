@@ -1,4 +1,4 @@
-import { test, expect, type Page, nodeByPath, nodeContent, logLines } from './fixtures';
+import { test, expect, type Page, nodeByPath, nodeContent, logLines, loadFixture } from './fixtures';
 
 /**
  * Programmatic selection + focus API (/test/selection-api.html).
@@ -8,21 +8,21 @@ import { test, expect, type Page, nodeByPath, nodeContent, logLines } from './fi
  *   3 C (not selectable)
  */
 
-const PAGE = '/test/selection-api.html';
+const PAGE = 'selection-api';
 const LOG = 'sa-log';
 
 async function load(page: Page) {
-  await page.goto(PAGE);
+  await loadFixture(page, PAGE);
   await expect(nodeByPath(page, '3')).toBeVisible();
   // let the initial build's notifications settle, then start from an empty log
   await page.waitForTimeout(50);
-  await page.evaluate(() => (window as any).clearLog());
+  await page.evaluate(() => (window as any).fixture.clearLog());
 }
 
 const call = (page: Page, fn: string, ...args: unknown[]) =>
-  page.evaluate(([fn, args]) => (window as any).tree[fn as string](...(args as unknown[])), [fn, args] as const);
-const selected = (page: Page) => page.evaluate(() => [...(window as any).tree.selectedPaths].sort());
-const focused = (page: Page) => page.evaluate(() => (window as any).tree.focusedNode?.path ?? null);
+  page.evaluate(([fn, args]) => (window as any).fixture.tree[fn as string](...(args as unknown[])), [fn, args] as const);
+const selected = (page: Page) => page.evaluate(() => [...(window as any).fixture.tree.selectedPaths].sort());
+const focused = (page: Page) => page.evaluate(() => (window as any).fixture.tree.focusedNode?.path ?? null);
 const settledLog = async (page: Page) => { await page.waitForTimeout(60); return logLines(page, LOG); };
 const isSelectedRow = (page: Page, p: string) => nodeContent(nodeByPath(page, p));
 
@@ -37,8 +37,8 @@ test('selectAll selects every visible selectable row and emits selection-change'
 test('assigning selectedPaths replaces the set (hidden paths included) silently', async ({ page }) => {
   await load(page);
   await call(page, 'selectNode', '2');
-  await page.evaluate(() => (window as any).clearLog());
-  await page.evaluate(() => { (window as any).tree.selectedPaths = ['1.2', '1.1.1']; });
+  await page.evaluate(() => (window as any).fixture.clearLog());
+  await page.evaluate(() => { (window as any).fixture.tree.selectedPaths = ['1.2', '1.1.1']; });
   expect(await selected(page)).toEqual(['1.1.1', '1.2']);
   await expect(isSelectedRow(page, '2')).not.toHaveClass(/wtv__node-content--selected/);
   const lines = (await settledLog(page)).filter((l) => l.startsWith('selection-change'));
@@ -75,7 +75,7 @@ test('focusNode moves the focus marker and emits focus-change with the node', as
 test('focus-change detail carries the live node (path + data)', async ({ page }) => {
   await load(page);
   const detail = await page.evaluate(() => new Promise<any>((resolve) => {
-    const tree = (window as any).tree;
+    const tree = (window as any).fixture.tree;
     tree.addEventListener('focus-change', (e: CustomEvent) =>
       resolve({ path: e.detail.focusedNode?.path, name: e.detail.focusedNode?.data?.name, hasController: !!e.detail.controller }), { once: true });
     tree.focusNode('2');
@@ -87,7 +87,7 @@ test('clearFocus removes the marker and emits focus-change with null', async ({ 
   await load(page);
   await call(page, 'focusNode', '2');
   await expect(isSelectedRow(page, '2')).toHaveClass(/wtv__node-content--focused/);
-  await page.evaluate(() => (window as any).clearLog());
+  await page.evaluate(() => (window as any).fixture.clearLog());
   await call(page, 'clearFocus');
   expect(await focused(page)).toBeNull();
   await expect(isSelectedRow(page, '2')).not.toHaveClass(/wtv__node-content--focused/);

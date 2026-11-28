@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './fixtures';
+import { test, expect, type Page, loadFixture } from './fixtures';
 
 /**
  * Motion level (core rc17, SPEC §12.16): /test/motion.html. The tree reads its speeds from
@@ -7,10 +7,10 @@ import { test, expect, type Page } from './fixtures';
  * `data-motion` ancestor all reach it, and the OS reduced-motion setting wins.
  */
 
-const tokens = (page: Page, id = 'tree') => page.evaluate((i) => (window as any).tokens(i), id);
+const tokens = (page: Page, id = 'tree') => page.evaluate((i) => (window as any).fixture.tokens(i), id);
 
 async function load(page: Page) {
-  await page.goto('/test/motion.html');
+  await loadFixture(page, 'motion');
   await expect(page.locator('#tree .wtv__node').first()).toBeVisible();
   await expect(page.locator('#inSection .wtv__node').first()).toBeVisible();
 }

@@ -15,6 +15,9 @@
     <script type="module">
         import '/src/index.ts';
         import { setupTree } from './fixture-kit.js';
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
 
         const data = [
             { id: 1, path: '1', name: 'A' },
@@ -34,9 +37,11 @@
             <web-treeview id="explicit" expand-level="2"></web-treeview>
             <web-treeview id="narrow" responsive='{"breakpoint":{"mobile":{"expandLevel":2}}}'></web-treeview>`;
         for (const tree of host.querySelectorAll('web-treeview')) setupTree(tree, data);
-        window.plain = document.getElementById('plain');
-        window.explicit = document.getElementById('explicit');
-        window.narrow = document.getElementById('narrow');
+        window.fixture.plain = document.getElementById('plain');
+        window.fixture.explicit = document.getElementById('explicit');
+        window.fixture.narrow = document.getElementById('narrow');
+
+        markFixtureReady();
     </script>
 </body>
 </html>

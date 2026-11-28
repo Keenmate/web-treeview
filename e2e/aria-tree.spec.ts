@@ -1,4 +1,4 @@
-import { test, expect, type Page, nodeByPath, nodeContent } from './fixtures';
+import { test, expect, type Page, nodeByPath, nodeContent, loadFixture } from './fixtures';
 
 /**
  * ARIA tree semantics (WAI-ARIA tree pattern). Focus stays on the `role="tree"` body
@@ -12,7 +12,7 @@ import { test, expect, type Page, nodeByPath, nodeContent } from './fixtures';
  *   #big    — virtual scroll, 50 roots × 99 children
  */
 
-const PAGE = '/test/aria-tree.html';
+const PAGE = 'aria-tree';
 
 const body = (page: Page, id: string) => page.locator(`#${id} .wtv__tree`);
 
@@ -27,8 +27,7 @@ async function activePath(page: Page, id: string): Promise<string | null> {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto(PAGE);
-  await page.waitForFunction(() => (window as any).__ready === true);
+  await loadFixture(page, PAGE);
 });
 
 test('the body is a labelled tree; aria-multiselectable only in multiple mode', async ({ page }) => {
@@ -38,7 +37,7 @@ test('the body is a labelled tree; aria-multiselectable only in multiple mode', 
   await expect(body(page, 'multi')).toHaveAttribute('aria-multiselectable', 'true');
   await expect(body(page, 'multi')).toHaveAttribute('aria-label', 'Food');
   // A labels change applies live.
-  await page.evaluate(() => { (window as any).tree.labels = { 'ariaLabels.tree': 'Pantry' }; });
+  await page.evaluate(() => { (window as any).fixture.tree.labels = { 'ariaLabels.tree': 'Pantry' }; });
   await expect(body(page, 'tree')).toHaveAttribute('aria-label', 'Pantry');
 });
 
@@ -70,7 +69,7 @@ test('rows are treeitems with level, set position, expanded (parents only) and s
   await expect(leaf).toHaveAttribute('aria-selected', 'true');
 
   // Collapsing updates aria-expanded; the hidden children leave the DOM.
-  await page.evaluate(() => (window as any).tree.collapseNodes('1'));
+  await page.evaluate(() => (window as any).fixture.tree.collapseNodes('1'));
   await expect(fruit).toHaveAttribute('aria-expanded', 'false');
   await expect(nodeByPath(t, '1.2')).toHaveCount(0);
 });
@@ -146,7 +145,7 @@ test('a pasted copy keeps its source id but gets its own row id; aria-activedesc
   const t = page.locator('#tree');
   // Copy Banana (id 12) into Veg — no transform, so the copy keeps node id 12.
   const pasteError = await page.evaluate(() => {
-    const tree = (window as any).tree;
+    const tree = (window as any).fixture.tree;
     tree.copyNodes(['1.2']);
     const r = tree.pasteNodes('2');
     return r.success ? null : r.error;

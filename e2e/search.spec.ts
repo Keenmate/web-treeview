@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator } from './fixtures';
+import { test, expect, Page, Locator, loadFixture } from './fixtures';
 
 /**
  * E2E coverage for /test/search.html.
@@ -22,7 +22,7 @@ import { test, expect, Page, Locator } from './fixtures';
  *   - container scroll checkbox
  */
 
-const PAGE = '/test/search.html';
+const PAGE = 'search';
 
 function searchInput(page: Page): Locator {
   return page.getByTestId('search-input');
@@ -48,7 +48,7 @@ function nodeByName(page: Page, name: string): Locator {
 }
 
 async function gotoSearch(page: Page) {
-  await page.goto(PAGE);
+  await loadFixture(page, PAGE);
   await expect(page.locator('.wtv__node').first()).toBeVisible();
 }
 

@@ -1,4 +1,4 @@
-import { test, expect, type Page, type Locator } from './fixtures';
+import { test, expect, type Page, type Locator, loadFixture } from './fixtures';
 
 /**
  * The core interaction model (web-components-core `/actions`, SPEC §12.5 / §12.12):
@@ -12,7 +12,7 @@ import { test, expect, type Page, type Locator } from './fixtures';
  * Fixture: test/interaction-model.html.
  */
 
-const PAGE = '/test/interaction-model.html';
+const PAGE = 'interaction-model';
 
 function node(page: Page, path: string): Locator {
   return page.locator(`.wtv__node[data-tree-path="${path}"]`).first();
@@ -27,17 +27,17 @@ async function openMenu(page: Page, path: string): Promise<void> {
   await node(page, path).locator('> .wtv__node-row .wtv__node-content').first().click({ button: 'right' });
   await expect(menu(page)).toBeVisible();
 }
-const log = (page: Page) => page.evaluate(() => (window as any).__log as string[]);
-const details = (page: Page) => page.evaluate(() => (window as any).__details as any[]);
+const log = (page: Page) => page.evaluate(() => (window as any).fixture.log as string[]);
+const details = (page: Page) => page.evaluate(() => (window as any).fixture.details as any[]);
 
 test.beforeEach(async ({ page }) => {
-  await page.goto(PAGE);
+  await loadFixture(page, PAGE);
   await expect(node(page, '1')).toBeVisible();
 });
 
 test('per-node callbacks get one ctx with a non-enumerable controller + element', async ({ page }) => {
   await expect(node(page, '2')).toHaveClass(/js-images/);
-  const seen = await page.evaluate(() => (window as any).__ctxSeen);
+  const seen = await page.evaluate(() => (window as any).fixture.ctxSeen);
   expect(seen.hasController).toBe(true);
   expect(seen.elementIsHost).toBe(true);
   expect(seen.keys).toEqual(['node']);
@@ -92,7 +92,7 @@ test('a built-in runs before the event: collapse — the listener sees the colla
 });
 
 test('beforeActionCallback returning false cancels the event and the built-in', async ({ page }) => {
-  await page.evaluate(() => { (window as any).__vetoBuiltIns = true; });
+  await page.evaluate(() => { (window as any).fixture.vetoBuiltIns = true; });
   await openMenu(page, '1');
   await item(page, '[data-action="collapse"]').click();
   await page.waitForTimeout(50);
@@ -155,7 +155,7 @@ test('getChildrenCallback loads a submenu lazily with the menu ctx', async ({ pa
 test('on* twins receive the detail; a checkbox toggle fires checked-change, not node-click', async ({ page }) => {
   await node(page, '2').locator('> .wtv__node-row .wtv__node-content').first().click();
   await expect.poll(() => log(page)).toEqual(['onNodeClick:2:false', 'node-click:2']);
-  await page.evaluate(() => { (window as any).__log = []; });
+  await page.evaluate(() => { (window as any).fixture.log = []; });
   await node(page, '1.2').locator('.wtv__checkbox').first().click();
   await expect.poll(() => log(page)).toEqual(['checked-change:1.2']);
 });

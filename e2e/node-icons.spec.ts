@@ -1,4 +1,4 @@
-import { test, expect, Page } from './fixtures';
+import { test, expect, Page, loadFixture } from './fixtures';
 
 /**
  * Per-node icons (iconMember/iconCallback + iconColorMember/iconColorCallback), drawn by core
@@ -12,7 +12,7 @@ const iconAt = (page: Page, treeId: string, path: string) =>
 	page.locator(`#${treeId} [data-tree-path="${path}"] .wtv__node-icon`).first();
 
 test.beforeEach(async ({ page }) => {
-	await page.goto('/test/node-icons.html');
+	await loadFixture(page, 'node-icons');
 	await page.locator('#default [data-tree-path="1"]').waitFor();
 });
 
@@ -75,7 +75,7 @@ test.describe('renderIconCallback (element) + window.components.renderIconCallba
 	test('a built-in name renders the masked span and is never sent to a hook', async ({ page }) => {
 		const span = iconAt(page, 'custom', '1.1.1').locator('span.km-icon');
 		await expect(span).toHaveClass(/wtv__icon--check/);
-		const seen = await page.evaluate(() => (window as any).__seen);
+		const seen = await page.evaluate(() => (window as any).fixture.seen);
 		expect(seen.element).not.toContain('check');
 		expect(seen.page).not.toContain('check');
 		expect(seen.element).toContain('both');
@@ -85,7 +85,7 @@ test.describe('renderIconCallback (element) + window.components.renderIconCallba
 
 	test('markup goes in as is; markup never reaches a hook', async ({ page }) => {
 		await expect(iconAt(page, 'custom', '1.3').locator('svg[data-testid="raw-svg"]')).toHaveCount(1);
-		const seen = await page.evaluate(() => (window as any).__seen);
+		const seen = await page.evaluate(() => (window as any).fixture.seen);
 		expect(seen.element.some((n: string) => n.startsWith('<'))).toBe(false);
 	});
 
@@ -113,7 +113,7 @@ test.describe('the page-wide hook assigned later (core iconsChanged(), C-CA-40)'
 		// Select a leaf: a branch click (expand-and-focus) would collapse 1.1 — 1.1.1 leaves the DOM (racy).
 		await tree.locator('[data-tree-path="1.1.1"] .wtv__node-content').first().click();
 		await expect(tree.locator('[data-tree-path="1.1.1"]').first()).toHaveAttribute('data-selected', 'true');
-		await leaf.evaluate((el) => { (window as any).__row = el; });
+		await leaf.evaluate((el) => { (window as any).fixture.row = el; });
 
 		await page.evaluate(() => {
 			(window as any).components.renderIconCallback = (name: string) => (name === 'fa-user' ? '<b data-test-icon>x</b>' : null);
@@ -122,7 +122,7 @@ test.describe('the page-wide hook assigned later (core iconsChanged(), C-CA-40)'
 		// The other icons: the new hook answers null → still icon-font.
 		await expect(iconAt(page, 'default', '1').locator('i')).toHaveClass('wtv__icon fa-sitemap');
 		// State kept: same row element (no rebuild), selection + expansion intact, focus still inside the tree.
-		expect(await leaf.evaluate((el) => el === (window as any).__row)).toBe(true);
+		expect(await leaf.evaluate((el) => el === (window as any).fixture.row)).toBe(true);
 		await expect(tree.locator('[data-tree-path="1.1.1"]').first()).toHaveAttribute('data-selected', 'true');
 		await expect(tree.locator('[data-tree-path="1.1"]').first()).toHaveAttribute('data-expanded', 'true');
 		expect(await tree.evaluate((el) => el.matches(':focus-within'))).toBe(true);
@@ -140,17 +140,17 @@ test.describe('the page-wide hook assigned later (core iconsChanged(), C-CA-40)'
 		await expect(glyph('1.1.1').locator('i')).toHaveCount(1);
 		await tree.locator('[data-tree-path="1.1.1"] .wtv__node-content').first().click();
 		await expect(tree.locator('[data-tree-path="1.1.1"]').first()).toHaveAttribute('data-selected', 'true');
-		await leaf.evaluate((el) => { (window as any).__row = el; });
-		const before = await page.evaluate(() => (window as any).__consumerRuns);
+		await leaf.evaluate((el) => { (window as any).fixture.row = el; });
+		const before = await page.evaluate(() => (window as any).fixture.consumerRuns);
 
 		await page.evaluate(() => {
 			(window as any).components.renderIconCallback = (name: string) => (name === 'consumer-glyph' ? '<b data-test-icon>g</b>' : null);
 		});
 		await expect(glyph('1.1.1').locator('b[data-test-icon]')).toHaveText('g');
 		await expect(glyph('1').locator('b[data-test-icon]')).toHaveText('g');
-		expect(await page.evaluate(() => (window as any).__consumerRuns)).toBeGreaterThan(before);
+		expect(await page.evaluate(() => (window as any).fixture.consumerRuns)).toBeGreaterThan(before);
 		// Same row element (no rebuild), selection + expansion kept, focus still inside the tree.
-		expect(await leaf.evaluate((el) => el === (window as any).__row)).toBe(true);
+		expect(await leaf.evaluate((el) => el === (window as any).fixture.row)).toBe(true);
 		await expect(tree.locator('[data-tree-path="1.1.1"]').first()).toHaveAttribute('data-selected', 'true');
 		await expect(tree.locator('[data-tree-path="1.1"]').first()).toHaveAttribute('data-expanded', 'true');
 		expect(await tree.evaluate((el) => el.matches(':focus-within'))).toBe(true);
@@ -163,11 +163,11 @@ test.describe("replacing the tree's own renderIconCallback (in place, no rebuild
 		const row = tree.locator('[data-tree-path="1"]').first();
 		await tree.locator('[data-tree-path="1.1.1"] .wtv__node-content').first().click();
 		await expect(tree.locator('[data-tree-path="1.1.1"]').first()).toHaveAttribute('data-selected', 'true');
-		await row.evaluate((el) => { (window as any).__row = el; });
+		await row.evaluate((el) => { (window as any).fixture.row = el; });
 
 		await tree.evaluate((el: any) => { el.renderIconCallback = (name: string) => (name === 'both' ? '<em>new</em>' : null); });
 		await expect(iconAt(page, 'custom', '1').locator('em')).toHaveText('new');
-		expect(await row.evaluate((el) => el === (window as any).__row)).toBe(true);
+		expect(await row.evaluate((el) => el === (window as any).fixture.row)).toBe(true);
 		await expect(tree.locator('[data-tree-path="1.1.1"]').first()).toHaveAttribute('data-selected', 'true');
 		await expect(tree.locator('[data-tree-path="1.1"]').first()).toHaveAttribute('data-expanded', 'true');
 		expect(await tree.evaluate((el) => el.matches(':focus-within'))).toBe(true);
@@ -179,17 +179,17 @@ test.describe("replacing the tree's own renderIconCallback (in place, no rebuild
 		const leaf = tree.locator('[data-tree-path="1.1.1"]').first();
 		await expect(glyph('1.1.1').locator('i')).toHaveCount(1);
 		await tree.locator('[data-tree-path="1.1.1"] .wtv__node-content').first().click();
-		await leaf.evaluate((el) => { (window as any).__row = el; });
+		await leaf.evaluate((el) => { (window as any).fixture.row = el; });
 
 		await tree.evaluate((el: any) => { el.renderIconCallback = (name: string) => (name === 'consumer-glyph' ? '<em data-own>o</em>' : null); });
 		await expect(glyph('1.1.1').locator('em[data-own]')).toHaveText('o');
-		expect(await leaf.evaluate((el) => el === (window as any).__row)).toBe(true);
+		expect(await leaf.evaluate((el) => el === (window as any).fixture.row)).toBe(true);
 		await expect(tree.locator('[data-tree-path="1.1.1"]').first()).toHaveAttribute('data-selected', 'true');
 		expect(await tree.evaluate((el) => el.matches(':focus-within'))).toBe(true);
 
 		// Removing it falls back to icon-font again, still in place.
 		await tree.evaluate((el: any) => { el.renderIconCallback = null; });
 		await expect(glyph('1.1.1').locator('i')).toHaveCount(1);
-		expect(await leaf.evaluate((el) => el === (window as any).__row)).toBe(true);
+		expect(await leaf.evaluate((el) => el === (window as any).fixture.row)).toBe(true);
 	});
 });

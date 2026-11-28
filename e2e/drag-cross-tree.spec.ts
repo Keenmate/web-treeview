@@ -1,4 +1,4 @@
-import { test, expect, type Page, logLines } from './fixtures';
+import { test, expect, type Page, logLines, loadFixture } from './fixtures';
 
 /**
  * Cross-tree drag + Ctrl copy-drop (/test/drag-cross-tree.html).
@@ -7,22 +7,22 @@ import { test, expect, type Page, logLines } from './fixtures';
  *   tree B: 1 B-Folder ── 1.1 B-File
  *
  * Drags are synthesized pointer drags (pointerdown → pointermove → pointerup, see
- * window.synthDrag) so Ctrl can ride on the events. Every drop lands on the target's right
+ * window.fixture.synthDrag) so Ctrl can ride on the events. Every drop lands on the target's right
  * half → "child".
  */
 
-const PAGE = '/test/drag-cross-tree.html';
+const PAGE = 'drag-cross-tree';
 const LOG = 'xt-log';
 
 async function load(page: Page, query = '') {
-  await page.goto(PAGE + query);
+  await loadFixture(page, PAGE + query);
   await expect(page.locator('#tree-b .wtv__node[data-tree-path="1.1"]')).toBeVisible();
   await expect(page.locator('#tree-a .wtv__node[data-tree-path="2"]')).toBeVisible();
 }
 
-const names = (page: Page, id: 'A' | 'B'): Promise<string[]> => page.evaluate((id) => (window as any).names(id), id);
+const names = (page: Page, id: 'A' | 'B'): Promise<string[]> => page.evaluate((id) => (window as any).fixture.names(id), id);
 const drag = (page: Page, from: string, fromPath: string, to: string, toPath: string, ctrl = false) =>
-  page.evaluate(([f, fp, t, tp, c]) => (window as any).synthDrag(f, fp, t, tp, { ctrl: c }), [from, fromPath, to, toPath, ctrl] as const);
+  page.evaluate(([f, fp, t, tp, c]) => (window as any).fixture.synthDrag(f, fp, t, tp, { ctrl: c }), [from, fromPath, to, toPath, ctrl] as const);
 const drops = async (page: Page) => (await logLines(page, LOG)).filter((l) => l.includes(':node-drop:'));
 
 test.describe('same tree (baseline for the synthesized drag)', () => {
@@ -112,10 +112,10 @@ test.describe('A → B with a top-level-absorbed selection (TV-5)', () => {
     await rowA(page, '1.1').click();
     await rowA(page, '1').click({ modifiers: ['Control'] });
     await rowA(page, '2').click({ modifiers: ['Control'] });
-    expect(await page.evaluate(() => [...(window as any).trees.A.selectedPaths].sort())).toEqual(['1', '1.1', '2']);
+    expect(await page.evaluate(() => [...(window as any).fixture.trees.A.selectedPaths].sort())).toEqual(['1', '1.1', '2']);
   }
 
-  const lastDrop = (page: Page) => page.evaluate(() => (window as any).lastDrop);
+  const lastDrop = (page: Page) => page.evaluate(() => (window as any).fixture.lastDrop);
 
   test('move: node-drop on B carries exactly the top-level paths [A, B] (A-1 absorbed); trees untouched', async ({ page }) => {
     await load(page, '?multi');

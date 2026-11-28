@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures';
+import { test, expect, loadFixture } from './fixtures';
 
 /**
  * Regression: an API call to `expandNodes(path, { isExclusive: true })` must
@@ -13,7 +13,7 @@ import { test, expect } from './fixtures';
  */
 
 test('exclusive expand of A2 collapses previously-expanded A3 in the UI', async ({ page }) => {
-  await page.goto('/test/exclusive-expand.html');
+  await loadFixture(page, 'exclusive-expand');
   await expect(page.locator('.wtv__node').first()).toBeVisible();
 
   const a3 = page.locator('.wtv__node[data-tree-path="3"]').first();

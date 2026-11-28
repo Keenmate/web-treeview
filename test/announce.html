@@ -18,6 +18,9 @@
     <script type="module">
         import '/src/index.ts';
         import { setupTree } from './fixture-kit.js';
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
 
         const data = () => [
             { id: 1, path: '1', name: 'Apple', canDrop: true },
@@ -37,15 +40,16 @@
             document.getElementById('host').appendChild(tree);
             return tree;
         };
-        window.tree = make('tree');
-        window.silent = make('silent', {
+        window.fixture.tree = make('tree');
+        window.fixture.silent = make('silent', {
             labels: {
                 'ariaLabels.searchResults': '', 'ariaLabels.searchNoResults': '',
                 'ariaLabels.movedInto': '', 'ariaLabels.movedBefore': '', 'ariaLabels.movedAfter': '',
                 'ariaLabels.dropDenied': '',
             },
         });
-        window.__ready = true;
+
+        markFixtureReady();
     </script>
 </body>
 </html>

@@ -16,6 +16,9 @@
     <script type="module">
         import '/src/index.ts';
         import { setupTree, logEvents } from './fixture-kit.js';
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
 
         const data = [
             { id: 1, path: '1', name: 'Fruits' },
@@ -31,18 +34,20 @@
         const tree = document.getElementById('tree');
         setupTree(tree, data);
         logEvents(tree, 'mu-log', ['nodes-change']);
-        window.tree = tree;
+        window.fixture.tree = tree;
 
         /** Names in render order, indented by level: "Fruits", "  Apple", … */
-        window.outline = () =>
+        window.fixture.outline = () =>
             tree.getVisibleFlatNodes().map((n) => '  '.repeat(n.level - 1) + n.data.name);
         /** Same, read from the rendered DOM rows. */
-        window.domOutline = () =>
+        window.fixture.domOutline = () =>
             [...tree.shadowRoot.querySelectorAll('.wtv__node')].map((el) => {
                 const n = tree.getNodeByPath(el.getAttribute('data-tree-path'));
                 return '  '.repeat((n?.level ?? 1) - 1) + el.querySelector('.wtv__node-label')?.textContent;
             });
-        window.nodeOf = (name) => tree.getVisibleFlatNodes().find((n) => n.data.name === name) ?? null;
+        window.fixture.nodeOf = (name) => tree.getVisibleFlatNodes().find((n) => n.data.name === name) ?? null;
+
+        markFixtureReady();
     </script>
 </body>
 </html>

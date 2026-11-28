@@ -38,6 +38,9 @@
     <script type="module">
         import '/src/index.ts';
         import { setupTree, logTo } from './fixture-kit.js';
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
 
         const params = new URLSearchParams(location.search);
         await customElements.whenDefined('web-treeview');
@@ -65,9 +68,9 @@
             beforeDeleteCallback: params.get('delete') === 'gap' ? () => ['1.2', '9.9', '2.1'] : undefined,
             onNodeDelete: (ctx) => logTo('log', `delete:${ctx.paths.join(',')}`)
         });
-        window.__main = main;
+        window.fixture.main = main;
         /** Every REAL node (the unfiltered tree), in tree order: `path=name`. */
-        window.__real = () => {
+        window.fixture.real = () => {
             const out = [];
             const walk = (n) => { for (const c of n.children) { out.push(`${c.path}=${c.data?.name}`); walk(c); } };
             walk(main.getTree().root);
@@ -86,7 +89,7 @@
         ], {
             getIsCollapsibleCallback: ({ node }) => node.data?.name !== 'Locked'
         });
-        window.__acc = acc;
+        window.fixture.acc = acc;
 
         // ── inp ──
         const inp = document.getElementById('inp');
@@ -102,8 +105,9 @@
                 return input;
             }
         });
-        window.__inp = inp;
-        window.__ready = true;
+        window.fixture.inp = inp;
+
+        markFixtureReady();
     </script>
 </body>
 </html>

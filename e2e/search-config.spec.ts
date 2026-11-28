@@ -1,4 +1,4 @@
-import { test, expect, type Page, nodeByPath } from './fixtures';
+import { test, expect, type Page, nodeByPath, loadFixture } from './fixtures';
 
 /**
  * Search configuration (/test/search-config.html).
@@ -9,31 +9,31 @@ import { test, expect, type Page, nodeByPath } from './fixtures';
  * The internal index builds asynchronously, so queries are polled.
  */
 
-const PAGE = '/test/search-config.html';
+const PAGE = 'search-config';
 const ALL = ['Europe', 'London', 'Paris', 'Asia', 'Tokyo', 'Osaka'];
 
 async function load(page: Page, mode: string) {
-  await page.goto(`${PAGE}?mode=${mode}`);
+  await loadFixture(page, `${PAGE}?mode=${mode}`);
   await expect(nodeByPath(page, '2.2')).toBeVisible();
 }
 
-const rowNames = (page: Page): Promise<string[]> => page.evaluate(() => (window as any).rowNames());
-const found = (page: Page, q: string): Promise<string[]> => page.evaluate((q) => (window as any).found(q), q);
+const rowNames = (page: Page): Promise<string[]> => page.evaluate(() => (window as any).fixture.rowNames());
+const found = (page: Page, q: string): Promise<string[]> => page.evaluate((q) => (window as any).fixture.found(q), q);
 
 test.describe('search-term attribute', () => {
   test('setting it filters the tree (ancestors kept); removing it restores', async ({ page }) => {
     await load(page, 'member');
     await expect.poll(() => found(page, 'sushi')).toEqual(['Tokyo']);
-    await page.evaluate(() => (window as any).tree.setAttribute('search-term', 'sushi'));
+    await page.evaluate(() => (window as any).fixture.tree.setAttribute('search-term', 'sushi'));
     await expect.poll(() => rowNames(page)).toEqual(['Asia', 'Tokyo']);
-    await page.evaluate(() => (window as any).tree.removeAttribute('search-term'));
+    await page.evaluate(() => (window as any).fixture.tree.removeAttribute('search-term'));
     await expect.poll(() => rowNames(page)).toEqual(ALL);
   });
 
   test('the searchTerm property works the same', async ({ page }) => {
     await load(page, 'member');
     await expect.poll(() => found(page, 'croissant')).toEqual(['Paris']);
-    await page.evaluate(() => { (window as any).tree.searchTerm = 'croissant'; });
+    await page.evaluate(() => { (window as any).fixture.tree.searchTerm = 'croissant'; });
     await expect.poll(() => rowNames(page)).toEqual(['Europe', 'Paris']);
   });
 
@@ -41,11 +41,11 @@ test.describe('search-term attribute', () => {
     await load(page, 'member');
     await expect.poll(() => found(page, 'sushi')).toEqual(['Tokyo']);
     const empty = page.locator('web-treeview .wtv__empty-state');
-    await page.evaluate(() => { (window as any).tree.searchTerm = 'zzz-no-match'; });
+    await page.evaluate(() => { (window as any).fixture.tree.searchTerm = 'zzz-no-match'; });
     await expect(empty).toHaveText('No results found');
-    await page.evaluate(() => { (window as any).tree.labels = { 'messages.noResults': 'Nic nenalezeno' }; });
+    await page.evaluate(() => { (window as any).fixture.tree.labels = { 'messages.noResults': 'Nic nenalezeno' }; });
     await expect(empty).toHaveText('Nic nenalezeno');
-    await page.evaluate(() => { (window as any).tree.searchTerm = ''; });
+    await page.evaluate(() => { (window as any).fixture.tree.searchTerm = ''; });
     await expect.poll(() => rowNames(page)).toEqual(ALL);
     await expect(empty).toHaveCount(0);
   });
@@ -67,9 +67,9 @@ test.describe('filterNodes()', () => {
   test('filters to the matches + their ancestors; empty string clears', async ({ page }) => {
     await load(page, 'member');
     await expect.poll(() => found(page, 'capital')).toHaveLength(3);
-    await page.evaluate(() => (window as any).tree.filterNodes('capital'));
+    await page.evaluate(() => (window as any).fixture.tree.filterNodes('capital'));
     await expect.poll(() => rowNames(page)).toEqual(['Europe', 'London', 'Paris', 'Asia', 'Tokyo']);
-    await page.evaluate(() => (window as any).tree.filterNodes(''));
+    await page.evaluate(() => (window as any).fixture.tree.filterNodes(''));
     await expect.poll(() => rowNames(page)).toEqual(ALL);
   });
 });
@@ -79,7 +79,7 @@ test.describe('enable-internal-search-index="false"', () => {
     await load(page, 'off');
     await page.waitForTimeout(200);
     expect(await found(page, 'capital')).toEqual([]);
-    await page.evaluate(() => (window as any).tree.filterNodes('capital'));
+    await page.evaluate(() => (window as any).fixture.tree.filterNodes('capital'));
     await page.waitForTimeout(100);
     expect(await rowNames(page)).toEqual(ALL);
   });

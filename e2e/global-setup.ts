@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
  * tests see warm caches.
  */
 export default async function globalSetup(config: FullConfig) {
-  const baseURL = config.projects[0]?.use?.baseURL ?? 'http://localhost:12300';
+  const baseURL = config.projects[0]?.use?.baseURL;
 
   // Every fixture page under test/ — read from disk so new fixtures are warmed
   // without editing this list.
@@ -27,7 +27,8 @@ export default async function globalSetup(config: FullConfig) {
   for (const route of routes) {
     try {
       await page.goto(`${baseURL}${route}`, { waitUntil: 'load', timeout: 30_000 });
-      await page.waitForTimeout(500);
+      // Compiled once the page says it is ready (markFixtureReady) — or gave up.
+      await page.locator('html[data-fixture-ready], html[data-fixture-error]').waitFor({ state: 'attached', timeout: 30_000 });
     } catch {
       // If the page fails to warm we ignore it; the actual test will surface
       // the real error with more context.

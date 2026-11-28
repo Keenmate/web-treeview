@@ -20,6 +20,9 @@
     <script type="module">
         import '/src/index.ts';
         import { setupTree, logEvents } from './fixture-kit.js';
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
 
         const params = new URLSearchParams(location.search);
         const data = [
@@ -42,7 +45,9 @@
             'node-click', 'selection-change', 'checked-change', 'expanded-change', 'focus-change',
             'node-drag-start', 'node-drop', 'node-copy', 'node-cut', 'node-delete', 'node-paste'
         ]);
-        window.tree = tree;
+        window.fixture.tree = tree;
+
+        markFixtureReady();
     </script>
 </body>
 </html>

@@ -1,5 +1,4 @@
-import { devices } from '@playwright/test';
-import { test, expect, Page, Locator, nodeContent, escapeRe, nodeByPath } from './fixtures';
+import { test, expect, Page, Locator, nodeContent, escapeRe, nodeByPath, loadFixture, devices } from './fixtures';
 
 /**
  * E2E coverage for /test/context-menu.html. Single tree with the callback API.
@@ -23,7 +22,7 @@ import { test, expect, Page, Locator, nodeContent, escapeRe, nodeByPath } from '
  *   - "Read-only file" entry only appears on readonly items
  */
 
-const PAGE = '/test/context-menu.html';
+const PAGE = 'context-menu';
 
 function callbackCard(page: Page): Locator {
   return page.locator('.card').filter({ has: page.locator('h2', { hasText: 'Callback Approach' }) }).first();
@@ -65,7 +64,7 @@ async function rightClick(card: Locator, path: string) {
 }
 
 async function gotoContextMenu(page: Page) {
-  await page.goto(PAGE);
+  await loadFixture(page, PAGE);
   await expect(page.locator('.wtv__node').first()).toBeVisible();
 }
 

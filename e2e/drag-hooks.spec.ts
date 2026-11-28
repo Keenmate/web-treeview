@@ -1,4 +1,4 @@
-import { test, expect, type Page, type Locator, nodeByPath, nodeContent, logLines } from './fixtures';
+import { test, expect, type Page, type Locator, nodeByPath, nodeContent, logLines, loadFixture } from './fixtures';
 
 /**
  * beforeDropCallback / beforeDragStartCallback (/test/drag-hooks.html).
@@ -12,12 +12,12 @@ import { test, expect, type Page, type Locator, nodeByPath, nodeContent, logLine
  * `before-drag-start:<paths>` and `node-drop:…` lines.
  */
 
-const PAGE = '/test/drag-hooks.html';
+const PAGE = 'drag-hooks';
 const LOG = 'dh-log';
 
 
 async function load(page: Page, query = '') {
-  await page.goto(PAGE + query);
+  await loadFixture(page, PAGE + query);
   await expect(nodeByPath(page, '4')).toBeVisible();
 }
 
@@ -30,8 +30,8 @@ async function dragOnto(src: Locator, dst: Locator) {
   await src.dragTo(dst, { targetPosition: { x: box.width * 0.8, y: box.height / 2 } });
 }
 
-const parentOf = (page: Page, name: string) => page.evaluate((n) => (window as any).parentOf(n), name);
-const countOf = (page: Page, name: string) => page.evaluate((n) => (window as any).countOf(n), name);
+const parentOf = (page: Page, name: string) => page.evaluate((n) => (window as any).fixture.parentOf(n), name);
+const countOf = (page: Page, name: string) => page.evaluate((n) => (window as any).fixture.countOf(n), name);
 const drops = async (page: Page) => (await logLines(page, LOG)).filter((l) => l.startsWith('node-drop:'));
 
 test('baseline: no hooks → dropping D1 on Trash moves it under Trash', async ({ page }) => {

@@ -77,6 +77,7 @@
 
     <script type="module">
         import '/src/index.ts';
+        import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
 
         const sampleData = [
             { id: 1, path: '1', name: 'Documents' },
@@ -98,6 +99,8 @@
                 t.nodes = sampleData;
             }
         });
+
+        markFixtureReady();
     </script>
 </body>
 </html>

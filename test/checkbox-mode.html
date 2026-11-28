@@ -42,6 +42,7 @@
 
     <script type="module">
         import '/src/index.ts';
+        import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
 
         const data = [
             { id: 1, path: '1', name: 'Documents', sortOrder: 10 },
@@ -93,6 +94,8 @@
             document.querySelector('[data-testid="filter-resume"]').onclick = () => tree.filterNodes('resume');
             document.querySelector('[data-testid="filter-clear"]').onclick = () => tree.filterNodes('');
         });
+
+        markFixtureReady();
     </script>
 </body>
 </html>

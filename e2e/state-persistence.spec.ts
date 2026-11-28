@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator } from './fixtures';
+import { test, expect, Page, Locator, loadFixture } from './fixtures';
 
 /**
  * Regression for the web-grid-style state-off-nodes refactor.
@@ -14,7 +14,7 @@ import { test, expect, Page, Locator } from './fixtures';
  * This spec forces a re-insert (re-setting a member) and asserts nothing resets.
  */
 
-const PAGE = '/test/selection-focus.html';
+const PAGE = 'selection-focus';
 
 function tree(page: Page) {
   return page.locator('.wtv__container').first();
@@ -63,7 +63,7 @@ function watchRecreations(page: Page): string[] {
 
 test.describe('runtime state survives a config-change re-insert', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto(PAGE);
+    await loadFixture(page, PAGE);
     await expect(node(page, '1')).toBeVisible();
   });
 
@@ -100,7 +100,7 @@ test.describe('runtime state survives a config-change re-insert', () => {
  */
 test.describe('A2 guard — cosmetic resends do not recreate the tree', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto(PAGE);
+    await loadFixture(page, PAGE);
     await expect(node(page, '1')).toBeVisible();
     // the recreation trace is TREEVIEW:INIT debug (quiet by default since NOTES #24)
     await page.evaluate(() => (window as any).components['web-treeview'].logging.setCategoryLevel('INIT', 'debug'));

@@ -19,6 +19,9 @@
     <script type="module">
         import '/src/index.ts';
         import { setupTree } from './fixture-kit.js';
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
 
         const params = new URLSearchParams(location.search);
         await customElements.whenDefined('web-treeview');
@@ -32,8 +35,10 @@
             };
         }
         document.getElementById('box').appendChild(tree);
-        window.tree = tree;
-        window.box = document.getElementById('box');
+        window.fixture.tree = tree;
+        window.fixture.box = document.getElementById('box');
+
+        markFixtureReady();
     </script>
 </body>
 </html>

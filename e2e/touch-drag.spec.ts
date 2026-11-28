@@ -1,4 +1,4 @@
-import { test, expect, type Page, CDP_TOUCH_ONLY, touchDrag, centerOf, nodeByPath, nodeContent } from './fixtures';
+import { test, expect, type Page, CDP_TOUCH_ONLY, touchDrag, centerOf, nodeByPath, nodeContent, loadFixture } from './fixtures';
 
 /**
  * Touch drag inside the shadow root, through core `createPointerDrag` (real touch input via CDP).
@@ -9,7 +9,7 @@ import { test, expect, type Page, CDP_TOUCH_ONLY, touchDrag, centerOf, nodeByPat
  * Fixture: test/drag-drop.html (section-single, tree-single).
  */
 
-const PAGE = '/test/drag-drop.html';
+const PAGE = 'drag-drop';
 
 test.use({ hasTouch: true });
 
@@ -18,7 +18,7 @@ test.skip(({ browserName }) => browserName !== 'chromium', CDP_TOUCH_ONLY);
 const pill = (page: Page, path: string) => nodeContent(nodeByPath(page.locator('#tree-single'), path));
 
 test('touch drag: styled ghost in a core layer, highlight and drop on the target', async ({ page }) => {
-  await page.goto(PAGE);
+  await loadFixture(page, PAGE);
   const host = page.locator('#tree-single');
   await expect(host.locator('.wtv__node').first()).toBeVisible();
   await expect(page.getByTestId('single-drop-count')).toHaveText('0');
@@ -62,7 +62,7 @@ test('touch drag: styled ghost in a core layer, highlight and drop on the target
 });
 
 test('a finger that moves before the long press scrolls instead: no ghost, no drop', async ({ page }) => {
-  await page.goto(PAGE);
+  await loadFixture(page, PAGE);
   await expect(page.locator('#tree-single .wtv__node').first()).toBeVisible();
   const from = await centerOf(pill(page, '1.1'));
   const to = await centerOf(pill(page, '2'));
@@ -77,7 +77,7 @@ test('a finger that moves before the long press scrolls instead: no ghost, no dr
 });
 
 test('Escape cancels a touch drag: ghost and highlight gone, no drop', async ({ page }) => {
-  await page.goto(PAGE);
+  await loadFixture(page, PAGE);
   await expect(page.locator('#tree-single .wtv__node').first()).toBeVisible();
   const from = await centerOf(pill(page, '1.1'));
   const to = await centerOf(pill(page, '2'));
@@ -93,7 +93,7 @@ test('Escape cancels a touch drag: ghost and highlight gone, no drop', async ({ 
 });
 
 test('touchDragDelay set live re-times the long press', async ({ page }) => {
-  await page.goto(PAGE);
+  await loadFixture(page, PAGE);
   await expect(page.locator('#tree-single .wtv__node').first()).toBeVisible();
   await page.evaluate(() => { (document.getElementById('tree-single') as any).touchDragDelay = 1000; });
   await page.evaluate(() => (document.getElementById('tree-single') as any).whenSettled());
@@ -104,7 +104,7 @@ test('touchDragDelay set live re-times the long press', async ({ page }) => {
 });
 
 test('a long press held on a locked node near the bottom edge does not auto-scroll the tree', async ({ page }) => {
-  await page.goto(PAGE);
+  await loadFixture(page, PAGE);
   const host = page.locator('#tree-single');
   await expect(host.locator('.wtv__node').first()).toBeVisible();
   // Lock 1.1 and put the tree in a short scroller, so the locked row sits in core's 40px edge zone.

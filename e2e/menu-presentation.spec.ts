@@ -1,4 +1,4 @@
-import { test, expect, nodeContent, nodeByPath } from './fixtures';
+import { test, expect, nodeContent, nodeByPath, loadFixture } from './fixtures';
 import type { Page } from '@playwright/test';
 
 /**
@@ -6,7 +6,7 @@ import type { Page } from '@playwright/test';
  * menu's core `openMenu()`, and the tree's `menuItems.back` / `ariaLabels.closeSheet` labels name the sheet's
  * back row and close button. Fixture: /test/menu-presentation.html (drawer, end side, Czech labels).
  */
-const PAGE = '/test/menu-presentation.html';
+const PAGE = 'menu-presentation';
 
 async function openMenuOn(page: Page, path: string) {
   const content = nodeContent(nodeByPath(page.locator('#tree'), path));
@@ -16,7 +16,7 @@ async function openMenuOn(page: Page, path: string) {
 
 test.describe('context menu presentation (menu-presentation / menu-side)', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto(PAGE);
+    await loadFixture(page, PAGE);
     await expect(nodeByPath(page.locator('#tree'), '1.1')).toBeVisible();
   });
 

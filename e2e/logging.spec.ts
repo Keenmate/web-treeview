@@ -1,4 +1,4 @@
-import { test, expect, type Page, nodeByPath, nodeContent } from './fixtures';
+import { test, expect, type Page, nodeByPath, nodeContent, loadFixture } from './fixtures';
 
 /**
  * Logging is silent by default; the core /logging controls turn it on; debug
@@ -8,7 +8,7 @@ import { test, expect, type Page, nodeByPath, nodeContent } from './fixtures';
  *   2 B
  */
 
-const PAGE = '/test/logging.html';
+const PAGE = 'logging';
 
 /** Console messages the component produced (Vite's own chatter filtered out). */
 function collectConsole(page: Page): string[] {
@@ -22,7 +22,7 @@ function collectConsole(page: Page): string[] {
 }
 
 async function load(page: Page, query = '') {
-  await page.goto(PAGE + query);
+  await loadFixture(page, PAGE + query);
   await expect(nodeByPath(page, '2')).toBeVisible();
 }
 
@@ -62,12 +62,12 @@ test('TREEVIEW:UI is silent until logging.enableLogging() turns the categories o
 test('el.enableLogging() turns on the engine lines of that one tree, labelled with its #id', async ({ page }) => {
   const logs = collectConsole(page);
   await load(page);
-  await page.evaluate(() => (window as any).tree.enableLogging());
+  await page.evaluate(() => (window as any).fixture.tree.enableLogging());
   // toggling a branch logs on the engine's TREEVIEW:UI; the drag on TREEVIEW:DRAG
   await exercise(page);
   await expect.poll(() => logs.some((l) => l.includes('TREEVIEW:UI') && l.includes('#tree') && l.includes('Node collapsed'))).toBe(true);
   expect(logs.some((l) => l.includes('TREEVIEW:DRAG') && l.includes('#tree'))).toBe(true);
-  await page.evaluate(() => (window as any).tree.disableLogging());
+  await page.evaluate(() => (window as any).fixture.tree.disableLogging());
   logs.length = 0;
   await nodeContent(nodeByPath(page, '2')).click();   // "Node clicked" — silent now
   await page.waitForTimeout(100);
@@ -82,7 +82,7 @@ test.describe('debug smoke', () => {
     await expect(nodeByPath(page, '1.1')).toBeVisible();
     await expect(page.locator('.wtv__debug-info')).toHaveCount(0);
     const props = await page.evaluate(() => {
-      const t = (window as any).tree;
+      const t = (window as any).fixture.tree;
       const ctor = customElements.get('web-treeview') as any;
       return {
         observed: ctor.observedAttributes.includes('should-display-debug-information'),
@@ -96,6 +96,6 @@ test.describe('debug smoke', () => {
   test('tree-id: rows carry it in their element id; nodes report it', async ({ page }) => {
     await load(page);
     await expect(nodeByPath(page, '1.1')).toHaveAttribute('id', 'docs-tree-1.1'); // {treeId}-{path}
-    expect(await page.evaluate(() => (window as any).tree.getNodeByPath('1.1')?.treeId)).toBe('docs-tree');
+    expect(await page.evaluate(() => (window as any).fixture.tree.getNodeByPath('1.1')?.treeId)).toBe('docs-tree');
   });
 });

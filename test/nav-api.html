@@ -16,6 +16,9 @@
     <script type="module">
         import '/src/index.ts';
         import { setupTree } from './fixture-kit.js';
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
 
         const data = [
             { id: 1, path: '1', name: 'A' },
@@ -33,12 +36,14 @@
         for (const [k, v] of new URLSearchParams(location.search)) tree.setAttribute(k, v);
         setupTree(tree, data);
         document.getElementById('host').appendChild(tree);
-        window.tree = tree;
-        window.state = () => ({
+        window.fixture.tree = tree;
+        window.fixture.state = () => ({
             focused: tree.focusedNode?.path ?? null,
             selected: [...tree.selectedPaths].sort(),
             rows: [...tree.shadowRoot.querySelectorAll('.wtv__node')].map((e) => e.getAttribute('data-tree-path'))
         });
+
+        markFixtureReady();
     </script>
 </body>
 </html>

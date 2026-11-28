@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator, nodeByPath, cssAttrEscape } from './fixtures';
+import { test, expect, Page, Locator, nodeByPath, cssAttrEscape, loadFixture } from './fixtures';
 
 /**
  * E2E coverage for /test/data.html.
@@ -15,7 +15,7 @@ import { test, expect, Page, Locator, nodeByPath, cssAttrEscape } from './fixtur
  * both label and path text.
  */
 
-const PAGE = '/test/data.html';
+const PAGE = 'data';
 
 function cardByHeading(page: Page, heading: string): Locator {
   return page.locator('.card').filter({ has: page.locator('h2', { hasText: heading }) }).first();
@@ -50,7 +50,7 @@ function treeInCard(card: Locator): Locator {
 }
 
 async function gotoData(page: Page) {
-  await page.goto(PAGE);
+  await loadFixture(page, PAGE);
   await expect(page.locator('.wtv__node').first()).toBeVisible();
 }
 

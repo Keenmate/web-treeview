@@ -46,6 +46,7 @@
     <script type="module">
         import '/src/index.ts';
         import { offsetRootData } from './offset-root-data.js';
+        import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
 
         const label = (r) => `${r.title} (${r.roleCode}) · ${r.documentCount}`;
         const rows = offsetRootData.map((r) => ({ ...r, label: label(r) }));
@@ -80,6 +81,8 @@
                 report(id);
             }
         });
+
+        markFixtureReady();
     </script>
 </body>
 </html>

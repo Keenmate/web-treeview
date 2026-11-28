@@ -1,4 +1,4 @@
-import { test, expect, Page } from '@playwright/test';
+import { test, expect, type Page, loadFixture } from './fixtures';
 
 /**
  * EXPERIMENTAL filter-scope on /test/filter-scope.html — which DESCENDANTS of a filter
@@ -13,11 +13,11 @@ import { test, expect, Page } from '@playwright/test';
  *   levels-below   → 2 levels under each: Sales +5, IT +6                 = 14
  */
 
-const PAGE = '/test/filter-scope.html';
+const PAGE = 'filter-scope';
 const rows = (page: Page) => page.locator('#tree .wtv__node');
 
 async function filterTo(page: Page, scope: string, term: string, extra = '') {
-  await page.goto(`${PAGE}?scope=${scope}&x=2${extra}`);
+  await loadFixture(page, `${PAGE}?scope=${scope}&x=2${extra}`);
   await expect(rows(page).first()).toBeVisible();
   await page.getByTestId('term').fill(term);
 }

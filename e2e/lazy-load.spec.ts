@@ -1,4 +1,4 @@
-import { test, expect, type Page, nodeByPath, nodeContent, logLines } from './fixtures';
+import { test, expect, type Page, nodeByPath, nodeContent, logLines, loadFixture } from './fixtures';
 
 /**
  * Lazy trees + expand/collapse events (/test/lazy-load.html).
@@ -14,17 +14,17 @@ import { test, expect, type Page, nodeByPath, nodeContent, logLines } from './fi
  * inserted:<path>:<n>, expand:<path> / collapse:<path> (node-expand / node-collapse).
  */
 
-const PAGE = '/test/lazy-load.html';
+const PAGE = 'lazy-load';
 const LOG = 'll-log';
 
 async function load(page: Page, mode: 'load' | 'manual' | 'reject' | 'cancel' = 'load') {
-  await page.goto(`${PAGE}?mode=${mode}`);
+  await loadFixture(page, `${PAGE}?mode=${mode}`);
   await expect(nodeByPath(page, '4')).toBeVisible();
 }
 
 const label = (page: Page, text: string) => page.locator('.wtv__node-label', { hasText: text });
 const log = (page: Page) => logLines(page, LOG);
-const focused = (page: Page) => page.evaluate(() => (window as any).tree.focusedNode?.path ?? null);
+const focused = (page: Page) => page.evaluate(() => (window as any).fixture.tree.focusedNode?.path ?? null);
 
 const toggleOf = (page: Page, path: string) =>
   nodeByPath(page, path).locator('> .wtv__node-row .wtv__toggle-icon').first();
@@ -86,7 +86,7 @@ test('while the load is pending the node shows a spinner + aria-busy; it clears 
   await expect(nodeByPath(page, '1')).toHaveAttribute('aria-busy', 'true');
   await expect(toggleOf(page, '1')).not.toHaveClass(/expanded/);
 
-  await page.evaluate(() => (window as any).finishLoad());
+  await page.evaluate(() => (window as any).fixture.finishLoad());
   await expect(label(page, 'Remote child A')).toBeVisible();
   await expect(toggleOf(page, '1')).not.toHaveClass(/wtv__toggle-icon--loading/);
   await expect(toggleOf(page, '1')).toHaveClass(/expanded/);
@@ -99,10 +99,10 @@ test('repeated toggles of a pending node are ignored (one hook call, ends expand
   await expect(toggleOf(page, '1')).toHaveClass(/wtv__toggle-icon--loading/);
   await toggleOf(page, '1').click();
   await toggleOf(page, '1').click();
-  await page.evaluate(() => (window as any).tree.expandNodes('1'));
+  await page.evaluate(() => (window as any).fixture.tree.expandNodes('1'));
   expect(await log(page)).toEqual(['before:1']);
 
-  await page.evaluate(() => (window as any).finishLoad());
+  await page.evaluate(() => (window as any).fixture.finishLoad());
   await expect(label(page, 'Remote child A')).toBeVisible();
   expect(await log(page)).toEqual(['before:1', 'inserted:1:2', 'expand:1']);
 });
@@ -139,9 +139,9 @@ test('keyboard ArrowRight on a lazy node waits for the load, then moves into the
 
 test('API: expandNodes runs the hook (async load) and fires node-expand; collapseNodes fires node-collapse', async ({ page }) => {
   await load(page);
-  await page.evaluate(() => (window as any).tree.expandNodes('3'));
+  await page.evaluate(() => (window as any).fixture.tree.expandNodes('3'));
   await expect(label(page, 'Remote 2 child')).toBeVisible();
-  await page.evaluate(() => (window as any).tree.collapseNodes('3'));
+  await page.evaluate(() => (window as any).fixture.tree.collapseNodes('3'));
   await expect(label(page, 'Remote 2 child')).toHaveCount(0);
   expect(await log(page)).toEqual(['before:3', 'inserted:3:1', 'expand:3', 'collapse:3']);
 });
@@ -149,7 +149,7 @@ test('API: expandNodes runs the hook (async load) and fires node-expand; collaps
 test('expandAll / collapseAll skip the hook and fire no per-node events (expanded-change only)', async ({ page }) => {
   await load(page);
   const changes = await page.evaluate(() => {
-    const t = (window as any).tree;
+    const t = (window as any).fixture.tree;
     let n = 0;
     t.addEventListener('expanded-change', () => n++);
     t.expandAll();
@@ -157,14 +157,14 @@ test('expandAll / collapseAll skip the hook and fire no per-node events (expande
   });
   await expect(label(page, 'Folder child')).toBeVisible();
   expect(changes).toBe(1);
-  await page.evaluate(() => (window as any).tree.collapseAll());
+  await page.evaluate(() => (window as any).fixture.tree.collapseAll());
   await expect(label(page, 'Folder child')).toHaveCount(0);
   expect(await log(page)).toEqual([]);
 });
 
 test('the per-node loader is --wtv-loader-inline-size (0.75 × --wtv-loader-size)', async ({ page }) => {
   await load(page, 'manual');
-  await page.evaluate(() => (window as any).tree.style.setProperty('--wtv-loader-size', '20px'));
+  await page.evaluate(() => (window as any).fixture.tree.style.setProperty('--wtv-loader-size', '20px'));
   await toggleOf(page, '1').click();
   await expect(toggleOf(page, '1')).toHaveClass(/wtv__toggle-icon--loading/);
   const size = await toggleOf(page, '1').evaluate((el) => {

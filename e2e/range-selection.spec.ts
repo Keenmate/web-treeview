@@ -1,4 +1,4 @@
-import { test, expect, type Page, nodeByPath, nodeContent, logLines } from './fixtures';
+import { test, expect, type Page, nodeByPath, nodeContent, logLines, loadFixture } from './fixtures';
 
 /**
  * Range selection and selection-mode gating (/test/range-selection.html).
@@ -11,17 +11,17 @@ import { test, expect, type Page, nodeByPath, nodeContent, logLines } from './fi
  * click-behavior="select" so a plain click never toggles expansion.
  */
 
-const PAGE = '/test/range-selection.html';
+const PAGE = 'range-selection';
 const LOG = 'rs-log';
 
 async function load(page: Page, query: string) {
-  await page.goto(PAGE + query);
+  await loadFixture(page, PAGE + query);
   await expect(nodeByPath(page, '3')).toBeVisible();
 }
 
 const click = (page: Page, path: string, modifiers: ('Control' | 'Shift')[] = []) =>
   nodeContent(nodeByPath(page, path)).click({ modifiers });
-const selected = (page: Page) => page.evaluate(() => [...(window as any).tree.selectedPaths].sort());
+const selected = (page: Page) => page.evaluate(() => [...(window as any).fixture.tree.selectedPaths].sort());
 
 test.describe('rangeSelectionMode', () => {
   test('visual (default): Shift+click selects only the visible rows in between', async ({ page }) => {
@@ -63,7 +63,7 @@ test.describe('core createSelection rules', () => {
     await click(page, '1', ['Control']);
     await click(page, '1.2', ['Shift']);
     await expect.poll(() => selected(page)).toEqual(['1', '1.1', '1.2']);
-    expect(await page.evaluate(() => (window as any).tree.selectionAnchor)).toBe('1');
+    expect(await page.evaluate(() => (window as any).fixture.tree.selectionAnchor)).toBe('1');
   });
 
   test("single mode: Ctrl+click on the selected node clears it", async ({ page }) => {
@@ -103,12 +103,12 @@ test.describe('selectAll focus', () => {
   test('selectAll() moves focus to the last visible row and announces it with focus-change', async ({ page }) => {
     await load(page, '?mode=multiple');
     await click(page, '1');
-    const focusedBefore = await page.evaluate(() => (window as any).tree.focusedNode?.path);
+    const focusedBefore = await page.evaluate(() => (window as any).fixture.tree.focusedNode?.path);
     await page.evaluate(() => {
       document.querySelector('[data-testid="rs-log"]')!.textContent = '';
-      (window as any).tree.selectAll();
+      (window as any).fixture.tree.selectAll();
     });
-    const focusedAfter = await page.evaluate(() => (window as any).tree.focusedNode?.path);
+    const focusedAfter = await page.evaluate(() => (window as any).fixture.tree.focusedNode?.path);
     expect(focusedBefore).toBe('1');
     expect(focusedAfter).toBe('3');
     await expect.poll(() => logLines(page, LOG)).toContain('focus-change:3');

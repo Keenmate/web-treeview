@@ -1,4 +1,4 @@
-import { test, expect, Page } from './fixtures';
+import { test, expect, Page, loadFixture } from './fixtures';
 
 /**
  * E2E coverage for the array + exclusive variants of expandNodes / collapseNodes /
@@ -21,7 +21,7 @@ import { test, expect, Page } from './fixtures';
  * (Playwright pierces the open shadow root transparently).
  */
 
-const PAGE = '/test/expand-collapse.html';
+const PAGE = 'expand-collapse';
 const ALL_PATHS = [
   '1',
   '1.1',
@@ -43,7 +43,7 @@ const ALL_PATHS = [
 ];
 
 async function goto(page: Page) {
-  await page.goto(PAGE);
+  await loadFixture(page, PAGE);
   await expect(page.locator('.wtv__node').first()).toBeVisible();
 }
 

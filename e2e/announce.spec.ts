@@ -1,4 +1,4 @@
-import { test, expect, type Page, type Locator, nodeByPath } from './fixtures';
+import { test, expect, type Page, type Locator, nodeByPath, loadFixture } from './fixtures';
 
 /**
  * Screen-reader announcements through core `announce()` (the page's one polite
@@ -12,7 +12,7 @@ import { test, expect, type Page, type Locator, nodeByPath } from './fixtures';
  *   3 Locked (does not accept drops)
  */
 
-const PAGE = '/test/announce.html';
+const PAGE = 'announce';
 
 const region = (page: Page) => page.locator('[data-km-announcer="polite"]');
 const tree = (page: Page, id: string) => page.locator(`#${id}`);
@@ -28,8 +28,7 @@ async function dragInto(src: Locator, dst: Locator): Promise<void> {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto(PAGE);
-  await page.waitForFunction(() => (window as any).__ready === true);
+  await loadFixture(page, PAGE);
   await expect(nodeByPath(tree(page, 'tree'), '1.1')).toBeVisible();
 });
 

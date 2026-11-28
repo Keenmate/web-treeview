@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './fixtures';
+import { test, expect, type Page, loadFixture } from './fixtures';
 
 /**
  * The `locale` input (rulebook C-CA-38): the numbers in labels (`{ctx.count}` in the search announcement
@@ -10,12 +10,11 @@ import { test, expect, type Page } from './fixtures';
  * 1,234-node tree / engine on it.
  */
 
-const PAGE = '/test/announce.html';
+const PAGE = 'announce';
 const region = (page: Page) => page.locator('[data-km-announcer="polite"]');
 
 test.beforeEach(async ({ page }) => {
-  await page.goto(PAGE);
-  await page.waitForFunction(() => (window as any).__ready === true);
+  await loadFixture(page, PAGE);
 });
 
 test.afterEach(async ({ page }) => {

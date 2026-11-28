@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator, nodeContent } from './fixtures';
+import { test, expect, Page, Locator, nodeContent, loadFixture } from './fixtures';
 
 /**
  * E2E coverage for /test/interaction.html — three trees exercising the rc03
@@ -22,7 +22,7 @@ import { test, expect, Page, Locator, nodeContent } from './fixtures';
  * `checkboxInputOf()` resolve to the same element (:checked state read off it).
  */
 
-const PAGE = '/test/interaction.html';
+const PAGE = 'interaction';
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -65,7 +65,7 @@ function outputValue(card: Locator, label: string): Locator {
 }
 
 async function gotoInteraction(page: Page) {
-  await page.goto(PAGE);
+  await loadFixture(page, PAGE);
   await expect(page.locator('.wtv__node').first()).toBeVisible();
 }
 

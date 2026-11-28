@@ -1,4 +1,4 @@
-import { test, expect, type Page, nodeByPath, nodeContent } from './fixtures';
+import { test, expect, type Page, nodeByPath, nodeContent, loadFixture, attachEventRecorder, getRecordedEvents } from './fixtures';
 
 /**
  * Event semantics (svelte-treeview parity, docs/parity.md §9). Fixture: test/events.html.
@@ -10,17 +10,17 @@ import { test, expect, type Page, nodeByPath, nodeContent } from './fixtures';
  * Data: 1 Alpha (1.1, 1.2), 2 Beta (2.1), 3 Gamma.
  */
 
-const PAGE = '/test/events.html';
+const PAGE = 'events';
 const STATE_EVENTS = ['selection-change', 'checked-change', 'expanded-change', 'focus-change', 'nodes-change'];
 
 async function make(page: Page, opts: Record<string, unknown> = {}) {
-  await page.goto(PAGE);
-  await page.evaluate((o) => (window as any).make(o), opts);
+  await loadFixture(page, PAGE);
+  await page.evaluate((o) => (window as any).fixture.make(o), opts);
 }
 const track = (page: Page, code: string) =>
-  page.evaluate((c) => (window as any).track(c), code) as Promise<{ sync: string[]; all: string[] }>;
-const log = (page: Page) => page.evaluate(() => [...(window as any).__log]) as Promise<string[]>;
-const get = (page: Page, name: string) => page.evaluate((n) => [...(window as any).tree[n]].sort(), name);
+  page.evaluate((c) => (window as any).fixture.track(c), code) as Promise<{ sync: string[]; all: string[] }>;
+const log = async (page: Page) => (await getRecordedEvents(page)).map((event) => event.name);
+const get = (page: Page, name: string) => page.evaluate((n) => [...(window as any).fixture.tree[n]].sort(), name);
 
 test.describe('assigning the state sets is silent', () => {
   test('element: selectedPaths / checkedPaths / expandedPaths assignment fires nothing', async ({ page }) => {
@@ -114,7 +114,7 @@ test.describe('nodes-change = structure only', () => {
 
   test('loading nodes fires no nodes-change', async ({ page }) => {
     await make(page);
-    const r = await track(page, `t.nodes = window.baseNodes().slice(0, 3);`);
+    const r = await track(page, `t.nodes = window.fixture.baseNodes().slice(0, 3);`);
     expect(r.all).not.toContain('nodes-change');
   });
 });
@@ -125,7 +125,8 @@ test.describe('click event order', () => {
     // native click → change. focus-change used to arrive on the microtask, after the click.
     await make(page);
     const row = `t.shadowRoot.querySelector('.wtv__node[data-tree-path="1"] > .wtv__node-row .wtv__node-content').click();`;
-    const r = await track(page, `t.addEventListener('node-click', () => window.__log.push('node-click'), { once: true }); ${row}`);
+    await attachEventRecorder(page.locator('#tree'), ['node-click']);
+    const r = await track(page, row);
     const order = r.sync.filter((name) => name !== 'checked-change'); // the no-checkbox mirror of the selection
     // Default click-behavior expand-and-focus: the expand follows the click's events.
     expect(order).toEqual(['node-click', 'selection-change', 'focus-change', 'node-expand', 'expanded-change']);
@@ -137,7 +138,7 @@ test.describe('click event order', () => {
 test.describe('keyboard (WAI-ARIA)', () => {
   const press = async (page: Page, path: string, key: string) => {
     await nodeContent(nodeByPath(page, path)).click();
-    await page.evaluate(() => { (window as any).__log = []; });
+    await page.evaluate(() => { (window as any).fixture.log = []; });
     await page.keyboard.press(key);
     await page.waitForTimeout(50);
   };
@@ -181,7 +182,7 @@ test.describe('keyboard (WAI-ARIA)', () => {
   test('Space selects the focused node in single mode (no expand)', async ({ page }) => {
     await make(page, { attrs: { 'click-behavior': 'select' } });
     await nodeContent(nodeByPath(page, '1')).click();
-    await page.evaluate(() => (window as any).tree.clearSelection(['1'])); // keeps the focus
+    await page.evaluate(() => (window as any).fixture.tree.clearSelection(['1'])); // keeps the focus
     await page.keyboard.press('Space');
     await page.waitForTimeout(50);
     expect(await get(page, 'selectedPaths')).toEqual(['1']);

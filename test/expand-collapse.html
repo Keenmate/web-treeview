@@ -42,6 +42,7 @@
 
     <script type="module">
         import '/src/index.ts';
+        import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
 
         const sampleData = [
             { id: 1, path: '1', name: 'A' },
@@ -96,6 +97,8 @@
             wire('collapse-all-subtree', () => tree.collapseAll('1'));
             wire('collapse-all-array', () => tree.collapseAll(['1', '2']));
         });
+
+        markFixtureReady();
     </script>
 </body>
 </html>

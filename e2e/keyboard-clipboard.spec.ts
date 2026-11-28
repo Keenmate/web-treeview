@@ -1,4 +1,4 @@
-import { test, expect, type Page, nodeByPath, nodeContent, logLines } from './fixtures';
+import { test, expect, type Page, nodeByPath, nodeContent, logLines, loadFixture } from './fixtures';
 
 /**
  * Built-in keyboard shortcuts (/test/keyboard-clipboard.html).
@@ -9,11 +9,11 @@ import { test, expect, type Page, nodeByPath, nodeContent, logLines } from './fi
  *   3 Locked  (is-selectable=false)
  */
 
-const PAGE = '/test/keyboard-clipboard.html';
+const PAGE = 'keyboard-clipboard';
 const LOG = 'kc-log';
 
 async function load(page: Page, query = '') {
-  await page.goto(PAGE + query);
+  await loadFixture(page, PAGE + query);
   await expect(nodeByPath(page, '3')).toBeVisible();
 }
 
@@ -21,10 +21,10 @@ async function clickNode(page: Page, path: string, modifiers: ('Control' | 'Shif
   await nodeContent(nodeByPath(page, path)).click({ modifiers });
 }
 
-const childNames = (page: Page, p: string) => page.evaluate((p) => (window as any).childNames(p), p);
-const clipboardOp = (page: Page) => page.evaluate(() => (window as any).tree.getClipboardOperation());
-const selected = (page: Page) => page.evaluate(() => [...(window as any).tree.selectedPaths].sort());
-const checked = (page: Page) => page.evaluate(() => [...(window as any).tree.checkedPaths].sort());
+const childNames = (page: Page, p: string) => page.evaluate((p) => (window as any).fixture.childNames(p), p);
+const clipboardOp = (page: Page) => page.evaluate(() => (window as any).fixture.tree.getClipboardOperation());
+const selected = (page: Page) => page.evaluate(() => [...(window as any).fixture.tree.selectedPaths].sort());
+const checked = (page: Page) => page.evaluate(() => [...(window as any).fixture.tree.checkedPaths].sort());
 
 test.describe('copy / cut / paste', () => {
   test('Ctrl+C then Ctrl+V on another node pastes a copy, source stays', async ({ page }) => {
@@ -49,7 +49,7 @@ test.describe('copy / cut / paste', () => {
     await page.keyboard.press('Control+v');
     await expect.poll(() => childNames(page, '2.1')).toEqual(['Notes']);
     // the paste target (a leaf) stays collapsed — open it to show the copy
-    await page.evaluate(() => (window as any).tree.expandNodes('2.1'));
+    await page.evaluate(() => (window as any).fixture.tree.expandNodes('2.1'));
     // Model has two "Notes" rows (same id) → the DOM must show two as well (rows keyed by path).
     await expect(page.locator('.wtv__node-label', { hasText: 'Notes' })).toHaveCount(2);
   });
@@ -137,7 +137,7 @@ test.describe('enable-keyboard-shortcuts=false', () => {
     await load(page, '?shortcuts=off');
     await clickNode(page, '1');
     await page.keyboard.press('ArrowDown');
-    await expect.poll(() => page.evaluate(() => (window as any).tree.focusedNode?.path)).toBe('2');
+    await expect.poll(() => page.evaluate(() => (window as any).fixture.tree.focusedNode?.path)).toBe('2');
   });
 });
 

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './fixtures';
+import { test, expect, type Page, loadFixture } from './fixtures';
 
 /**
  * highlight-on-page-drag (same option as web-dropzone) + the empty drop zone
@@ -9,7 +9,7 @@ import { test, expect, type Page } from './fixtures';
  * moves — `hold()` jiggles the mouse so the page tracker's heartbeat stays alive.
  */
 
-const PAGE = '/test/highlight-on-page-drag.html';
+const PAGE = 'highlight-on-page-drag';
 
 
 type Pt = { x: number; y: number };
@@ -41,7 +41,7 @@ const zone = (page: Page, id: string) =>
   });
 
 async function startDrag(page: Page) {
-  await page.goto(PAGE);
+  await loadFixture(page, PAGE);
   await expect(page.locator('#source .wtv__node[data-tree-path="2"]')).toBeVisible();
   const leaf = await center(page, '#source .wtv__node[data-tree-path="2"] .wtv__node-content');
   await moveTo(page, leaf, 1);
@@ -51,7 +51,7 @@ async function startDrag(page: Page) {
 }
 
 test('a node drag anywhere arms the opted-in empty tree: armed attr + :state(armed) + its drop zone', async ({ page }) => {
-  await page.goto(PAGE);
+  await loadFixture(page, PAGE);
   expect(await zone(page, 'armed')).toMatchObject({ armed: false, isArmed: false, zone: false });
   await startDrag(page);
   expect(await zone(page, 'armed')).toEqual({ armed: true, isArmed: true, state: true, zone: true, active: false });

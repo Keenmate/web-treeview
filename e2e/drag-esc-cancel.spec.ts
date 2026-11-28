@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures';
+import { test, expect, loadFixture } from './fixtures';
 
 /**
  * Regression: Esc-cancelling a drag must restore the pre-drag selection.
@@ -9,7 +9,7 @@ import { test, expect } from './fixtures';
  * visually selected after a cancelled drag.
  */
 test('Esc during drag restores the pre-drag selection on the source row', async ({ page }) => {
-  await page.goto('/test/drag-esc-cancel.html');
+  await loadFixture(page, 'drag-esc-cancel');
   await expect(page.locator('.wtv__node').first()).toBeVisible();
 
   const fileARow = page

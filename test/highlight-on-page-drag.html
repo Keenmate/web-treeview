@@ -31,6 +31,7 @@
     </main>
     <script type="module">
         import '/src/index.ts';
+        import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
         const common = { idMember: 'id', pathMember: 'path', displayValueMember: 'name' };
         customElements.whenDefined('web-treeview').then(() => {
             Object.assign(document.getElementById('source'), common, {
@@ -38,6 +39,8 @@
             });
             for (const id of ['armed', 'plain', 'placeholder', 'locked']) Object.assign(document.getElementById(id), common, { nodes: [] });
         });
+
+        markFixtureReady();
     </script>
 </body>
 </html>

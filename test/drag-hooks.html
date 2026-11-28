@@ -17,6 +17,9 @@
     <script type="module">
         import '/src/index.ts';
         import { setupTree, logEvents, logTo } from './fixture-kit.js';
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
 
         const params = new URLSearchParams(location.search);
         const data = [
@@ -80,16 +83,18 @@
             const d = e.detail;
             logTo('dh-log', `node-drop:${names(d.dragged)}:${d.position}:${d.target?.node?.data?.name ?? 'null'}:${d.operation}`);
         });
-        window.tree = tree;
+        window.fixture.tree = tree;
         // Parent name of the (first) node with this display name; '' for a root.
-        window.parentOf = (name) => {
+        window.fixture.parentOf = (name) => {
             const flat = tree.getVisibleFlatNodes();
             const n = flat.find((x) => x.data?.name === name);
             if (!n) return null;
             const sep = n.path.lastIndexOf('.');
             return sep < 0 ? '' : tree.getNodeByPath(n.path.slice(0, sep))?.data?.name ?? '?';
         };
-        window.countOf = (name) => tree.getVisibleFlatNodes().filter((x) => x.data?.name === name).length;
+        window.fixture.countOf = (name) => tree.getVisibleFlatNodes().filter((x) => x.data?.name === name).length;
+
+        markFixtureReady();
     </script>
 </body>
 </html>

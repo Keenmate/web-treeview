@@ -25,6 +25,7 @@
 
     <script type="module">
         import '/src/index.ts';
+        import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
 
         const data = [
             ['1', 'Acme Corp'],
@@ -80,6 +81,8 @@
             tree.nodes = data;
             termInput.addEventListener('input', () => { tree.searchTerm = termInput.value; });
         });
+
+        markFixtureReady();
     </script>
 </body>
 </html>

@@ -24,6 +24,9 @@
     <script type="module">
         import '/src/index.ts';
         import { setupTree, logTo } from './fixture-kit.js';
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
 
         const params = new URLSearchParams(location.search);
         const dataA = params.has('multi') ? [
@@ -62,12 +65,12 @@
         for (const [t, label] of [[a, 'A'], [b, 'B']]) {
             t.addEventListener('node-drop', (e) => {
                 const d = e.detail;
-                window.lastDrop = { tree: label, operation: d.operation, dragged: (d.dragged ?? []).map((r) => r.node?.data?.name), draggedPaths: (d.dragged ?? []).map((r) => r.path), dropped: d.dropped ? d.dropped.map((r) => r.node?.data?.name) : null };
+                window.fixture.lastDrop = { tree: label, operation: d.operation, dragged: (d.dragged ?? []).map((r) => r.node?.data?.name), draggedPaths: (d.dragged ?? []).map((r) => r.path), dropped: d.dropped ? d.dropped.map((r) => r.node?.data?.name) : null };
                 logTo('xt-log', `${label}:node-drop:${d.operation}:${d.source?.node?.data?.name}:${d.position}:${d.target?.node?.data?.name ?? 'null'}:dropped=${d.dropped ? d.dropped.length : 'null'}`);
             });
         }
-        window.trees = { A: a, B: b };
-        window.names = (id) => window.trees[id].getVisibleFlatNodes().map((n) => '  '.repeat(n.level - 1) + n.data.name);
+        window.fixture.trees = { A: a, B: b };
+        window.fixture.names = (id) => window.fixture.trees[id].getVisibleFlatNodes().map((n) => '  '.repeat(n.level - 1) + n.data.name);
 
         /**
          * Synthesized HTML5 drag (Playwright's mouse drag can't carry Ctrl reliably):
@@ -77,8 +80,8 @@
         // A synthesized pointer drag (core createPointerDrag): press the source row, move past the
         // threshold, move onto the target's right half (→ "child") and release — Ctrl rides on the
         // pointer events. The hit test is elementFromPoint, so the target tree is found by position.
-        window.synthDrag = async (fromId, fromPath, toId, toPath, { ctrl = false } = {}) => {
-            const row = (id, p) => window.trees[id].shadowRoot
+        window.fixture.synthDrag = async (fromId, fromPath, toId, toPath, { ctrl = false } = {}) => {
+            const row = (id, p) => window.fixture.trees[id].shadowRoot
                 .querySelector(`.wtv__node[data-tree-path="${p}"] > .wtv__node-row .wtv__node-content`);
             const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
             const fire = (type, el, x, y) => el.dispatchEvent(new PointerEvent(type, {
@@ -102,6 +105,8 @@
             await frame();
             await frame();
         };
+
+        markFixtureReady();
     </script>
 </body>
 </html>

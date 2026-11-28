@@ -16,6 +16,9 @@
     <script type="module">
         import '/src/index.ts';
         import { setupTree, logEvents } from './fixture-kit.js';
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
 
         const data = [
             { id: 1, path: '1', name: 'A' },
@@ -28,8 +31,10 @@
         const tree = document.getElementById('tree');
         setupTree(tree, data);
         logEvents(tree, 'ar-log', ['checked-change']);
-        window.tree = tree;
-        window.moreData = [...data, { id: 3, path: '3', name: 'C' }, { id: 31, path: '3.1', name: 'C1' }];
+        window.fixture.tree = tree;
+        window.fixture.moreData = [...data, { id: 3, path: '3', name: 'C' }, { id: 31, path: '3.1', name: 'C1' }];
+
+        markFixtureReady();
     </script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-import { test, expect, type Page, nodeByPath, nodeContent, logLines } from './fixtures';
+import { test, expect, type Page, nodeByPath, nodeContent, logLines, loadFixture } from './fixtures';
 
 /**
  * Context-menu render hooks, programmatic open + offsets, keyboard
@@ -11,17 +11,17 @@ import { test, expect, type Page, nodeByPath, nodeContent, logLines } from './fi
  * More (submenu: Unavailable (disabled), First, Second).
  */
 
-const PAGE = '/test/context-menu-render.html';
+const PAGE = 'context-menu-render';
 const LOG = 'cm-log';
 
 async function load(page: Page, query = '') {
-  await page.goto(PAGE + query);
+  await loadFixture(page, PAGE + query);
   await expect(nodeByPath(page, '2')).toBeVisible();
 }
 
 const menu = (page: Page) => page.locator('.km-menu');
 const open = (page: Page, path: string, x: number, y: number) =>
-  page.evaluate(([p, x, y]) => (window as any).tree.openContextMenu(p, x, y), [path, x, y] as const);
+  page.evaluate(([p, x, y]) => (window as any).fixture.tree.openContextMenu(p, x, y), [path, x, y] as const);
 
 test.describe('renderContextMenuItemCallback', () => {
   test('fills the items it wants; the rest render by default', async ({ page }) => {
@@ -86,7 +86,7 @@ test.describe('renderContextMenuCallback + controller.activateMenuItem', () => {
   test('el.activateMenuItem / el.controller.activateMenuItem are public', async ({ page }) => {
     await load(page, '?mode=run');
     expect(await page.evaluate(() => {
-      const t = (window as any).tree;
+      const t = (window as any).fixture.tree;
       return [typeof t.activateMenuItem, typeof t.controller.activateMenuItem];
     })).toEqual(['function', 'function']);
   });
@@ -117,7 +117,7 @@ test.describe('openContextMenu(path, x, y)', () => {
     await load(page);
     await open(page, '1', 100, 100);
     await expect(menu(page)).toBeVisible();
-    await page.evaluate(() => (window as any).tree.closeContextMenu());
+    await page.evaluate(() => (window as any).fixture.tree.closeContextMenu());
     await expect(menu(page)).toBeHidden();
   });
 });
@@ -162,8 +162,8 @@ test.describe('keyboard navigation (WAI-ARIA menu)', () => {
       while (a?.shadowRoot?.activeElement) a = a.shadowRoot.activeElement;
       return (a as HTMLElement | null)?.dataset?.id ?? a?.className ?? null;
     });
-  const focusedPath = (page: Page) => page.evaluate(() => (window as any).tree.focusedNode?.path);
-  const selectedPaths = (page: Page) => page.evaluate(() => [...(window as any).tree.selectedPaths]);
+  const focusedPath = (page: Page) => page.evaluate(() => (window as any).fixture.tree.focusedNode?.path);
+  const selectedPaths = (page: Page) => page.evaluate(() => [...(window as any).fixture.tree.selectedPaths]);
   const submenu = (page: Page) => page.locator('.km-menu--submenu');
 
   /** Focus node 1.1 (keyboard focus on the tree body), then open the menu from the keyboard. */

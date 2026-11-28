@@ -46,6 +46,7 @@
 
     <script type="module">
         import '/src/index.ts';
+        import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
 
         const sampleData = [
             { id: 1, path: '1', name: 'Documents' },
@@ -66,6 +67,8 @@
             // reflect:true writes the attribute so the :host([icon-set]) CSS matches.
             document.getElementById('by-prop').iconSet = 'triangle';
         });
+
+        markFixtureReady();
     </script>
 </body>
 </html>

@@ -85,6 +85,7 @@
 
     <script type="module">
         import '/src/index.ts';
+        import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
 
         const sampleData = [
             { id: 1, path: '1', name: 'Documents' },
@@ -181,6 +182,8 @@
             document.getElementById('prog-expand-docs').addEventListener('click', () => prog.expandNodes('1'));
             document.getElementById('prog-collapse-docs').addEventListener('click', () => prog.collapseNodes('1'));
         });
+
+        markFixtureReady();
     </script>
 </body>
 </html>

@@ -30,11 +30,14 @@
     </main>
 
     <script type="module">
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
         // The page-wide hook, set before core loads (core adopts a plain property assigned earlier).
-        window.__seen = { element: [], page: [] };
+        window.fixture.seen = { element: [], page: [] };
         window.components = window.components || {};
         window.components.renderIconCallback = (name) => {
-            window.__seen.page.push(name);
+            window.fixture.seen.page.push(name);
             return name === 'both' || name === 'page-only' ? '<b data-hook="page">P</b>' : null;
         };
 
@@ -64,11 +67,11 @@
             const k = document.getElementById('consumer');
             // A custom node drawing a NON-built-in icon name through core renderIcon (host = the tree:
             // its renderIconCallback, then the page-wide hook). Counts the runs (memoized per node).
-            window.__consumerRuns = 0;
+            window.fixture.consumerRuns = 0;
             Object.assign(k, common, {
                 nodes: data,
                 renderNodeCallback: ({ node, element }) => {
-                    window.__consumerRuns++;
+                    window.fixture.consumerRuns++;
                     return `<span class="consumer-icon">${renderIcon('consumer-glyph', { host: element })}</span><span class="consumer-label">${node.data.name}</span>`;
                 }
             });
@@ -80,13 +83,15 @@
             Object.assign(c, common, {
                 nodes: hooked,
                 renderIconCallback: (name, ctx) => {
-                    window.__seen.element.push(name);
+                    window.fixture.seen.element.push(name);
                     return name === 'both'
                         ? `<b data-hook="element" data-path="${ctx.node.path}" data-component="${ctx.component}" data-prefix="${ctx.prefix}" data-has-controller="${!!ctx.controller}" data-level="${ctx.level}">E</b>`
                         : null;
                 }
             });
         });
+
+        markFixtureReady();
     </script>
 </body>
 </html>

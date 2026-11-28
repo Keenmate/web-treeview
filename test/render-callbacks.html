@@ -28,6 +28,9 @@
     <script type="module">
         import '/src/index.ts';
         import { setupTree } from './fixture-kit.js';
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
 
         const data = [
             { id: 1, path: '1', name: 'Folder', icon: '📁' },
@@ -56,9 +59,9 @@
         setupTree($('loading'), []);
         setupTree($('loading-cb'), [], {
             renderLoadingCallback: ({ component, context, containerElement, element, label }) => {
-                window.loaderCtx = { component, context, label, isHost: element === $('loading-cb'), role: containerElement.getAttribute('role') };
+                window.fixture.loaderCtx = { component, context, label, isHost: element === $('loading-cb'), role: containerElement.getAttribute('role') };
                 containerElement.insertAdjacentHTML('beforeend', '<span class="custom-loading">Loading…</span>');
-                return () => { window.loaderCleanups = (window.loaderCleanups || 0) + 1; };
+                return () => { window.fixture.loaderCleanups = (window.fixture.loaderCleanups || 0) + 1; };
             }
         });
         setupTree($('icons'), data);
@@ -81,21 +84,23 @@
         setupTree($('empty-null'), [], { renderEmptyStateCallback: () => null });
         setupTree($('empty-false'), [], { renderEmptyStateCallback: () => false });
         // Render callbacks whose output depends on values their ctx carries (labels, isReadonly, isDisabled).
-        window.ctxCalls = { node: 0, header: 0, footer: 0 };
+        window.fixture.ctxCalls = { node: 0, header: 0, footer: 0 };
         setupTree($('ctx'), data, {
             renderNodeCallback: ({ node, labels, isReadonly, isDisabled }) => {
-                window.ctxCalls.node++;
+                window.fixture.ctxCalls.node++;
                 return `<span class="ctx-out">${node.path}|${labels.text('menuItems.copy')}|${isReadonly ? 'ro' : 'rw'}|${isDisabled ? 'off' : 'on'}</span>`;
             },
             renderHeaderCallback: ({ labels, isReadonly }) => {
-                window.ctxCalls.header++;
+                window.fixture.ctxCalls.header++;
                 return `<h4 class="ctx-header">${labels.text('menuItems.copy')}|${isReadonly ? 'ro' : 'rw'}</h4>`;
             },
             renderFooterCallback: ({ isDisabled }) => {
-                window.ctxCalls.footer++;
+                window.fixture.ctxCalls.footer++;
                 return `<small class="ctx-footer">${isDisabled ? 'off' : 'on'}</small>`;
             }
         });
+
+        markFixtureReady();
     </script>
 </body>
 </html>

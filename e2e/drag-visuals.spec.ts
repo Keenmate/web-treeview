@@ -1,4 +1,4 @@
-import { test, expect, type Page, nodeByPath, nodeContent, logLines, CDP_TOUCH_ONLY, touchDrag, centerOf } from './fixtures';
+import { test, expect, type Page, nodeByPath, nodeContent, logLines, CDP_TOUCH_ONLY, touchDrag, centerOf, loadFixture } from './fixtures';
 
 /**
  * Drag visuals, reject feedback and the tree drop zone (/test/drag-visuals.html).
@@ -9,20 +9,20 @@ import { test, expect, type Page, nodeByPath, nodeContent, logLines, CDP_TOUCH_O
  *   4 Delta
  *
  * Attributes are passed in the query string. Pointer drags are synthesized step by
- * step (window.drag.start / over / drop / release / end = Escape) so classes can be
+ * step (window.fixture.drag.start / over / drop / release / end = Escape) so classes can be
  * asserted mid-drag.
  */
 
-const PAGE = '/test/drag-visuals.html';
+const PAGE = 'drag-visuals';
 const LOG = 'dv-log';
 
 async function load(page: Page, query = '') {
-  await page.goto(PAGE + query);
+  await loadFixture(page, PAGE + query);
   await expect(nodeByPath(page, '4')).toBeVisible();
 }
 
 const step = (page: Page, fn: 'start' | 'over' | 'drop' | 'release' | 'end', path?: string, fx?: number) =>
-  page.evaluate(([fn, path, fx]) => (window as any).drag[fn as string](path, fx), [fn, path, fx] as const);
+  page.evaluate(([fn, path, fx]) => (window as any).fixture.drag[fn as string](path, fx), [fn, path, fx] as const);
 const content = (page: Page, path: string) => nodeContent(nodeByPath(page, path));
 
 test.describe('drag classes', () => {
@@ -75,7 +75,7 @@ test.describe('drag classes', () => {
     const zones = page.locator('.wtv__drop-zones');
     await expect(zones).toHaveCount(1);
     const where = await page.evaluate(() => {
-      const pad = (window as any).drag.pad('before') as HTMLElement;
+      const pad = (window as any).fixture.drag.pad('before') as HTMLElement;
       const layer = (pad.getRootNode() as ShadowRoot).host as HTMLElement;
       const tree = document.getElementById('tree')!;
       const r = pad.getBoundingClientRect();
@@ -92,7 +92,7 @@ test.describe('drag classes', () => {
     });
     expect(where).toMatchObject({ isLayer: true, isInBody: true, isInTree: false, isAboveTree: true, isHit: true, dir: 'ltr' });
     expect(where.bg).not.toBe('rgba(0, 0, 0, 0)');
-    await page.evaluate(() => (window as any).drag.dropOnPad('before'));
+    await page.evaluate(() => (window as any).fixture.drag.dropOnPad('before'));
     await expect.poll(() => logLines(page, LOG)).toContain('node-drop:4:before:1');
     await step(page, 'end');
     await expect(page.locator('.km-layer')).toHaveCount(0);
@@ -109,7 +109,7 @@ test.describe('drag classes', () => {
     await step(page, 'over', '1', 0.8);
     await expect(page.locator('.wtv__drop-zones')).toHaveCount(1);
     const look = await page.evaluate(() => {
-      const d = (window as any).drag;
+      const d = (window as any).fixture.drag;
       const center = (el: HTMLElement) => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
       const after = d.pad('after') as HTMLElement;
       return {
@@ -137,7 +137,7 @@ test.describe('drag classes', () => {
     await step(page, 'start', '4');
     await step(page, 'over', '1', 0.8);
     const styles = await page.evaluate(() => {
-      const d = (window as any).drag;
+      const d = (window as any).fixture.drag;
       return { before: getComputedStyle(d.pad('before')).backgroundColor, after: getComputedStyle(d.pad('after')).outlineColor };
     });
     expect(styles).toEqual({ before: 'rgb(1, 2, 3)', after: 'rgb(4, 5, 6)' });

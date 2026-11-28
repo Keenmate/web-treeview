@@ -17,6 +17,7 @@
     <script type="module">
         import '/src/index.ts';
         import { setupTree } from './fixture-kit.js';
+        import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
 
         await customElements.whenDefined('web-treeview');
         setupTree(document.getElementById('parity'), [
@@ -25,6 +26,8 @@
             { id: 'c', path: '1.2', name: 'Notes.txt' },
             { id: 'd', path: '2', name: 'Pictures' },
         ]);
+
+        markFixtureReady();
     </script>
 </body>
 </html>

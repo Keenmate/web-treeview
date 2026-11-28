@@ -1,4 +1,4 @@
-import { test, expect, type Page, type Locator } from './fixtures';
+import { test, expect, type Page, type Locator, loadFixture } from './fixtures';
 
 /**
  * Row animation (docs/PLAN-row-animation.md) on /test/row-animation.html — mirror of
@@ -20,7 +20,7 @@ const toggle = (page: Page, id: string, path: string) =>
 
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('/test/row-animation.html');
+  await loadFixture(page, 'row-animation');
   for (const id of ['off', 'on', 'none', 'plain']) await expect(row(page, id, '3.1')).toBeVisible();
 });
 

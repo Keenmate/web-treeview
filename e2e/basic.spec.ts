@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator, nodeContent, nodeByPath } from './fixtures';
+import { test, expect, Page, Locator, nodeContent, nodeByPath, loadFixture } from './fixtures';
 
 /**
  * E2E coverage for /test/basic.html (minimal fixture page for the basic-
@@ -28,7 +28,7 @@ import { test, expect, Page, Locator, nodeContent, nodeByPath } from './fixtures
  *   '3.2'   Mobile App
  */
 
-const PAGE = '/test/basic.html';
+const PAGE = 'basic';
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -70,7 +70,7 @@ function outputValue(card: Locator, label: string): Locator {
 }
 
 async function gotoBasic(page: Page) {
-  await page.goto(PAGE);
+  await loadFixture(page, PAGE);
   await expect(page.locator('.wtv__node').first()).toBeVisible();
 }
 

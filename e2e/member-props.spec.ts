@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator, nodeByPath } from './fixtures';
+import { test, expect, Page, Locator, nodeByPath, loadFixture } from './fixtures';
 
 /**
  * Tests for the isSelectableMember + isCheckedMember props.
@@ -16,7 +16,7 @@ import { test, expect, Page, Locator, nodeByPath } from './fixtures';
  * element (:checked state read off it).
  */
 
-const PAGE = '/test/member-props.html';
+const PAGE = 'member-props';
 
 function checkbox(node: Locator): Locator {
   return node.locator('> .wtv__node-row .wtv__checkbox').first();
@@ -28,7 +28,7 @@ function checkboxInput(node: Locator): Locator {
 }
 
 async function gotoFixture(page: Page) {
-  await page.goto(PAGE);
+  await loadFixture(page, PAGE);
   await expect(page.locator('.wtv__node').first()).toBeVisible();
 }
 

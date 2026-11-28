@@ -3,7 +3,10 @@
 //   import { setupTree, logTo, logEvents, fmtPaths } from './fixture-kit.js';
 //
 // Every page keeps its own data + config inline so it stays readable on its own;
-// this only removes the repeated member wiring and the event-log plumbing.
+// this only removes the repeated member wiring and the event-log plumbing. Events go
+// through the devkit's recorder (window.fixture.events, getRecordedEvents) and print
+// in this suite's `type:summary` log format, which the specs read.
+import { attachEventRecorder } from '@keenmate/web-components-devkit/fixtures';
 
 /** Numeric-aware path order ("1.10" after "1.9"), deterministic across pages. */
 export const byPath = (a, b) => String(a.path).localeCompare(String(b.path), undefined, { numeric: true });
@@ -63,9 +66,11 @@ export function fmtDetail(type, d) {
     }
 }
 
-/** Log every listed event type as `type:summary` into the page's log. */
+/** Record every listed event type; the page's log gets `type:summary`, the record the summary as its detail. */
 export function logEvents(tree, testId, types, fmt = fmtDetail) {
-    for (const type of types) {
-        tree.addEventListener(type, (e) => logTo(testId, `${type}:${fmt(type, e.detail)}`));
-    }
+    attachEventRecorder(tree, types, {
+        mapDetail: (detail, event) => fmt(event.type, detail),
+        logTestId: testId,
+        renderLogLine: (type, summary) => `${type}:${summary}`,
+    });
 }

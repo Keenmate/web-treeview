@@ -37,6 +37,9 @@
 
     <script type="module">
         import '/src/index.ts';
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
 
         const data = [
             { id: 1, path: '1', name: 'Documents' },
@@ -117,8 +120,8 @@
             if (params.get('autopaste') === 'off') tree.setAttribute('auto-handle-paste', 'false');
             tree.onNodePaste = (r) =>
                 plog(`node-paste success=${r.success} count=${r.count} entries=${(r.entries ?? []).map((e) => e.data?.name).join('|')}`);
-            window.tree = tree;
-            window.childNames = (p) => tree.getChildren(p).map((n) => n.data.name).sort();
+            window.fixture.tree = tree;
+            window.fixture.childNames = (p) => tree.getChildren(p).map((n) => n.data.name).sort();
 
             //   ?many=1   '2' (Images) gets 60 children, so a pasted node can land off-screen
             if (params.get('many')) {
@@ -126,6 +129,8 @@
             }
             tree.nodes = data;
         });
+
+        markFixtureReady();
     </script>
 </body>
 </html>

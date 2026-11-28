@@ -23,6 +23,9 @@
 
     <script type="module">
         import '/src/index.ts';
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
 
         const data = [
             { id: 1, path: '1', name: 'Documents' },
@@ -32,10 +35,10 @@
             { id: 4, path: '2', name: 'Images' },
         ];
 
-        window.__log = [];
-        window.__details = [];
-        window.__vetoBuiltIns = false;
-        window.__ctxSeen = null;
+        window.fixture.log = [];
+        window.fixture.details = [];
+        window.fixture.vetoBuiltIns = false;
+        window.fixture.ctxSeen = null;
 
         customElements.whenDefined('web-treeview').then(() => {
             const tree = document.getElementById('tree');
@@ -44,8 +47,8 @@
             tree.displayValueMember = 'name';
             tree.sortCallback = ({ nodes }) => [...nodes].sort((a, b) => a.path.localeCompare(b.path));
             tree.getNodeClassCallback = (ctx) => {
-                if (ctx.node.path === '1' && !window.__ctxSeen) {
-                    window.__ctxSeen = {
+                if (ctx.node.path === '1' && !window.fixture.ctxSeen) {
+                    window.fixture.ctxSeen = {
                         hasController: typeof ctx.controller?.expandAll === 'function',
                         elementIsHost: ctx.element === tree,
                         keys: Object.keys(ctx),
@@ -63,7 +66,7 @@
                 'copy',
                 'paste',
                 { divider: true },
-                { id: 'rename', text: 'Rename', icon: '✎', onClick: (d) => window.__log.push('onClick:' + d.id + ':' + d.node.path) },
+                { id: 'rename', text: 'Rename', icon: '✎', onClick: (d) => window.fixture.log.push('onClick:' + d.id + ':' + d.node.path) },
                 { id: 'toggle', text: 'Pinned', getIsToggledCallback: () => true },
                 {
                     id: 'more',
@@ -77,13 +80,13 @@
                 'delete',
             ];
             tree.beforeActionCallback = (d) => {
-                window.__log.push('before:' + d.action);
-                if (window.__vetoBuiltIns && d.action !== 'custom') return false;
+                window.fixture.log.push('before:' + d.action);
+                if (window.fixture.vetoBuiltIns && d.action !== 'custom') return false;
             };
-            tree.onAction = (d) => window.__log.push('onAction:' + d.action);
+            tree.onAction = (d) => window.fixture.log.push('onAction:' + d.action);
             tree.addEventListener('action', (e) => {
-                window.__log.push('event:' + e.detail.action);
-                window.__details.push({
+                window.fixture.log.push('event:' + e.detail.action);
+                window.fixture.details.push({
                     json: JSON.parse(JSON.stringify(e.detail, (k, v) => (['item', 'sourceEvent', 'triggerElement', 'node', 'parent', 'siblings'].includes(k) ? undefined : v))),
                     nodePath: e.detail.node?.path,
                     nodeIsExpanded: e.detail.node ? tree.controller.getNodeRef(e.detail.node.path).node?.isExpanded : undefined,
@@ -92,11 +95,13 @@
                     composed: e.composed,
                 });
             });
-            tree.onNodeClick = (d) => window.__log.push('onNodeClick:' + d.path + ':' + (d instanceof Event));
-            tree.addEventListener('node-click', (e) => window.__log.push('node-click:' + e.detail.path));
-            tree.addEventListener('checked-change', (e) => window.__log.push('checked-change:' + [...e.detail.paths].join(',')));
+            tree.onNodeClick = (d) => window.fixture.log.push('onNodeClick:' + d.path + ':' + (d instanceof Event));
+            tree.addEventListener('node-click', (e) => window.fixture.log.push('node-click:' + e.detail.path));
+            tree.addEventListener('checked-change', (e) => window.fixture.log.push('checked-change:' + [...e.detail.paths].join(',')));
             tree.nodes = data;
         });
+
+        markFixtureReady();
     </script>
 </body>
 </html>

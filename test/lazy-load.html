@@ -14,7 +14,7 @@
       The documented lazy-load pattern: beforeExpandCallback loads the children
       (addBranch) and resolves; the node shows a loading state meanwhile.
         ?mode=load    (default) async load, 30 ms simulated fetch
-        ?mode=manual  the load finishes when the test calls window.finishLoad()
+        ?mode=manual  the load finishes when the test calls window.fixture.finishLoad()
         ?mode=reject  the load rejects (node stays collapsed, console.warn)
         ?mode=cancel  the hook returns false for every node (sync cancel)
       Log lines: before:<path> (hook call), inserted:<path>:<count>,
@@ -26,6 +26,9 @@
     <script type="module">
         import '/src/index.ts';
         import { setupTree, logTo } from './fixture-kit.js';
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
 
         const mode = new URLSearchParams(location.search).get('mode') ?? 'load';
 
@@ -64,14 +67,16 @@
                     return new Promise((_, reject) => setTimeout(() => reject(new Error('offline')), 30));
                 }
                 if (mode === 'manual') {
-                    return new Promise((resolve) => { window.finishLoad = () => { load(); resolve(); }; });
+                    return new Promise((resolve) => { window.fixture.finishLoad = () => { load(); resolve(); }; });
                 }
                 return new Promise((resolve) => setTimeout(() => { load(); resolve(); }, 30));
             }
         });
         tree.addEventListener('node-expand', (e) => logTo('ll-log', `expand:${e.detail.node.path}`));
         tree.addEventListener('node-collapse', (e) => logTo('ll-log', `collapse:${e.detail.node.path}`));
-        window.tree = tree;
+        window.fixture.tree = tree;
+
+        markFixtureReady();
     </script>
 </body>
 </html>

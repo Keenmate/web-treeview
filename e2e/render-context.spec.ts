@@ -1,4 +1,4 @@
-import { test, expect, Page } from './fixtures';
+import { test, expect, Page, loadFixture } from './fixtures';
 
 /**
  * NodeRenderContext passed as the last arg to the render callbacks (renderIconCallback /
@@ -10,7 +10,7 @@ const ctx = (page: Page, path: string) =>
 	page.locator(`[data-tree-path="${path}"] [data-testid="ctx"]`).first();
 
 test.beforeEach(async ({ page }) => {
-	await page.goto('/test/render-context.html');
+	await loadFixture(page, 'render-context');
 	await expect(ctx(page, '1')).toHaveText('•');
 });
 

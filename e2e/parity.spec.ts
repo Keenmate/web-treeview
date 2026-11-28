@@ -1,25 +1,25 @@
-import { test, expect, type Page, nodeByPath, nodeContent } from './fixtures';
+import { test, expect, type Page, nodeByPath, nodeContent, loadFixture, getRecordedEvents } from './fixtures';
 
 /**
  * svelte-treeview parity additions (docs/parity.md). Fixture: test/parity.html
- * (`window.make({ attrs, props, nodes })` builds a fresh tree; `window.__events` logs
+ * (`window.fixture.make({ attrs, props, nodes })` builds a fresh tree; `window.fixture.events` (the devkit recorder) logs
  * render-* / container-resize / selection-change).
  *
  * Base data: 1 Alpha (o20, canDrop) ── 1.1 Alpha child (o10), 1.2 Alpha other (o20);
  *            2 Beta (o10, canDrop false); 3 Gamma (o30).
  */
 
-const PAGE = '/test/parity.html';
+const PAGE = 'parity';
 
 async function make(page: Page, opts: Record<string, unknown> = {}) {
-  await page.goto(PAGE);
-  await page.evaluate((o) => (window as any).make(o), opts);
+  await loadFixture(page, PAGE);
+  await page.evaluate((o) => (window as any).fixture.make(o), opts);
 }
 const call = (page: Page, fn: string, ...args: unknown[]) =>
-  page.evaluate(([f, a]) => (window as any).tree[f as string](...(a as unknown[])), [fn, args] as const);
-const prop = (page: Page, name: string) => page.evaluate((n) => (window as any).tree[n], name);
-const events = (page: Page) => page.evaluate(() => (window as any).__events);
-const rows = (page: Page) => page.evaluate(() => (window as any).rowNames());
+  page.evaluate(([f, a]) => (window as any).fixture.tree[f as string](...(a as unknown[])), [fn, args] as const);
+const prop = (page: Page, name: string) => page.evaluate((n) => (window as any).fixture.tree[n], name);
+const events = async (page: Page) => (await getRecordedEvents<object>(page)).map((event) => ({ name: event.name, ...event.detail }));
+const rows = (page: Page) => page.evaluate(() => (window as any).fixture.rowNames());
 
 test.describe('search index default', () => {
   test('isInternalSearchIndexEnabled defaults to true: searchNodes finds without opting in', async ({ page }) => {
@@ -40,13 +40,13 @@ test.describe('search index default', () => {
     await make(page, { attrs: { 'expand-level': '9' }, props: { searchValueMember: 'name' } });
     await page.evaluate(() => {
       const w = window as any;
-      w.__factoryCalls = 0;
-      w.tree.initializeIndexCallback = () => {
-        w.__factoryCalls++;
-        return new w.FlexSearch.Index({ tokenize: 'forward' });
+      w.fixture.factoryCalls = 0;
+      w.fixture.tree.initializeIndexCallback = () => {
+        w.fixture.factoryCalls++;
+        return new w.fixture.FlexSearch.Index({ tokenize: 'forward' });
       };
     });
-    await expect.poll(() => page.evaluate(() => (window as any).__factoryCalls)).toBe(1);
+    await expect.poll(() => page.evaluate(() => (window as any).fixture.factoryCalls)).toBe(1);
     await expect.poll(async () => ((await call(page, 'searchNodes', 'gam')) as any[]).length).toBe(1);
     // the tree (state included) survives the rebuild
     expect(await rows(page)).toEqual(['Alpha', 'Alpha child', 'Alpha other', 'Beta', 'Gamma']);
@@ -56,7 +56,7 @@ test.describe('search index default', () => {
 test.describe('refreshNode / refreshSiblings', () => {
   test('refreshNode re-renders a node whose data object changed in place', async ({ page }) => {
     await make(page);
-    await page.evaluate(() => { (window as any).tree.getNodeByPath('3').data.name = 'Gamma renamed'; });
+    await page.evaluate(() => { (window as any).fixture.tree.getNodeByPath('3').data.name = 'Gamma renamed'; });
     await call(page, 'refreshNode', '3');
     await expect.poll(() => rows(page)).toContain('Gamma renamed');
   });
@@ -64,11 +64,11 @@ test.describe('refreshNode / refreshSiblings', () => {
   test('refreshSiblings re-sorts one parent after order values changed in place', async ({ page }) => {
     await make(page, { props: { orderMember: 'order' } });
     expect(await rows(page)).toEqual(['Beta', 'Alpha', 'Gamma']);
-    await page.evaluate(() => { (window as any).tree.getNodeByPath('3').data.order = 1; });
+    await page.evaluate(() => { (window as any).fixture.tree.getNodeByPath('3').data.order = 1; });
     await call(page, 'refreshSiblings', '');
     await expect.poll(() => rows(page)).toEqual(['Gamma', 'Beta', 'Alpha']);
     // also on the controller facade
-    expect(await page.evaluate(() => typeof (window as any).tree.controller.refreshSiblings)).toBe('function');
+    expect(await page.evaluate(() => typeof (window as any).fixture.tree.controller.refreshSiblings)).toBe('function');
   });
 });
 
@@ -82,17 +82,17 @@ test.describe('isNodeDropAllowed', () => {
 
   test('getIsDropAllowedCallback wins (element + controller)', async ({ page }) => {
     await make(page, { props: { isDropAllowedMember: 'canDrop' } });
-    await page.evaluate(() => { (window as any).tree.getIsDropAllowedCallback = ({ node }: any) => node.path === '2'; });
+    await page.evaluate(() => { (window as any).fixture.tree.getIsDropAllowedCallback = ({ node }: any) => node.path === '2'; });
     expect(await call(page, 'isNodeDropAllowed', '2')).toBe(true);
-    expect(await page.evaluate(() => (window as any).tree.controller.isNodeDropAllowed('1'))).toBe(false);
+    expect(await page.evaluate(() => (window as any).fixture.tree.controller.isNodeDropAllowed('1'))).toBe(false);
   });
 });
 
 test.describe('progressive render events', () => {
   test('render-start → render-progress → render-complete; isRendering true only in between', async ({ page }) => {
-    await page.goto(PAGE);
-    await page.evaluate(() => (window as any).make({ nodes: (window as any).manyNodes(300), attrs: { 'initial-batch-size': '20' } }));
-    await expect.poll(async () => (await page.evaluate(() => (window as any).eventNames())).includes('render-complete')).toBe(true);
+    await loadFixture(page, PAGE);
+    await page.evaluate(() => (window as any).fixture.make({ nodes: (window as any).fixture.manyNodes(300), attrs: { 'initial-batch-size': '20' } }));
+    await expect.poll(async () => (await page.evaluate(() => (window as any).fixture.eventNames())).includes('render-complete')).toBe(true);
     const log = ((await events(page)) as any[]).filter((e) => e.name.startsWith('render-'));
     expect(log[0].name).toBe('render-start');
     expect(log[0].isRendering).toBe(true);
@@ -103,7 +103,7 @@ test.describe('progressive render events', () => {
     expect(done.processed).toBe(300);
     expect(done.hasController).toBe(true);
     expect(await prop(page, 'isRendering')).toBe(false);
-    await expect.poll(() => page.evaluate(() => (window as any).tree.shadowRoot.querySelectorAll('.wtv__node').length)).toBe(300);
+    await expect.poll(() => page.evaluate(() => (window as any).fixture.tree.shadowRoot.querySelectorAll('.wtv__node').length)).toBe(300);
   });
 
   test('no render events when the rows fit in the first batch', async ({ page }) => {
@@ -133,8 +133,8 @@ test.describe('selectionAnchor / toggleFocusedSelect', () => {
     await make(page, { attrs: { 'selection-mode': 'multiple', 'click-behavior': 'select' } });
     await nodeContent(nodeByPath(page, '1')).click();
     expect(await prop(page, 'selectionAnchor')).toBe('1');
-    await page.evaluate(() => { (window as any).tree.selectionAnchor = '3'; });
-    expect(await page.evaluate(() => (window as any).tree.controller.selectionAnchor)).toBe('3');
+    await page.evaluate(() => { (window as any).fixture.tree.selectionAnchor = '3'; });
+    expect(await page.evaluate(() => (window as any).fixture.tree.controller.selectionAnchor)).toBe('3');
     await nodeContent(nodeByPath(page, '2')).click({ modifiers: ['Shift'] });
     expect(((await prop(page, 'selectedPaths')) as string[]).sort()).toEqual(['2', '3']);
   });
@@ -158,7 +158,7 @@ test.describe('auto-handle-move', () => {
   test('attribute ↔ shouldAutoHandleMove (unset = the default, on)', async ({ page }) => {
     await make(page);
     expect(await prop(page, 'shouldAutoHandleMove')).toBe(null);
-    await page.evaluate(() => (window as any).tree.setAttribute('auto-handle-move', 'false'));
+    await page.evaluate(() => (window as any).fixture.tree.setAttribute('auto-handle-move', 'false'));
     expect(await prop(page, 'shouldAutoHandleMove')).toBe(false);
   });
 });
@@ -173,7 +173,7 @@ test.describe('node-title-overflow', () => {
     await expect(container(page)).toHaveAttribute('data-node-title-overflow', 'ellipsis');
     const label = nodeByPath(page, '1').locator('.wtv__node-label');
     const oneLine = (await label.boundingBox())!.height;
-    await page.evaluate(() => (window as any).tree.setAttribute('node-title-overflow', 'wrap'));
+    await page.evaluate(() => (window as any).fixture.tree.setAttribute('node-title-overflow', 'wrap'));
     await expect(container(page)).toHaveAttribute('data-node-title-overflow', 'wrap');
     await page.evaluate(() => { document.getElementById('host')!.style.width = '200px'; });
     await expect.poll(async () => (await label.boundingBox())!.height).toBeGreaterThan(oneLine * 1.5);
@@ -239,7 +239,7 @@ test.describe('node-title-overflow', () => {
     const reveal = page.locator('#tree').locator('.wtv__node-info-reveal');
     await nodeByPath(page, '1').locator('.wtv__node-info').click();
     await expect(reveal).toHaveText(LONG);
-    await page.evaluate(() => { (window as any).tree.shadowRoot.querySelector('.wtv__tree').scrollTop = 40; });
+    await page.evaluate(() => { (window as any).fixture.tree.shadowRoot.querySelector('.wtv__tree').scrollTop = 40; });
     await expect(reveal).toHaveCount(0);
   });
 
@@ -260,17 +260,17 @@ test.describe('node-title-overflow', () => {
     await expect(reveal).toHaveText(LONG);
     // A scrollable popover (a very long label capped by app CSS): scrolling it moves nothing else.
     await page.evaluate(() => {
-      const panel = (window as any).tree.shadowRoot.querySelector('.wtv__node-info-reveal') as HTMLElement;
+      const panel = (window as any).fixture.tree.shadowRoot.querySelector('.wtv__node-info-reveal') as HTMLElement;
       panel.style.width = '6em';
       panel.style.maxHeight = '2em';
       panel.style.overflowY = 'auto';
     });
     await page.evaluate(() => {
-      const panel = (window as any).tree.shadowRoot.querySelector('.wtv__node-info-reveal') as HTMLElement;
+      const panel = (window as any).fixture.tree.shadowRoot.querySelector('.wtv__node-info-reveal') as HTMLElement;
       panel.scrollTop = 20;
     });
     await expect.poll(() => page.evaluate(() =>
-      ((window as any).tree.shadowRoot.querySelector('.wtv__node-info-reveal') as HTMLElement).scrollTop)).toBeGreaterThan(0);
+      ((window as any).fixture.tree.shadowRoot.querySelector('.wtv__node-info-reveal') as HTMLElement).scrollTop)).toBeGreaterThan(0);
     await page.waitForTimeout(150);
     await expect(reveal).toHaveText(LONG);
   });
@@ -296,16 +296,16 @@ test.describe('scrollToPath options', () => {
 
 test.describe('context menu scroll close', () => {
   test('a tree-body scroll that moves the right-clicked row closes the context menu (core openMenu point reference)', async ({ page }) => {
-    await page.goto(PAGE);
+    await loadFixture(page, PAGE);
     await page.evaluate(async () => {
       const w = window as any;
-      await w.make({ nodes: w.manyNodes(80), attrs: { 'enable-virtual-scroll': '', 'virtual-scroll-container-height': '200px' } });
-      w.tree.getContextMenuItemsCallback = () => [{ id: 'noop', text: 'Noop', onClick() {} }];
+      await w.fixture.make({ nodes: w.fixture.manyNodes(80), attrs: { 'enable-virtual-scroll': '', 'virtual-scroll-container-height': '200px' } });
+      w.fixture.tree.getContextMenuItemsCallback = () => [{ id: 'noop', text: 'Noop', onClick() {} }];
     });
     const menu = page.locator('.km-menu');
     await nodeContent(nodeByPath(page.locator('#tree'), '2')).click({ button: 'right' });
     await expect(menu).toHaveCount(1);
-    await page.evaluate(() => { (window as any).tree.shadowRoot.querySelector('.wtv__tree').scrollTop = 40; });
+    await page.evaluate(() => { (window as any).fixture.tree.shadowRoot.querySelector('.wtv__tree').scrollTop = 40; });
     await expect(menu).toHaveCount(0);
   });
 });

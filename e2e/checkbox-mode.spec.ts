@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator } from './fixtures';
+import { test, expect, Page, Locator, loadFixture } from './fixtures';
 
 /**
  * Regression for switching checkboxMode at runtime on /test/checkbox-mode.html.
@@ -15,7 +15,7 @@ import { test, expect, Page, Locator } from './fixtures';
  * rebuild-proof and the mode switch sticks.
  */
 
-const PAGE = '/test/checkbox-mode.html';
+const PAGE = 'checkbox-mode';
 
 function tree(page: Page) {
   return page.locator('.wtv__container').first();
@@ -36,7 +36,7 @@ function isIndeterminate(input: Locator): Promise<boolean> {
 
 test.describe('Checkbox mode switch', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto(PAGE);
+    await loadFixture(page, PAGE);
     await expect(page.locator('.wtv__node').first()).toBeVisible();
     await expect(page.getByTestId('mode')).toHaveText('cascade');
   });
@@ -79,7 +79,7 @@ test.describe('Checkbox mode switch', () => {
 // Tree that STARTS independent, then switches to cascade at runtime (svelte-treeview
 // rc16 regression: its rows never received the runtime checkboxMode change).
 test('a tree that STARTS independent shows the [-] dash after a runtime switch to cascade', async ({ page }) => {
-  await page.goto(`${PAGE}?mode=independent`);
+  await loadFixture(page, `${PAGE}?mode=independent`);
   await expect(page.locator('.wtv__node').first()).toBeVisible();
   await expect(page.getByTestId('mode')).toHaveText('independent');
 
@@ -95,7 +95,7 @@ test('a tree that STARTS independent shows the [-] dash after a runtime switch t
 // Filter 'resume' → Documents (1) shows only Resume (1.1); Cover Letter (1.2) hidden.
 test.describe('Cascade checkboxes while filtered', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto(PAGE);
+    await loadFixture(page, PAGE);
     await expect(page.locator('.wtv__node').first()).toBeVisible();
     await expect(page.getByTestId('mode')).toHaveText('cascade');
     await page.getByTestId('filter-resume').click();

@@ -57,6 +57,9 @@
 
     <script type="module">
         import '/src/index.ts';
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
 
         function initialData() {
             return [
@@ -154,7 +157,7 @@
 
         customElements.whenDefined('web-treeview').then(() => {
             const tree = document.getElementById('tree');
-            window.tree = tree;
+            window.fixture.tree = tree;
             tree.idMember = 'id';
             tree.pathMember = 'path';
             tree.displayValueMember = 'name';
@@ -290,6 +293,8 @@
                 refreshTotals(tree);
             });
         });
+
+        markFixtureReady();
     </script>
 </body>
 </html>

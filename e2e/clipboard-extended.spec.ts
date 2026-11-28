@@ -1,4 +1,4 @@
-import { test, expect, Page, Locator, nodeContent, nodeByPath } from './fixtures';
+import { test, expect, Page, Locator, nodeContent, nodeByPath, loadFixture } from './fixtures';
 
 /**
  * E2E coverage for /test/clipboard-extended.html — the rc07 structural port from
@@ -15,7 +15,7 @@ import { test, expect, Page, Locator, nodeContent, nodeByPath } from './fixtures
  *   '2'     Images
  */
 
-const PAGE = '/test/clipboard-extended.html';
+const PAGE = 'clipboard-extended';
 
 function tree(page: Page): Locator {
   return page.locator('.tree-container').first();
@@ -26,7 +26,7 @@ function nodeAt(page: Page, path: string): Locator {
 }
 
 async function goto(page: Page) {
-  await page.goto(PAGE);
+  await loadFixture(page, PAGE);
   await expect(page.locator('.wtv__node').first()).toBeVisible();
 }
 
@@ -108,18 +108,18 @@ test.describe('beforeKeydownCallback interceptor', () => {
 // ── Extended: cut interceptor, output transform, clipboard state API, auto-handle-paste ──
 
 async function gotoWith(page: Page, query: string) {
-  await page.goto(PAGE + query);
+  await loadFixture(page, PAGE + query);
   await expect(nodeAt(page, '2')).toBeVisible();
 }
 
 const clip = (page: Page) =>
-  page.evaluate(() => ({ has: (window as any).tree.hasClipboardContent(), op: (window as any).tree.getClipboardOperation() }));
-const childNames = (page: Page, p: string): Promise<string[]> => page.evaluate((p) => (window as any).childNames(p), p);
+  page.evaluate(() => ({ has: (window as any).fixture.tree.hasClipboardContent(), op: (window as any).fixture.tree.getClipboardOperation() }));
+const childNames = (page: Page, p: string): Promise<string[]> => page.evaluate((p) => (window as any).fixture.childNames(p), p);
 
 test.describe('beforeCutCallback', () => {
   test('returning false blocks the cut (clipboard untouched, no node-cut)', async ({ page }) => {
     await gotoWith(page, '?cut=veto');
-    await page.evaluate(() => (window as any).tree.cutNodes(['1.1']));
+    await page.evaluate(() => (window as any).fixture.tree.cutNodes(['1.1']));
     await expect(page.getByTestId('paste-log')).toContainText('before-cut 1.1');
     expect(await clip(page)).toEqual({ has: false, op: null });
     expect((await page.getByTestId('paste-log').textContent())!.split('\n')).not.toContain('cut 1.1');
@@ -127,7 +127,7 @@ test.describe('beforeCutCallback', () => {
 
   test('returning string[] replaces the cut paths', async ({ page }) => {
     await gotoWith(page, '?cut=override');
-    await page.evaluate(() => (window as any).tree.cutNodes(['1.1']));
+    await page.evaluate(() => (window as any).fixture.tree.cutNodes(['1.1']));
     await expect(page.getByTestId('paste-log')).toContainText('cut 1.2');
     expect(await clip(page)).toEqual({ has: true, op: 'cut' });
   });
@@ -137,26 +137,26 @@ test.describe('clipboard state API', () => {
   test('hasClipboardContent / getClipboardOperation follow copy, cut and cancelCut', async ({ page }) => {
     await gotoWith(page, '');
     expect(await clip(page)).toEqual({ has: false, op: null });
-    await page.evaluate(() => (window as any).tree.copyNodes(['1.2']));
+    await page.evaluate(() => (window as any).fixture.tree.copyNodes(['1.2']));
     expect(await clip(page)).toEqual({ has: true, op: 'copy' });
-    await page.evaluate(() => (window as any).tree.cutNodes(['1.2']));
+    await page.evaluate(() => (window as any).fixture.tree.cutNodes(['1.2']));
     expect(await clip(page)).toEqual({ has: true, op: 'cut' });
-    await page.evaluate(() => (window as any).tree.cancelCut());
+    await page.evaluate(() => (window as any).fixture.tree.cancelCut());
     expect(await clip(page)).toEqual({ has: false, op: null });
   });
 
   test('cancelCut leaves a copy on the clipboard alone', async ({ page }) => {
     await gotoWith(page, '');
-    await page.evaluate(() => (window as any).tree.copyNodes(['1.2']));
-    await page.evaluate(() => (window as any).tree.cancelCut());
+    await page.evaluate(() => (window as any).fixture.tree.copyNodes(['1.2']));
+    await page.evaluate(() => (window as any).fixture.tree.cancelCut());
     expect(await clip(page)).toEqual({ has: true, op: 'copy' });
   });
 });
 
 test('nodeOutputTransformationCallback cleans the data as it leaves the source', async ({ page }) => {
   await gotoWith(page, '?output=redact');
-  await page.evaluate(() => (window as any).tree.copyNodes(['1.2']));
-  await page.evaluate(() => (window as any).tree.pasteNodes('2', undefined, 'child'));
+  await page.evaluate(() => (window as any).fixture.tree.copyNodes(['1.2']));
+  await page.evaluate(() => (window as any).fixture.tree.pasteNodes('2', undefined, 'child'));
   await expect.poll(() => childNames(page, '2')).toEqual(['Notes.txt (copy)']);
   // the source node is untouched
   expect(await childNames(page, '1')).toEqual(['Notes.txt', 'Reports']);
@@ -164,22 +164,22 @@ test('nodeOutputTransformationCallback cleans the data as it leaves the source',
 
 test('auto-handle-paste="false": node-paste carries the entries, the tree is not mutated', async ({ page }) => {
   await gotoWith(page, '?autopaste=off');
-  await page.evaluate(() => (window as any).tree.copyNodes(['1.2']));
-  await page.evaluate(() => (window as any).tree.pasteNodes('2', undefined, 'child'));
+  await page.evaluate(() => (window as any).fixture.tree.copyNodes(['1.2']));
+  await page.evaluate(() => (window as any).fixture.tree.pasteNodes('2', undefined, 'child'));
   await expect(page.getByTestId('paste-log')).toContainText('node-paste success=true count=1 entries=Notes.txt');
   expect(await childNames(page, '2')).toEqual([]);
 });
 
 test.describe('Paste into a collapsed node', () => {
   const isExpanded = (page: Page, p: string) =>
-    page.evaluate((p) => !!(window as any).tree.controller.getNodeRef(p).node?.isExpanded, p);
+    page.evaluate((p) => !!(window as any).fixture.tree.controller.getNodeRef(p).node?.isExpanded, p);
 
   test("position 'child' expands the target and reveals the first pasted node", async ({ page }) => {
     await gotoWith(page, '?many=1');
-    await page.evaluate(() => (window as any).tree.collapseNodes('2'));
+    await page.evaluate(() => (window as any).fixture.tree.collapseNodes('2'));
     await expect(nodeAt(page, '2.1')).toHaveCount(0);
-    await page.evaluate(() => (window as any).tree.copyNodes(['1.2']));
-    await page.evaluate(() => (window as any).tree.pasteNodes('2', undefined, 'child'));
+    await page.evaluate(() => (window as any).fixture.tree.copyNodes(['1.2']));
+    await page.evaluate(() => (window as any).fixture.tree.pasteNodes('2', undefined, 'child'));
     await expect.poll(() => isExpanded(page, '2')).toBe(true);
     // 'Notes.txt' sorts after the 60 'Img NN' rows — far below the fold, scrolled into view.
     const pasted = tree(page).locator('.wtv__node').filter({ hasText: /^Notes\.txt$/ }).last();
@@ -189,9 +189,9 @@ test.describe('Paste into a collapsed node', () => {
 
   test("position 'after' leaves a collapsed node collapsed", async ({ page }) => {
     await goto(page);
-    await page.evaluate(() => (window as any).tree.collapseNodes('1.1'));
-    await page.evaluate(() => (window as any).tree.copyNodes(['2']));
-    await page.evaluate(() => (window as any).tree.pasteNodes('1.1', undefined, 'after'));
+    await page.evaluate(() => (window as any).fixture.tree.collapseNodes('1.1'));
+    await page.evaluate(() => (window as any).fixture.tree.copyNodes(['2']));
+    await page.evaluate(() => (window as any).fixture.tree.pasteNodes('1.1', undefined, 'after'));
     await expect.poll(() => childNames(page, '1')).toEqual(['Images', 'Notes.txt', 'Reports']);
     expect(await isExpanded(page, '1.1')).toBe(false);
   });

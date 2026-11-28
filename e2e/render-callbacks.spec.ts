@@ -1,15 +1,15 @@
-import { test, expect, type Page, nodeByPath } from './fixtures';
+import { test, expect, type Page, nodeByPath, loadFixture } from './fixtures';
 
 /**
  * Container render callbacks + cosmetic container options
  * (/test/render-callbacks.html — one tree per feature, by id).
  */
 
-const PAGE = '/test/render-callbacks.html';
+const PAGE = 'render-callbacks';
 const tree = (page: Page, id: string) => page.locator(`web-treeview#${id}`);
 
 test.beforeEach(async ({ page }) => {
-  await page.goto(PAGE);
+  await loadFixture(page, PAGE);
   await expect(nodeByPath(tree(page, 'chrome'), '1.1')).toBeVisible();
 });
 
@@ -201,7 +201,7 @@ test.describe('loading', () => {
 
   test('renderLoadingCallback renders the loading content with the core LoaderRenderContext', async ({ page }) => {
     await expect(tree(page, 'loading-cb').locator('.custom-loading')).toHaveText('Loading…', { timeout: 2000 });
-    expect(await page.evaluate(() => (window as any).loaderCtx)).toEqual({
+    expect(await page.evaluate(() => (window as any).fixture.loaderCtx)).toEqual({
       component: 'web-treeview', context: 'overlay', label: 'Loading…', isHost: true, role: 'status',
     });
     await expect(tree(page, 'loading-cb').locator('.wtv__loader')).toHaveCount(0);
@@ -252,7 +252,7 @@ test.describe('loading', () => {
     await expect(overlay.locator('.custom-loading')).toHaveCount(0);
     await expect(overlay).not.toHaveAttribute('role', /./);
     await expect(overlay).not.toHaveAttribute('aria-label', /./);
-    expect(await page.evaluate(() => (window as any).loaderCleanups)).toBe(1);
+    expect(await page.evaluate(() => (window as any).fixture.loaderCleanups)).toBe(1);
   });
 
   test('replacing renderLoadingCallback while loading redraws (old cleanup runs)', async ({ page }) => {
@@ -261,7 +261,7 @@ test.describe('loading', () => {
     await t.evaluate((el: any) => { el.renderLoadingCallback = ({ containerElement }: any) => { containerElement.insertAdjacentHTML('beforeend', '<b class="next-loading"></b>'); }; });
     await expect(t.locator('.next-loading')).toHaveCount(1);
     await expect(t.locator('.custom-loading')).toHaveCount(0);
-    expect(await page.evaluate(() => (window as any).loaderCleanups)).toBe(1);
+    expect(await page.evaluate(() => (window as any).fixture.loaderCleanups)).toBe(1);
     await t.evaluate((el: any) => { el.renderLoadingCallback = null; });
     await expect(t.locator('.wtv__loading-overlay .wtv__loader')).toHaveCount(1);
   });
@@ -360,7 +360,7 @@ test.describe('align-node-icons (default on)', () => {
 });
 
 test.describe('render callbacks re-run on a ctx value change (ctx.labels / isReadonly / isDisabled)', () => {
-  const calls = (page: Page) => page.evaluate(() => ({ ...(window as any).ctxCalls }));
+  const calls = (page: Page) => page.evaluate(() => ({ ...(window as any).fixture.ctxCalls }));
 
   test('labels / readonly / disabled: output updates in place, same row element; unrelated keys re-run nothing', async ({ page }) => {
     const t = tree(page, 'ctx');

@@ -1,4 +1,4 @@
-import { test, expect, type Page, nodeByPath, logLines } from './fixtures';
+import { test, expect, type Page, nodeByPath, logLines, loadFixture } from './fixtures';
 
 /**
  * Checked-set API, cascade policies and the checkbox interceptor
@@ -10,17 +10,17 @@ import { test, expect, type Page, nodeByPath, logLines } from './fixtures';
  *   ?deep=1 adds 1.1.1 A1a, 1.1.2 A1b (A1 becomes a middle branch)
  */
 
-const PAGE = '/test/checkbox-api.html';
+const PAGE = 'checkbox-api';
 const LOG = 'cb-log';
 
 async function load(page: Page, query = '') {
-  await page.goto(PAGE + query);
+  await loadFixture(page, PAGE + query);
   await expect(nodeByPath(page, '2.2')).toBeVisible();
 }
 
 const call = (page: Page, fn: string, ...args: unknown[]) =>
-  page.evaluate(([fn, args]) => (window as any).tree[fn as string](...(args as unknown[])), [fn, args] as const);
-const emitted = (page: Page) => page.evaluate(() => [...(window as any).tree.checkedPaths].sort());
+  page.evaluate(([fn, args]) => (window as any).fixture.tree[fn as string](...(args as unknown[])), [fn, args] as const);
+const emitted = (page: Page) => page.evaluate(() => [...(window as any).fixture.tree.checkedPaths].sort());
 const box = (page: Page, path: string) => nodeByPath(page, path).locator('.wtv__checkbox').first();
 const lastChecked = async (page: Page) =>
   (await logLines(page, LOG)).filter((l) => l.startsWith('checked-change:')).pop();
@@ -30,7 +30,7 @@ test.describe('checked-set API (cascade)', () => {
     await load(page);
     await call(page, 'checkNode', '2');
     const r = await page.evaluate(() => {
-      const t = (window as any).tree;
+      const t = (window as any).fixture.tree;
       const ctl = t.controller;
       const paths = (ns: any[]) => ns.map((n) => n.path).sort();
       return {
@@ -87,7 +87,7 @@ test.describe('checked-set API (cascade)', () => {
   test('assigning checkedPaths replaces the whole set', async ({ page }) => {
     await load(page);
     await call(page, 'checkNode', '1');
-    await page.evaluate(() => { (window as any).tree.checkedPaths = ['2.2']; });
+    await page.evaluate(() => { (window as any).fixture.tree.checkedPaths = ['2.2']; });
     expect(await emitted(page)).toEqual(['2.2']);
     await expect(box(page, '1.1')).not.toBeChecked();
     await expect(box(page, '2.2')).toBeChecked();
@@ -99,7 +99,7 @@ test.describe('checked-set API (cascade)', () => {
     expect(await emitted(page)).toEqual(['1', '2']);
     await expect(box(page, '2.2')).toBeChecked();
     expect(await nodeByPath(page, '3').locator('.wtv__checkbox').count()).toBe(0);
-    expect(await page.evaluate(() => (window as any).tree.isNodeChecked('3'))).toBe(false);
+    expect(await page.evaluate(() => (window as any).fixture.tree.isNodeChecked('3'))).toBe(false);
   });
 
   test('uncheckNodes unchecks several subtrees; uncheckAll empties the set (symmetric to checkNodes / checkAll)', async ({ page }) => {

@@ -1,4 +1,4 @@
-import { test, expect, Page } from './fixtures';
+import { test, expect, Page, loadFixture } from './fixtures';
 
 /**
  * Regression: search hit in a collapsed deep branch must expand ancestors AND
@@ -33,7 +33,7 @@ async function fillUntilCounter(page: Page, query: string, expected: string) {
 }
 
 test('search-result navigation expands ancestors and scrolls a collapsed-branch hit into view', async ({ page }) => {
-  await page.goto('/test/search-deep.html');
+  await loadFixture(page, 'search-deep');
   await expect(page.locator('.wtv__node').first()).toBeVisible();
 
   await expect(page.locator(`.wtv__node[data-tree-path="${TARGET_PATH}"]`)).toHaveCount(0);
@@ -57,7 +57,7 @@ test('search-result navigation expands ancestors and scrolls a collapsed-branch 
 });
 
 test('sequential search to a different collapsed branch scrolls there too', async ({ page }) => {
-  await page.goto('/test/search-deep.html');
+  await loadFixture(page, 'search-deep');
   await expect(page.locator('.wtv__node').first()).toBeVisible();
 
   await fillUntilCounter(page, TARGET_NAME, '1');

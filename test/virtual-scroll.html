@@ -20,6 +20,9 @@
     <script type="module">
         import '/src/index.ts';
         import { setupTree } from './fixture-kit.js';
+        import { ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+
+        ensureFixtureHooks();
 
         const params = new URLSearchParams(location.search);
         const mode = params.get('mode') ?? 'virtual';
@@ -49,13 +52,13 @@
             tree.setAttribute('initial-batch-size', '10');
             data = makeData(20, 99); // 2000 nodes
             // Record the rendered row count every frame until it stops growing.
-            window.rowCounts = [];
+            window.fixture.rowCounts = [];
             const sample = () => {
                 const n = tree.shadowRoot?.querySelectorAll('.wtv__node').length ?? 0;
-                window.rowCounts.push(n);
-                if (n < 2000 && window.rowCounts.length < 600) requestAnimationFrame(sample);
+                window.fixture.rowCounts.push(n);
+                if (n < 2000 && window.fixture.rowCounts.length < 600) requestAnimationFrame(sample);
             };
-            window.startSampling = () => requestAnimationFrame(sample);
+            window.fixture.startSampling = () => requestAnimationFrame(sample);
         } else {
             tree.setAttribute('enable-progressive-render', 'false');
             tree.setAttribute('flat-indent-size', '30px');
@@ -67,10 +70,12 @@
             tree.setAttribute('expand-level', '3');
         }
         setupTree(tree, data);
-        window.startSampling?.();
+        window.fixture.startSampling?.();
         document.getElementById('host').appendChild(tree);
-        window.tree = tree;
-        window.rowPaths = () => [...tree.shadowRoot.querySelectorAll('.wtv__node')].map((e) => e.getAttribute('data-tree-path'));
+        window.fixture.tree = tree;
+        window.fixture.rowPaths = () => [...tree.shadowRoot.querySelectorAll('.wtv__node')].map((e) => e.getAttribute('data-tree-path'));
+
+        markFixtureReady();
     </script>
 </body>
 </html>

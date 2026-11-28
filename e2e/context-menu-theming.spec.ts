@@ -1,4 +1,4 @@
-import { test, expect, Page, nodeByPath, nodeContent } from './fixtures';
+import { test, expect, Page, nodeByPath, nodeContent, loadFixture } from './fixtures';
 
 /**
  * The context menu's CSS-variable chain (core SPEC §12.13):
@@ -8,7 +8,7 @@ import { test, expect, Page, nodeByPath, nodeContent } from './fixtures';
  * Fixture: /test/context-menu.html (no base-css-variables theme loaded).
  */
 
-const PAGE = '/test/context-menu.html';
+const PAGE = 'context-menu';
 const menu = (page: Page) => page.locator('.km-menu').first();
 const tree = (page: Page) => page.locator('#tree-1');
 
@@ -26,7 +26,7 @@ const setTree = (page: Page, name: string, value: string) =>
 
 test.describe('context menu — CSS variable chain', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto(PAGE);
+    await loadFixture(page, PAGE);
     await expect(page.locator('.wtv__node').first()).toBeVisible();
   });
 

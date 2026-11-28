@@ -1,4 +1,4 @@
-import { test, expect, type Page, nodeByPath, nodeContent } from './fixtures';
+import { test, expect, type Page, nodeByPath, nodeContent, loadFixture } from './fixtures';
 
 /**
  * Programmatic navigation (focus* / extendSelection*) + scroll highlight (/test/nav-api.html).
@@ -8,17 +8,17 @@ import { test, expect, type Page, nodeByPath, nodeContent } from './fixtures';
  *   3 C
  */
 
-const PAGE = '/test/nav-api.html';
+const PAGE = 'nav-api';
 
 async function load(page: Page, query = '') {
-  await page.goto(PAGE + query);
+  await loadFixture(page, PAGE + query);
   await expect(nodeByPath(page, '3')).toBeVisible();
 }
 
 const state = (page: Page): Promise<{ focused: string | null; selected: string[]; rows: string[] }> =>
-  page.evaluate(() => (window as any).state());
+  page.evaluate(() => (window as any).fixture.state());
 const nav = (page: Page, fn: string, ...args: unknown[]) =>
-  page.evaluate(([fn, args]) => (window as any).tree[fn as string](...(args as unknown[])), [fn, args] as const);
+  page.evaluate(([fn, args]) => (window as any).fixture.tree[fn as string](...(args as unknown[])), [fn, args] as const);
 
 test('focusAndSelectNode focuses and selects the node', async ({ page }) => {
   await load(page);
@@ -120,7 +120,7 @@ test.describe('--wtv-scroll-behavior (→ --base-scroll-behavior)', () => {
     await nav(page, 'scrollToPath', '2.1');
     await page.evaluate(() => document.documentElement.style.setProperty('--base-scroll-behavior', 'auto'));
     await nav(page, 'scrollToPath', '2.1');
-    await page.evaluate(() => (window as any).tree.style.setProperty('--wtv-scroll-behavior', 'instant'));
+    await page.evaluate(() => (window as any).fixture.tree.style.setProperty('--wtv-scroll-behavior', 'instant'));
     await nav(page, 'scrollToPath', '2.1');
     await nav(page, 'scrollToPath', '2.1', { behavior: 'smooth' });
     expect(await calls(page)).toEqual(['smooth', 'auto', 'instant', 'smooth']);

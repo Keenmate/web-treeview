@@ -95,6 +95,7 @@
 
     <script type="module">
         import '/src/index.ts';
+        import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
 
         const sampleData = [
             { id: 1, path: '1', name: 'Documents' },
@@ -222,6 +223,8 @@
                 logWrap.querySelector('pre').textContent = log.join('\n');
             });
         });
+
+        markFixtureReady();
     </script>
 </body>
 </html>

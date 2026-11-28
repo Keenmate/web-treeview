@@ -1,8 +1,5 @@
 # Repo-specific Make targets (included by the devkit-generated Makefile).
-.PHONY: test-e2e-all update-deps install-dev
-
-test-e2e-all: ## Run e2e on chromium, firefox and webkit
-	npm run test:e2e:all
+.PHONY: update-deps install-dev
 
 update-deps: ## Update dependencies
 	npm update

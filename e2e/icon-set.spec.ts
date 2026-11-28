@@ -1,4 +1,4 @@
-import { test, expect, Page } from './fixtures';
+import { test, expect, Page, loadFixture } from './fixtures';
 
 /**
  * The disclosure toggle is ONE mask-image glyph read from ONE variable set
@@ -11,10 +11,10 @@ import { test, expect, Page } from './fixtures';
  * Fixture: test/icon-set.html
  */
 
-const PAGE = '/test/icon-set.html';
+const PAGE = 'icon-set';
 
 test.beforeEach(async ({ page }) => {
-    await page.goto(PAGE);
+    await loadFixture(page, PAGE);
     await page.locator('#default .wtv__toggle-icon--expand').first().waitFor();
 });
 

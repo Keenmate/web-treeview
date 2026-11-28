@@ -15,17 +15,20 @@
         <p>svelte-treeview parity additions: refreshNode / refreshSiblings, isNodeDropAllowed, isRendering + render-*,
             containerSize + container-resize, selectionAnchor, toggleFocusedSelect, node-title-overflow,
             auto-handle-move, initializeIndexCallback, the search-index default.
-            <code>window.make({ attrs, props, nodes })</code> builds a fresh tree in <code>#host</code>.</p>
+            <code>window.fixture.make({ attrs, props, nodes })</code> builds a fresh tree in <code>#host</code>.</p>
         <div class="tree-container" id="host"></div>
     </main>
 
     <script type="module">
         import '/src/index.ts';
         import FlexSearch from 'flexsearch';
+        import { attachEventRecorder, ensureFixtureHooks, markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
 
-        window.FlexSearch = FlexSearch;
+        ensureFixtureHooks();
 
-        window.baseNodes = () => [
+        window.fixture.FlexSearch = FlexSearch;
+
+        window.fixture.baseNodes = () => [
             { id: 1, path: '1', name: 'Alpha', order: 20, canDrop: true },
             { id: 2, path: '2', name: 'Beta', order: 10, canDrop: false },
             { id: 3, path: '3', name: 'Gamma', order: 30 },
@@ -34,11 +37,11 @@
         ];
 
         /** `count` flat roots — enough rows for a multi-batch progressive render. */
-        window.manyNodes = (count) => Array.from({ length: count }, (_, i) => ({ id: i + 1, path: String(i + 1), name: `Row ${i + 1}` }));
+        window.fixture.manyNodes = (count) => Array.from({ length: count }, (_, i) => ({ id: i + 1, path: String(i + 1), name: `Row ${i + 1}` }));
 
         const EVENTS = ['render-start', 'render-progress', 'render-complete', 'container-resize', 'selection-change'];
 
-        window.make = async ({ attrs = {}, props = {}, nodes } = {}) => {
+        window.fixture.make = async ({ attrs = {}, props = {}, nodes } = {}) => {
             await customElements.whenDefined('web-treeview');
             const host = document.getElementById('host');
             host.innerHTML = '';
@@ -49,30 +52,32 @@
             tree.pathMember = 'path';
             tree.displayValueMember = 'name';
             Object.assign(tree, props);
-            tree.nodes = nodes ?? window.baseNodes();
-            window.__events = [];
-            for (const name of EVENTS) {
-                tree.addEventListener(name, (e) => window.__events.push({
-                    name,
-                    pending: e.detail.pending,
-                    processed: e.detail.processed,
-                    size: e.detail.size,
-                    deviceClass: e.detail.deviceClass,
-                    paths: e.detail.paths,
-                    hasController: !!e.detail.controller,
+            tree.nodes = nodes ?? window.fixture.baseNodes();
+            // A fresh tree starts a fresh record (the old tree is gone with its listeners' events).
+            window.fixture.events.length = 0;
+            attachEventRecorder(tree, EVENTS, {
+                mapDetail: (detail) => ({
+                    pending: detail.pending,
+                    processed: detail.processed,
+                    size: detail.size,
+                    deviceClass: detail.deviceClass,
+                    paths: detail.paths,
+                    hasController: !!detail.controller,
                     isRendering: tree.isRendering,
-                }));
-            }
+                }),
+            });
             host.appendChild(tree);
             await tree.whenReady();
-            window.tree = tree;
+            window.fixture.tree = tree;
             return true;
         };
 
-        window.eventNames = () => window.__events.map((e) => e.name);
+        window.fixture.eventNames = () => window.fixture.events.map((e) => e.name);
         /** Visible rows (display names) in DOM order. */
-        window.rowNames = () => [...window.tree.shadowRoot.querySelectorAll('.wtv__node')]
+        window.fixture.rowNames = () => [...window.fixture.tree.shadowRoot.querySelectorAll('.wtv__node')]
             .map((e) => e.querySelector('.wtv__node-label')?.textContent?.trim() ?? '');
+
+        markFixtureReady();
     </script>
 </body>
 </html>

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [2.0.0-rc07] - 2026-11-03
 
+### Changed — a before / after placement without `orderMember` lands where it sorts (2026-11-28, both libraries)
+
+- In a tree that auto-sorts (the default) and has no `orderMember`, a before / after drop, paste or `insertNode` / `insertBranch` used to keep the exact spot — until the next re-sort of that parent quietly undid it. It now lands where it sorts, like svelte-treeview's moves and pastes already did. To keep a position of your own: `order-member` (the tree writes an order value between the neighbours, which you can save) or `enable-sorting="false"` (no auto-sort; with `order-member` the values are still written). The default stays sorting on.
+
 ### Fixed — a duplicate path keeps the first row (2026-11-28, = svelte-treeview)
 
 - Of two rows with the same path, `insertArray` (the `nodes` property) and `addBranch` now keep the **first in input order** and report the later ones in `failed` (`Duplicate path: …`). Before, the rows were sorted first — siblings by label — so the survivor was whichever label sorted first (the data fixture had to name its duplicate "X Duplicate Path" to sort last). e2e `data.spec.ts`, `branch-operations.spec.ts`.

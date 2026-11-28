@@ -1241,7 +1241,9 @@ export function createLTree<T>(
 		 * Position `block` (already children of `parentPath`, in this order) right before / after
 		 * `targetNode` among its siblings. With `orderMember` (and data on every block node) the
 		 * block gets order values spread between the target and its neighbour, then the siblings
-		 * re-sort; otherwise the children object is rebuilt with the block placed directly.
+		 * re-sort; with sorting disabled the children object is rebuilt with the block placed
+		 * directly; otherwise (auto-sort, no order field) the siblings just re-sort — a position is
+		 * kept only where the data can hold it or nothing re-sorts.
 		 */
 		_placeRelative(parentPath: string, block: LTreeNode<T>[], targetNode: LTreeNode<T>, position: 'before' | 'after'): void {
 			const parent = nodeAt(parentPath);
@@ -1273,6 +1275,12 @@ export function createLTree<T>(
 					return;
 				}
 				// isSortingEnabled false: the values are set (persistence); place directly below.
+			}
+			else if (this.isSortingEnabled) {
+				// Auto-sort without an order field: nothing can hold an exact spot (the next re-sort
+				// would undo it), so the siblings just re-sort (= svelte-treeview).
+				this.refreshSiblings(parentPath);
+				return;
 			}
 			const newChildren: LTreeNode<T>[] = [];
 			let isPlaced = false;

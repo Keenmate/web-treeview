@@ -135,7 +135,9 @@ numeric-aware: "Item 2" before "Item 10"). `addNode`, `refreshSiblings`, `update
 (an `order-member` change), `moveNode` / drop / paste as a child, and `insertNode` /
 `insertBranch` / `moveNode` before/after **with** `order-member` re-sort the affected parent
 the same way — only that parent's children (its siblings), nothing else. A before/after
-insert / move without `order-member` keeps the exact position. Children are kept in that
+insert / move / drop / paste without `order-member` lands where it sorts too (nothing in the data
+could hold an exact spot); for a position of your own use `order-member` (the tree writes the order
+value between the neighbours) or `enable-sorting="false"`. Children are kept in that
 order — there is no render-time sorting. `enable-sorting="false"` turns all of this off —
 see [Sorting](#sorting).
 

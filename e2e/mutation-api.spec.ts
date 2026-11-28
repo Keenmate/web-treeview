@@ -155,8 +155,13 @@ test('duplicateNode: transform returning null skips that node', async ({ page })
   await expect.poll(() => domOutline(page)).toEqual([...INITIAL, '  Veg', '    Carrot']);
 });
 
+// The positioned tests below run with sorting off: a before / after placement is kept exactly only
+// with orderMember or isSortingEnabled = false (auto-sort otherwise re-sorts — see the last test).
+const unsorted = (page: Page) => run(page, `tree.isSortingEnabled = false`);
+
 test('processChanges applies add/insert/update/remove, reports failures, one nodes-change', async ({ page }) => {
   await load(page);
+  await unsorted(page);
   const before = await treeChanges(page);
   const r = await run(page, `tree.processChanges([
     { operation: 'add', parentPath: '3', data: { id: 31, name: 'Almond' } },
@@ -179,6 +184,7 @@ test('processChanges applies add/insert/update/remove, reports failures, one nod
 
 test('insertNode places one node before / after the target or as its child', async ({ page }) => {
   await load(page);
+  await unsorted(page);
   expect((await run(page, `tree.insertNode('1.2', { id: 13, name: 'Zucchini' }, 'before')`)).success).toBe(true);
   await run(page, `tree.insertNode('3', { id: 4, name: 'Grains' }, 'after')`);
   await run(page, `tree.insertNode('3', { id: 31, name: 'Almond' }, 'child')`);
@@ -191,6 +197,7 @@ test('insertNode places one node before / after the target or as its child', asy
 
 test('insertBranch(targetPath, data, position) keeps the block order next to the target', async ({ page }) => {
   await load(page);
+  await unsorted(page);
   const r = await run(page, `tree.insertBranch('1.1', [
     { id: 15, path: '1.15', name: 'Zest' },
     { id: 151, path: '1.15.1', name: 'Peel' },
@@ -203,5 +210,14 @@ test('insertBranch(targetPath, data, position) keeps the block order next to the
   await run(page, `tree.insertBranch('1', [{ id: 0, path: '0', name: 'First' }], 'before')`);
   await expect.poll(() => domOutline(page)).toEqual([
     'First', 'Fruits', '  Apple', '  Zest', '    Peel', '  Yuzu', '  Banana', 'Veg', '  Carrot', '    Baby carrot', 'Nuts'
+  ]);
+});
+
+test('auto-sort without orderMember: a before / after insert lands where it sorts (= svelte-treeview)', async ({ page }) => {
+  await load(page); // the fixture sorts siblings by path (sortCallback)
+  await run(page, `tree.insertNode('1.2', { id: 13, name: 'Zucchini' }, 'before')`);
+  await run(page, `tree.insertBranch('1.1', [{ id: 15, path: '1.15', name: 'Zest' }, { id: 14, path: '1.14', name: 'Yuzu' }], 'after')`);
+  await expect.poll(() => domOutline(page)).toEqual([
+    'Fruits', '  Apple', '  Banana', '  Zucchini', '  Yuzu', '  Zest', 'Veg', '  Carrot', '    Baby carrot', 'Nuts'
   ]);
 });

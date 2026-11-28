@@ -299,8 +299,9 @@ test.describe('Click Behavior tree', () => {
     await card.getByLabel('Click Behavior:').selectOption('expand');
 
     const docs = nodeContent(nodeInCard(card, '1'));
-    await docs.click();
-    await docs.click(); // within 400 ms: the double — consumed, no second toggle
+    // Both clicks within 400 ms: the double — consumed, no second toggle. dblclick sends them back
+    // to back; two click() calls can land >400 ms apart under load (WebKit) and read as two singles.
+    await docs.dblclick();
     await expect(nodeInCard(card, '1.1')).toBeHidden();
     // and it stays collapsed past the double-click window (no delayed re-toggle)
     expect(await expectUnchanged(() => nodeInCard(card, '1.1').isVisible(), { duration: 600 })).toBe(false);

@@ -1,12 +1,12 @@
-<meta name="kmwc:title" content="Data Structure">
-<meta name="kmwc:subtitle" content="Path-based hierarchy, display-value fallback, custom separators, branch &amp; node operations, and member mapping">
+<meta name="kmwc:title" content="Data Structures">
+<meta name="kmwc:subtitle" content="Path-based hierarchy, display-value fallback, custom separators, insert validation, branch &amp; node operations, and member mapping">
 
 <link rel="stylesheet" href="examples-local.css">
 
 <!-- DS01 · Path-Based Data Structure -->
 <div class="card">
     <h2>DS01 · Path-Based Data Structure</h2>
-    <p>The tree builds its hierarchy from <strong>materialized path strings</strong>. Each item carries a unique path that encodes its position: <code>'1'</code> is a root, <code>'1.1'</code> a child of <code>'1'</code>, <code>'1.1.2'</code> a grandchild. The <code>pathMember</code> tells the tree which property holds the path.</p>
+    <p>The tree builds its hierarchy from <strong>materialized path strings</strong>. Each item carries a unique path that encodes its position: <code>'1'</code> is a root, <code>'1.1'</code> a child of <code>'1'</code>, <code>'1.1.2'</code> a grandchild. <code>pathMember</code> tells the tree which property holds the path.</p>
 
     <div class="grid" style="--grid-min: 320px">
         <div>
@@ -46,11 +46,11 @@ tree.displayValueMember = 'name';</code></pre>
 <!-- DS02 · Display Value Fallback -->
 <div class="card">
     <h2>DS02 · Display Value Fallback</h2>
-    <p>A node's label resolves in order: <code>displayValueMember</code> &rarr; <code>displayValueCallback</code> &rarr; the <code>labels.noDisplayValue</code> label. When a tree configures neither a member nor a callback (or a node has no data for that member), the <strong><code>labels.noDisplayValue</code></strong> text is shown instead. Default is <code>"[N/A]"</code>; set it to <code>""</code> to render nothing.</p>
+    <p>A node's label resolves in order: <code>displayValueMember</code> &rarr; <code>getDisplayValueCallback</code> &rarr; the <code>labels.noDisplayValue</code> label. When a tree configures neither a member nor a callback (or a node has no data for that member), the <strong><code>labels.noDisplayValue</code></strong> text is shown instead &mdash; also what the touch-drag ghost displays. Default is <code>"[N/A]"</code>; set it to <code>""</code> to render nothing.</p>
 
     <div class="controls">
         <label>Fallback text:
-            <input type="text" id="ds02-fallback" value="(no name)" placeholder="[N/A]">
+            <input type="text" id="ds02-fallback" class="w-lg" value="(no name)" placeholder="[N/A]">
         </label>
         <span class="muted">Type here &mdash; the right-hand tree updates live.</span>
     </div>
@@ -76,6 +76,15 @@ tree.idMember = 'id';
 tree.pathMember = 'path';
 tree.labels = { 'labels.noDisplayValue': '(no name)' };</code></pre>
     </div>
+
+    <div class="note">
+        <p class="note-title">Resolution order</p>
+        <ul style="margin:0;padding-left:1.25rem">
+            <li><strong>displayValueMember</strong> &mdash; used when set and the node has that field (wins over the callback)</li>
+            <li><strong>getDisplayValueCallback</strong> &mdash; used when there is no member, or the node lacks the field</li>
+            <li><strong>labels.noDisplayValue</strong> &mdash; used only when neither resolves; <code>""</code> renders nothing</li>
+        </ul>
+    </div>
 </div>
 
 <!-- DS03 · Custom Path Separators -->
@@ -92,9 +101,9 @@ tree.labels = { 'labels.noDisplayValue': '(no name)' };</code></pre>
             <div class="code-block" data-language="js" data-kmwc-snippet>
 <pre><code>tree.treePathSeparator = '/';
 tree.nodes = [
-  { id: 1, path: 'home',               name: '/home' },
-  { id: 2, path: 'home/user',          name: '/home/user' },
-  { id: 3, path: 'home/user/docs',     name: '/home/user/docs' }
+  { id: 1, path: 'home',           name: '/home' },
+  { id: 2, path: 'home/user',      name: '/home/user' },
+  { id: 3, path: 'home/user/docs', name: '/home/user/docs' }
 ];</code></pre>
             </div>
         </div>
@@ -106,8 +115,8 @@ tree.nodes = [
             <div class="code-block" data-language="js" data-kmwc-snippet>
 <pre><code>tree.treePathSeparator = '::';
 tree.nodes = [
-  { id: 1, path: 'App',                name: 'App' },
-  { id: 2, path: 'App::Services',      name: 'App::Services' },
+  { id: 1, path: 'App',                 name: 'App' },
+  { id: 2, path: 'App::Services',       name: 'App::Services' },
   { id: 3, path: 'App::Services::Auth', name: 'App::Services::Auth' }
 ];</code></pre>
             </div>
@@ -115,10 +124,52 @@ tree.nodes = [
     </div>
 </div>
 
-<!-- DS04 · Branch Operations -->
+<!-- DS04 · Insert Result & Validation -->
 <div class="card">
-    <h2>DS04 · Branch Operations</h2>
-    <p><code>addBranch(parentPath, data[])</code>, <code>replaceBranch(parentPath, data[])</code>, and <code>removeBranch(path, { shouldKeepParent? })</code> bulk-mutate a whole subtree in one call, each emitting a single change. Ideal for server-driven moves: snapshot a branch, send it off for path/ID recalculation, then delete the old branch and insert the recalculated one.</p>
+    <h2>DS04 · Insert Result &amp; Validation</h2>
+    <p>Rows the tree can't place don't break it: it inserts the valid ones and reports the rest in the read-only <code>insertResult</code> property &mdash; <code>{ successful, failed, total }</code>, each failed entry with its <code>originalData</code> and an <code>error</code>. An orphan (its parent path is missing), a duplicate path (the first row in input order stays) and an empty path all fail.</p>
+
+    <div class="grid" style="--grid-min: 320px">
+        <div>
+            <p class="output-label">Problematic data</p>
+            <div class="code-block" data-language="js">
+<pre><code>const data = [
+  { id: 1, path: '1',   name: 'Valid Root' },
+  { id: 2, path: '1.1', name: 'Valid Child' },
+  { id: 3, path: '2.1', name: 'Orphan' },     // parent '2' missing
+  { id: 4, path: '1.1', name: 'Duplicate' },  // the first '1.1' stays
+  { id: 5, path: '',    name: 'Empty Path' },
+  { id: 6, path: '1.2', name: 'Valid Child 2' }
+];</code></pre>
+            </div>
+        </div>
+        <div>
+            <p class="output-label">Tree (valid items only)</p>
+            <div class="tree-container tree-container-sm" id="ds04-container">
+                <web-treeview id="ds04" expand-level="3"></web-treeview>
+            </div>
+        </div>
+    </div>
+
+    <div class="output">
+        <p class="output-label">insertResult:</p>
+        <pre id="ds04-output" data-testid="ds04-output">Waiting for the insert…</pre>
+    </div>
+
+    <div class="code-block" data-language="js">
+<pre><code>tree.nodes = data;
+const { successful, failed, total } = tree.insertResult;
+if (failed.length) {
+  console.warn(`${failed.length} of ${total} rows were not inserted`);
+  for (const f of failed) console.warn(`${f.originalData.name}: ${f.error}`);
+}</code></pre>
+    </div>
+</div>
+
+<!-- DS05 · Branch Operations -->
+<div class="card">
+    <h2>DS05 · Branch Operations</h2>
+    <p><code>addBranch(parentPath, data[])</code>, <code>replaceBranch(parentPath, data[])</code> and <code>removeBranch(path, { shouldKeepParent? })</code> bulk-mutate a whole subtree in one call, each emitting a single change.</p>
 
     <div class="controls">
         <button onclick="insertTeam()">Insert branch under "Engineering"</button>
@@ -128,13 +179,13 @@ tree.nodes = [
         <button onclick="resetBranch()" class="btn-outline">Reset</button>
     </div>
 
-    <div class="tree-container" id="ds04-container">
-        <web-treeview id="ds04" expand-level="3"></web-treeview>
+    <div class="tree-container" id="ds05-container">
+        <web-treeview id="ds05" expand-level="3"></web-treeview>
     </div>
 
     <div class="output">
         <p class="output-label">Operation log:</p>
-        <pre id="ds04-output">Run a branch operation</pre>
+        <pre id="ds05-output" data-testid="ds05-output">Run a branch operation</pre>
     </div>
 
     <div class="code-block" data-language="js">
@@ -153,10 +204,54 @@ const res = tree.addBranch('1.1', [
     </div>
 </div>
 
-<!-- DS05 · Add / Remove / Update Nodes -->
+<!-- DS06 · Branch Operations: Server-Driven Move -->
 <div class="card">
-    <h2>DS05 · Add / Remove / Update Nodes</h2>
-    <p>Single-node mutations: <code>addNode(parentPath, data, pathSegment?)</code>, <code>removeNode(path)</code>, and <code>updateNode(path, dataUpdates)</code>. Each patches the tree in place.</p>
+    <h2>DS06 · Branch Operations: Server-Driven Move</h2>
+    <p>The branch calls are built for moves the <strong>server</strong> decides: snapshot a branch, send it off for path / id recalculation, then <code>removeBranch</code> the old one and <code>addBranch</code> the answer. Right-click a node &rarr; <em>Cut branch</em> (the tree dims it via <code>cutNodes</code>), right-click the target &rarr; <em>Paste "…" here</em>.</p>
+
+    <div class="controls">
+        <label>Server delay:
+            <input type="range" id="ds06-delay" min="200" max="5000" step="100" value="1500">
+        </label>
+        <output id="ds06-delay-value" for="ds06-delay">1500ms</output>
+        <span class="pill pill--warn" id="ds06-cut" hidden></span>
+        <button onclick="resetOrg()" class="btn-outline push-end" id="ds06-reset">Reset</button>
+    </div>
+
+    <div class="tree-wrapper" id="ds06-wrapper">
+        <div class="tree-container tree-container-tall" id="ds06-container">
+            <web-treeview id="ds06" expand-level="3"></web-treeview>
+        </div>
+        <div class="processing-overlay" id="ds06-overlay" hidden>
+            <div class="processing-spinner"></div>
+            <p id="ds06-message"></p>
+        </div>
+    </div>
+
+    <div class="output">
+        <p class="output-label">Activity log:</p>
+        <div class="log-panel" id="ds06-log" data-empty="Right-click a node to start. Cut a branch, then paste it on another node." style="max-height: 240px"></div>
+    </div>
+
+    <div class="code-block" data-language="js">
+<pre><code>// 1. Cut: snapshot the branch (the server request) and dim it
+tree.cutNodes([node.path]);
+const branchData = collectBranchData(node);
+
+// 2. Paste on a target: the server recalculates paths + ids
+tree.cancelCut();
+const serverResult = await api.moveBranch(branchData, target.path);
+
+// 3. Apply the answer (two calls, two change events)
+tree.removeBranch(sourcePath);
+tree.addBranch(target.path, serverResult);</code></pre>
+    </div>
+</div>
+
+<!-- DS07 · Add / Remove / Update Nodes -->
+<div class="card">
+    <h2>DS07 · Add / Remove / Update Nodes</h2>
+    <p>Single-node mutations: <code>addNode(parentPath, data, pathSegment?)</code>, <code>removeNode(path)</code> and <code>updateNode(path, dataUpdates)</code>. Each patches the tree in place, and <code>tree.nodes</code> returns the current data (re-read on <code>nodes-change</code>) &mdash; the dump below reads that, not a copy kept by hand.</p>
 
     <div class="controls">
         <button onclick="addTask()">Add Task</button>
@@ -165,48 +260,54 @@ const res = tree.addBranch('1.1', [
         <button onclick="resetNodes()" class="btn-outline">Reset</button>
     </div>
 
-    <div class="tree-container" id="ds05-container">
-        <web-treeview id="ds05" expand-level="2"></web-treeview>
+    <div class="tree-container" id="ds07-container">
+        <web-treeview id="ds07" expand-level="2"></web-treeview>
     </div>
 
     <div class="output">
         <p class="output-label">Current data:</p>
-        <pre id="ds05-output"></pre>
+        <pre id="ds07-output" data-testid="ds07-output"></pre>
     </div>
 
     <div class="code-block" data-language="js">
 <pre><code>tree.addNode('1', { id: 9, path: '1.9', name: 'New Task' });
 tree.updateNode('1', { name: 'Renamed Root' });
-tree.removeNode('1.3');                 // remove a single leaf
-tree.removeNode('1');             // remove a node and its descendants</code></pre>
+tree.removeNode('1.3');   // remove a single leaf
+tree.removeNode('1');     // remove a node and its descendants</code></pre>
     </div>
 </div>
 
-<!-- DS06 · Save & Restore Expanded State -->
+<!-- DS08 · Save & Restore Expanded State -->
 <div class="card">
-    <h2>DS06 · Save &amp; Restore Expanded State</h2>
-    <p>Capture which branches are open with the <code>expandedPaths</code> property and re-apply them later by assigning it (<code>el.expandedPaths = paths</code>) &mdash; e.g. to preserve a user's view across a data refresh.</p>
+    <h2>DS08 · Save &amp; Restore Expanded State</h2>
+    <p>Capture which branches are open with the <code>expandedPaths</code> property (a <code>string[]</code>) and re-apply them later by assigning it &mdash; e.g. to keep a user's view across a data refresh.</p>
 
     <div class="controls">
         <button onclick="saveState()">Save Expanded State</button>
         <button onclick="restoreState()">Restore State</button>
-        <button onclick="collapseAll6()" class="btn-outline">Collapse All</button>
+        <button onclick="collapseAll8()" class="btn-outline">Collapse All</button>
     </div>
 
-    <div class="tree-container" id="ds06-container">
-        <web-treeview id="ds06" expand-level="2"></web-treeview>
+    <div class="tree-container" id="ds08-container">
+        <web-treeview id="ds08" expand-level="2"></web-treeview>
     </div>
 
     <div class="output">
         <p class="output-label">Saved state:</p>
-        <pre id="ds06-output">No state saved yet</pre>
+        <pre id="ds08-output" data-testid="ds08-output">No state saved yet</pre>
+    </div>
+
+    <div class="code-block" data-language="js">
+<pre><code>let saved = null;
+const save = () => (saved = tree.expandedPaths);
+const restore = () => (tree.expandedPaths = saved);</code></pre>
     </div>
 </div>
 
-<!-- DS07 · Required Props & Member Mapping -->
+<!-- DS09 · Required Props & Member Mapping -->
 <div class="card">
-    <h2>DS07 · Required Props &amp; Member Mapping</h2>
-    <p>Map your own data shape onto the tree by naming the properties that hold the id, path, and label. Only these three have sensible defaults; everything else the tree derives from the path automatically.</p>
+    <h2>DS09 · Required Props &amp; Member Mapping</h2>
+    <p>Map your own data shape onto the tree by naming the properties that hold the id, path and label &mdash; or name your fields <code>id</code> / <code>path</code> / <code>displayValue</code> and skip the mapping. Everything else &mdash; parent, level, children &mdash; the tree derives from the path.</p>
 
     <table class="reference-table">
         <thead>
@@ -220,9 +321,9 @@ tree.removeNode('1');             // remove a node and its descendants</code></p
         <tbody>
             <tr class="is-highlight">
                 <td><code>nodes</code></td>
-                <td>&mdash; (set as JS property)</td>
+                <td>&mdash; (JS property)</td>
                 <td><code>[]</code></td>
-                <td>Array of node objects to display in the tree (assigning replaces the data)</td>
+                <td>Array of node objects (assigning replaces the data; reading returns the current data)</td>
             </tr>
             <tr>
                 <td><code>idMember</code></td>
@@ -240,7 +341,7 @@ tree.removeNode('1');             // remove a node and its descendants</code></p
                 <td><code>displayValueMember</code></td>
                 <td><code>display-value-member</code></td>
                 <td><code>'displayValue'</code></td>
-                <td>Property name for the node label</td>
+                <td>Property name for the node label (see DS02 for the fallback)</td>
             </tr>
             <tr>
                 <td><code>treePathSeparator</code></td>
@@ -248,10 +349,17 @@ tree.removeNode('1');             // remove a node and its descendants</code></p
                 <td><code>'.'</code></td>
                 <td>Delimiter between path segments (see DS03)</td>
             </tr>
+            <tr>
+                <td><code>sortCallback</code></td>
+                <td>&mdash; (JS property)</td>
+                <td>&mdash;</td>
+                <td>Optional custom sibling order; without it siblings sort by <code>orderMember</code>, then by label</td>
+            </tr>
         </tbody>
     </table>
 
-    <div class="code-block" data-language="js" data-kmwc-snippet>
+    <div class="grid" style="--grid-min: 320px">
+        <div class="code-block" data-language="js" data-kmwc-snippet>
 <pre><code>// Your data can use any property names
 const data = [
   { categoryId: 1, categoryPath: '1',   label: 'Electronics' },
@@ -262,17 +370,134 @@ tree.nodes = data;
 tree.idMember = 'categoryId';
 tree.pathMember = 'categoryPath';
 tree.displayValueMember = 'label';</code></pre>
-    </div>
-
-    <div class="tree-container tree-container-sm" id="ds07-container">
-        <web-treeview id="ds07" expand-level="1"></web-treeview>
+        </div>
+        <div class="tree-container tree-container-sm" id="ds09-container">
+            <web-treeview id="ds09" expand-level="1"></web-treeview>
+        </div>
     </div>
 </div>
 
-<script type="module">
-    import { attachControlsPersistence } from '@keenmate/web-components-devkit/examples';
+<!-- DS10 · LTreeNode Interface -->
+<div class="card">
+    <h2>DS10 · LTreeNode Interface</h2>
+    <p>Every callback, event and render callback hands you the tree's node object. Your item is <code>node.data</code>; the rest is derived from the path and the tree's state.</p>
 
-    // ── Sample data ──────────────────────────────────────────────────
+    <table class="reference-table">
+        <thead>
+            <tr>
+                <th>Property</th>
+                <th>Type</th>
+                <th>Description</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr><td><code>path</code></td><td><code>string</code></td><td>The full path of the node</td></tr>
+            <tr><td><code>pathSegment</code></td><td><code>string</code></td><td>The last segment of the path</td></tr>
+            <tr><td><code>parentPath</code></td><td><code>string | null</code></td><td>The parent's path (null for root nodes)</td></tr>
+            <tr><td><code>level</code></td><td><code>number</code></td><td>Nesting depth (1 for a root, 2 for its children, …)</td></tr>
+            <tr><td><code>data</code></td><td><code>T | null</code></td><td>Your original data item</td></tr>
+            <tr><td><code>children</code></td><td><code>LTreeNode&lt;T&gt;[]</code></td><td>Child nodes (keyed by path segment in svelte-treeview)</td></tr>
+            <tr><td><code>hasChildren</code></td><td><code>boolean</code></td><td>Whether the node has (or will lazily load) children</td></tr>
+            <tr><td><code>isExpanded</code></td><td><code>boolean</code></td><td>Whether its children are shown</td></tr>
+            <tr><td><code>isSelected</code></td><td><code>boolean</code></td><td>In the selection (<code>selectedPaths</code>, click / Ctrl / Shift)</td></tr>
+            <tr><td><code>isChecked</code></td><td><code>boolean</code></td><td>Its checkbox is ticked (<code>checkedPaths</code>)</td></tr>
+        </tbody>
+    </table>
+
+    <div class="code-block" data-language="js">
+<pre><code>// Reading node properties in renderNodeCallback
+tree.renderNodeCallback = ({ node }) => {
+  const span = document.createElement('span');
+  span.textContent = `${node.data?.name} — level ${node.level} · path ${node.path}`;
+  if (node.isChecked) span.append(' (checked)');
+  return span;
+};</code></pre>
+    </div>
+</div>
+
+<!-- DS11 · Best Practices -->
+<div class="card">
+    <h2>DS11 · Best Practices</h2>
+    <p>Tips for working with tree data.</p>
+
+    <div class="note">
+        <p class="note-title">Data preparation</p>
+        <ul style="margin:0;padding-left:1.25rem">
+            <li>Give every item a unique <code>id</code> and a unique <code>path</code>; avoid empty paths (DS04 shows what fails)</li>
+            <li>Input order doesn't matter &mdash; the tree places parents before children itself. If your data is already in tree order (parents first, siblings ordered), set <code>isSorted</code> to skip that sort on big data</li>
+            <li>Choose a path separator that doesn't appear in your segment values (DS03)</li>
+        </ul>
+    </div>
+
+    <div class="note">
+        <p class="note-title">Performance</p>
+        <ul style="margin:0;padding-left:1.25rem">
+            <li>Use <code>expand-level</code> to limit what renders first; load deep levels lazily (<code>hasChildrenMember</code> + <code>addBranch</code>)</li>
+            <li>For incremental changes use <code>addNode</code> / <code>addBranch</code> / <code>removeBranch</code> &mdash; assigning <code>nodes</code> rebuilds the whole tree</li>
+            <li>Enable the search index only when needed (<code>isInternalSearchIndexEnabled</code>)</li>
+        </ul>
+    </div>
+</div>
+
+<style>
+    /* DS06 — simulated server round-trip: the overlay dims the tree and spins while the move is in flight. */
+    .tree-wrapper {
+        position: relative;
+    }
+
+    .tree-wrapper.tree-processing .tree-container {
+        border-color: var(--kmwc-accent-color);
+    }
+
+    .processing-overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1rem;
+        padding: 1rem;
+        text-align: center;
+        border-radius: var(--kmwc-radius-md);
+        background: color-mix(in srgb, var(--kmwc-main-bg) 70%, transparent);
+        backdrop-filter: blur(2px);
+    }
+
+    .processing-overlay[hidden],
+    .pill[hidden] {
+        display: none;
+    }
+
+    .processing-overlay p {
+        margin: 0;
+        font-size: 0.95rem;
+        font-weight: 500;
+        color: var(--kmwc-text-color-1);
+    }
+
+    .processing-spinner {
+        width: 40px;
+        height: 40px;
+        border: 3px solid color-mix(in srgb, var(--kmwc-accent-color) 25%, transparent);
+        border-top-color: var(--kmwc-accent-color);
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+</style>
+
+<script type="module">
+    import { createMenuDivider } from '/src/index.ts';
+    import { appendLogLine, attachControlsPersistence } from '@keenmate/web-components-devkit/examples';
+
+    // ── Sample data (= svelte-treeview's /examples/data) ─────────────
 
     const simpleTree = [
         { id: 1, path: '1', name: 'Root' },
@@ -298,6 +523,16 @@ tree.displayValueMember = 'label';</code></pre>
         { id: 5, path: 'App::Models::User', name: 'App::Models::User' }
     ];
 
+    // DS04 — data with problems: the tree keeps the valid rows and reports the rest.
+    const problematicData = [
+        { id: 1, path: '1', name: 'Valid Root' },
+        { id: 2, path: '1.1', name: 'Valid Child' },
+        { id: 3, path: '2.1', name: 'Orphan (parent 2 missing)' },
+        { id: 4, path: '1.1', name: 'Duplicate Path' },
+        { id: 5, path: '', name: 'Empty Path' },
+        { id: 6, path: '1.2', name: 'Another Valid Child' }
+    ];
+
     function createOrgChart() {
         return [
             { id: 1, path: '1', name: 'Company' },
@@ -313,6 +548,41 @@ tree.displayValueMember = 'label';</code></pre>
             { id: 11, path: '3', name: 'Sales' },
             { id: 12, path: '3.1', name: 'Enterprise' },
             { id: 13, path: '3.2', name: 'SMB' }
+        ];
+    }
+
+    function createOrgData() {
+        return [
+            { id: 1, path: '1', name: 'Company', icon: '🏢', sortOrder: 10 },
+            { id: 2, path: '1.1', name: 'Engineering', icon: '⚙️', sortOrder: 10 },
+            { id: 3, path: '1.1.1', name: 'Frontend', icon: '🎨', sortOrder: 10 },
+            { id: 4, path: '1.1.1.1', name: 'Alice', icon: '👤', sortOrder: 10 },
+            { id: 5, path: '1.1.1.2', name: 'Bob', icon: '👤', sortOrder: 20 },
+            { id: 6, path: '1.1.2', name: 'Backend', icon: '🔧', sortOrder: 20 },
+            { id: 7, path: '1.1.2.1', name: 'Charlie', icon: '👤', sortOrder: 10 },
+            { id: 8, path: '1.1.2.2', name: 'Dave', icon: '👤', sortOrder: 20 },
+            { id: 9, path: '1.2', name: 'Design', icon: '🎯', sortOrder: 20 },
+            { id: 10, path: '1.2.1', name: 'UX', icon: '✏️', sortOrder: 10 },
+            { id: 11, path: '1.2.1.1', name: 'Diana', icon: '👤', sortOrder: 10 },
+            { id: 12, path: '1.2.1.2', name: 'Frank', icon: '👤', sortOrder: 20 },
+            { id: 13, path: '1.2.2', name: 'Visual', icon: '🖼️', sortOrder: 20 },
+            { id: 14, path: '1.2.2.1', name: 'Grace', icon: '👤', sortOrder: 10 },
+            { id: 15, path: '2', name: 'Operations', icon: '📋', sortOrder: 20 },
+            { id: 16, path: '2.1', name: 'HR', icon: '🤝', sortOrder: 10 },
+            { id: 17, path: '2.1.1', name: 'Recruiting', icon: '📣', sortOrder: 10 },
+            { id: 18, path: '2.1.1.1', name: 'Hank', icon: '👤', sortOrder: 10 },
+            { id: 19, path: '2.1.2', name: 'Culture', icon: '🎭', sortOrder: 20 },
+            { id: 20, path: '2.2', name: 'Finance', icon: '💰', sortOrder: 20 },
+            { id: 21, path: '2.2.1', name: 'Accounting', icon: '📊', sortOrder: 10 },
+            { id: 22, path: '2.2.2', name: 'Payroll', icon: '💳', sortOrder: 20 },
+            { id: 23, path: '3', name: 'Sales', icon: '📈', sortOrder: 30 },
+            { id: 24, path: '3.1', name: 'Enterprise', icon: '🏛️', sortOrder: 10 },
+            { id: 25, path: '3.1.1', name: 'EMEA', icon: '🌍', sortOrder: 10 },
+            { id: 26, path: '3.1.2', name: 'APAC', icon: '🌏', sortOrder: 20 },
+            { id: 27, path: '3.1.3', name: 'Americas', icon: '🌎', sortOrder: 30 },
+            { id: 28, path: '3.2', name: 'SMB', icon: '🏪', sortOrder: 20 },
+            { id: 29, path: '3.2.1', name: 'Inbound', icon: '📥', sortOrder: 10 },
+            { id: 30, path: '3.2.2', name: 'Outbound', icon: '📤', sortOrder: 20 }
         ];
     }
 
@@ -336,187 +606,370 @@ tree.displayValueMember = 'label';</code></pre>
         { categoryId: 6, categoryPath: '2.2', label: 'Women' }
     ];
 
-    const projectTree = createOrgChart();
+    // id / path / name members on a tree (the common case on this page)
+    function useNameMembers(tree) {
+        tree.idMember = 'id';
+        tree.pathMember = 'path';
+        tree.displayValueMember = 'name';
+    }
 
-    // ── State ────────────────────────────────────────────────────────
-    let branchData = createOrgChart();
-    let nextBranchId = 200;
-
-    let taskData = createTasks();
-    let nextTaskId = 7;
-
-    let savedExpandedPaths = null;
-
-    // ── Init ───────────────────────────────────────────────────────────
     customElements.whenDefined('web-treeview').then(() => {
 
-        // DS01
+        // ── DS01 ──────────────────────────────────────────────────────
         const ds01 = document.getElementById('ds01');
+        useNameMembers(ds01);
         ds01.nodes = simpleTree;
-        ds01.idMember = 'id';
-        ds01.pathMember = 'path';
-        ds01.displayValueMember = 'name';
 
-        // DS02a — with member
+        // ── DS02 — with member / no member → fallback (live-editable) ──
         const ds02a = document.getElementById('ds02a');
+        useNameMembers(ds02a);
         ds02a.nodes = simpleTree;
-        ds02a.idMember = 'id';
-        ds02a.pathMember = 'path';
-        ds02a.displayValueMember = 'name';
 
-        // DS02b — no member, uses fallback (live-editable)
         const ds02b = document.getElementById('ds02b');
         ds02b.idMember = 'id';
         ds02b.pathMember = 'path';
-        ds02b.labels = { 'labels.noDisplayValue': '(no name)' };
-        ds02b.nodes = simpleTree;
-
         const fallbackInput = document.getElementById('ds02-fallback');
+        ds02b.labels = { 'labels.noDisplayValue': fallbackInput.value };
+        ds02b.nodes = simpleTree;
         fallbackInput.addEventListener('input', () => {
             ds02b.labels = { 'labels.noDisplayValue': fallbackInput.value };
         });
 
-        // DS03a — slash separator
+        // ── DS03 — separators ─────────────────────────────────────────
         const ds03a = document.getElementById('ds03a');
-        ds03a.idMember = 'id';
-        ds03a.pathMember = 'path';
-        ds03a.displayValueMember = 'name';
+        useNameMembers(ds03a);
         ds03a.treePathSeparator = '/';
         ds03a.nodes = slashData;
 
-        // DS03b — double-colon separator
         const ds03b = document.getElementById('ds03b');
-        ds03b.idMember = 'id';
-        ds03b.pathMember = 'path';
-        ds03b.displayValueMember = 'name';
+        useNameMembers(ds03b);
         ds03b.treePathSeparator = '::';
         ds03b.nodes = colonData;
 
-        // DS04 — branch operations
+        // ── DS04 — insert result ──────────────────────────────────────
         const ds04 = document.getElementById('ds04');
-        ds04.idMember = 'id';
-        ds04.pathMember = 'path';
-        ds04.displayValueMember = 'name';
-        ds04.nodes = branchData;
+        useNameMembers(ds04);
+        ds04.nodes = problematicData;
+        const showInsertResult = () => {
+            const r = ds04.insertResult;
+            if (!r) return;
+            document.getElementById('ds04-output').textContent = JSON.stringify({
+                successful: r.successful,
+                total: r.total,
+                failed: r.failed.map((f) => ({ name: f.originalData.name, path: f.originalData.path, error: f.error }))
+            }, null, 2);
+        };
+        showInsertResult();
+        ds04.addEventListener('nodes-change', showInsertResult);
 
-        const ds04out = document.getElementById('ds04-output');
-        const logBranch = (msg) => { ds04out.textContent = msg; };
+        // ── DS05 — branch operations (buttons) ────────────────────────
+        const ds05 = document.getElementById('ds05');
+        useNameMembers(ds05);
+        ds05.nodes = createOrgChart();
+        let nextBranchId = 200;
+
+        const ds05out = document.getElementById('ds05-output');
+        // Results carry the live parent node — log its path only.
+        const json = (res) => JSON.stringify('parentNode' in res ? { ...res, parentNode: res.parentNode?.path } : res);
 
         window.insertTeam = () => {
             const base = `1.1.${nextBranchId}`;
-            const nodes = [
+            const res = ds05.addBranch('1.1', [
                 { id: nextBranchId++, path: base, name: 'New Team' },
                 { id: nextBranchId++, path: `${base}.1`, name: 'Member A' },
                 { id: nextBranchId++, path: `${base}.2`, name: 'Member B' }
-            ];
-            const res = ds04.addBranch('1.1', nodes);
-            ds04.expandNodes('1.1');
-            logBranch(`addBranch('1.1', 3 nodes) → ${JSON.stringify({ ...res, parentNode: res.parentNode?.path })}`);
+            ]);
+            ds05.expandNodes('1.1');
+            ds05out.textContent = `addBranch('1.1', 3 nodes) → ${json(res)}`;
         };
 
         window.replaceEng = () => {
-            const nodes = [
-                                    { id: nextBranchId++, path: '1.1.1', name: 'Platform' },
+            const res = ds05.replaceBranch('1.1', [
+                { id: nextBranchId++, path: '1.1.1', name: 'Platform' },
                 { id: nextBranchId++, path: '1.1.2', name: 'Infrastructure' },
                 { id: nextBranchId++, path: '1.1.3', name: 'Mobile' }
-            ];
-            const res = ds04.replaceBranch('1.1', nodes);
-            ds04.expandNodes('1.1');
-            logBranch(`replaceBranch('1.1', 3 nodes) → ${JSON.stringify({ ...res, parentNode: res.parentNode?.path })}`);
+            ]);
+            ds05.expandNodes('1.1');
+            ds05out.textContent = `replaceBranch('1.1', 3 nodes) → ${json(res)}`;
         };
 
         window.clearDesign = () => {
-            const res = ds04.removeBranch('1.2', { shouldKeepParent: true });
-            logBranch(`removeBranch('1.2', { shouldKeepParent: true }) → ${JSON.stringify(res)}`);
+            const res = ds05.removeBranch('1.2', { shouldKeepParent: true });
+            ds05out.textContent = `removeBranch('1.2', { shouldKeepParent: true }) → ${json(res)}`;
         };
 
         window.deleteSales = () => {
-            const res = ds04.removeBranch('3');
-            logBranch(`removeBranch('3') → ${JSON.stringify(res)}`);
+            const res = ds05.removeBranch('3');
+            ds05out.textContent = `removeBranch('3') → ${json(res)}`;
         };
 
         window.resetBranch = () => {
-            branchData = createOrgChart();
             nextBranchId = 200;
-            ds04.nodes = branchData;
-            logBranch('Reset to initial org chart');
+            ds05.nodes = createOrgChart();
+            ds05out.textContent = 'Reset to initial org chart';
         };
 
-        // DS05 — single-node mutations
-        const ds05 = document.getElementById('ds05');
-        ds05.idMember = 'id';
-        ds05.pathMember = 'path';
-        ds05.displayValueMember = 'name';
-        ds05.nodes = taskData;
+        // ── DS06 — server-driven move ─────────────────────────────────
+        // Cut a branch from the context menu, paste it on another node: a simulated server
+        // recalculates paths + ids, then removeBranch + addBranch apply its answer. The cut
+        // rows are dimmed by the tree itself (cutNodes); the paste is the demo's own, so the
+        // built-in Ctrl+X / Ctrl+V are off here.
+        const ds06 = document.getElementById('ds06');
+        useNameMembers(ds06);
+        ds06.iconMember = 'icon';
+        ds06.orderMember = 'sortOrder';
+        ds06.isKeyboardShortcutsEnabled = false;
+        ds06.nodes = createOrgData();
 
-        const ds05out = document.getElementById('ds05-output');
-        const dumpTasks = () => { ds05out.textContent = JSON.stringify(taskData, null, 2); };
+        const delayInput = document.getElementById('ds06-delay');
+        const delayValue = document.getElementById('ds06-delay-value');
+        const cutPill = document.getElementById('ds06-cut');
+        const wrapper = document.getElementById('ds06-wrapper');
+        const overlay = document.getElementById('ds06-overlay');
+        const message = document.getElementById('ds06-message');
+        const resetButton = document.getElementById('ds06-reset');
+        const logEl = document.getElementById('ds06-log');
+        const addLog = (name, detail, variant) => appendLogLine(logEl, { name, detail, variant });
+
+        let nextOrgId = 200;
+        let isProcessing = false;
+        let pendingCut = null; // { sourcePath, sourceName, nodes }
+
+        const showDelay = () => { delayValue.textContent = `${delayInput.value}ms`; };
+        delayInput.addEventListener('input', showDelay);
+
+        function setPendingCut(cut) {
+            pendingCut = cut;
+            cutPill.hidden = !cut;
+            cutPill.textContent = cut ? `Cut: ${cut.sourceName} (${cut.nodes.length} nodes)` : '';
+        }
+
+        function setProcessing(text) {
+            isProcessing = !!text;
+            overlay.hidden = !text;
+            message.textContent = text ?? '';
+            wrapper.classList.toggle('tree-processing', isProcessing);
+            delayInput.disabled = isProcessing;
+            resetButton.disabled = isProcessing;
+        }
+
+        function collectBranchData(node) {
+            const result = [];
+            const walk = (n) => {
+                if (n.data) result.push({ ...n.data });
+                for (const child of n.children) walk(child);
+            };
+            walk(node);
+            return result;
+        }
+
+        // Simulated server: new ids + the branch re-rooted under the target.
+        function simulateServerMoveBranch(sourceNodes, targetParentPath) {
+            return new Promise((resolve) => {
+                setTimeout(() => {
+                    const oldRootPath = sourceNodes[0].path;
+                    const newRootPath = `${targetParentPath}.${nextOrgId++}`;
+                    resolve(sourceNodes.map((n) => ({
+                        ...n,
+                        id: nextOrgId++,
+                        path: newRootPath + n.path.substring(oldRootPath.length)
+                    })));
+                }, Number(delayInput.value));
+            });
+        }
+
+        function cutBranch(node) {
+            const nodes = collectBranchData(node);
+            ds06.cutNodes([node.path]);
+            setPendingCut({ sourcePath: node.path, sourceName: node.data?.name ?? node.path, nodes });
+            addLog('cut', `"${node.data?.name}" (${nodes.length} node${nodes.length > 1 ? 's' : ''})`);
+        }
+
+        function cancelPendingCut() {
+            ds06.cancelCut();
+            setPendingCut(null);
+            addLog('cut', 'Cut cancelled');
+        }
+
+        async function pasteBranch(target) {
+            if (!pendingCut) return;
+            const { sourcePath, sourceName, nodes } = pendingCut;
+            const targetName = target.data?.name ?? target.path;
+
+            ds06.cancelCut();
+            setPendingCut(null);
+            setProcessing(`Moving "${sourceName}" under "${targetName}"...`);
+            addLog('server', `Sending move request: "${sourceName}" → "${targetName}" (${nodes.length} nodes)`, 'info');
+            const startTime = performance.now();
+
+            try {
+                // 1. The server recalculates paths + ids.
+                const serverResult = await simulateServerMoveBranch(nodes, target.path);
+                const serverTime = (performance.now() - startTime).toFixed(0);
+                setProcessing(`Server responded (${serverTime}ms). Applying changes...`);
+
+                // 2. Delete the old branch.
+                const removed = ds06.removeBranch(sourcePath);
+                if (!removed.success) {
+                    addLog('removeBranch', `Failed to remove source: ${removed.error}`, 'danger');
+                    return;
+                }
+
+                // 3. Insert the recalculated branch under the target and show it.
+                const added = ds06.addBranch(target.path, serverResult);
+                ds06.expandNodes(target.path);
+
+                const totalTime = (performance.now() - startTime).toFixed(0);
+                addLog(
+                    'move',
+                    `"${sourceName}" under "${targetName}": removed ${removed.count}, added ${added.count}. ` +
+                        `Server ${serverTime}ms, total ${totalTime}ms`,
+                    'success'
+                );
+            } catch (err) {
+                addLog('server', `Server error: ${err}`, 'danger');
+            } finally {
+                setProcessing(null);
+            }
+        }
+
+        ds06.getContextMenuItemsCallback = ({ node }) => {
+            const items = [
+                { icon: '✂️', text: 'Cut branch', isDisabled: isProcessing, onClick: () => cutBranch(node) }
+            ];
+
+            if (pendingCut) {
+                const { sourcePath, sourceName } = pendingCut;
+                const isInsideCut = node.path === sourcePath || node.path.startsWith(sourcePath + '.');
+                items.push(
+                    {
+                        icon: '📌',
+                        text: `Paste "${sourceName}" here`,
+                        isDisabled: isInsideCut || isProcessing,
+                        onClick: () => pasteBranch(node)
+                    },
+                    { icon: '❌', text: 'Cancel cut', onClick: cancelPendingCut }
+                );
+            }
+
+            items.push(
+                createMenuDivider('Branch ops'),
+                {
+                    icon: '➕',
+                    text: 'Insert branch (6 nodes)',
+                    isDisabled: isProcessing,
+                    onClick: () => {
+                        const base = `${node.path}.${nextOrgId}`;
+                        const res = ds06.addBranch(node.path, [
+                            { id: nextOrgId++, path: base, name: 'New Team', icon: '📁', sortOrder: 50 },
+                            { id: nextOrgId++, path: `${base}.1`, name: 'Member A', icon: '👤', sortOrder: 10 },
+                            { id: nextOrgId++, path: `${base}.2`, name: 'Member B', icon: '👤', sortOrder: 20 },
+                            { id: nextOrgId++, path: `${base}.3`, name: 'Sub-group', icon: '📂', sortOrder: 30 },
+                            { id: nextOrgId++, path: `${base}.3.1`, name: 'Member C', icon: '👤', sortOrder: 10 },
+                            { id: nextOrgId++, path: `${base}.3.2`, name: 'Member D', icon: '👤', sortOrder: 20 }
+                        ]);
+                        ds06.expandNodes(node.path);
+                        addLog('addBranch', `Added ${res.count} nodes under "${node.data?.name}"`);
+                    }
+                },
+                {
+                    icon: '🗑️',
+                    text: 'Delete branch',
+                    isDanger: true,
+                    isDisabled: isProcessing,
+                    onClick: () => {
+                        const res = ds06.removeBranch(node.path);
+                        addLog('removeBranch', `Removed "${node.data?.name}" (${res.count} nodes)`);
+                    }
+                }
+            );
+
+            if (node.hasChildren) {
+                items.push({
+                    icon: '🧹',
+                    text: 'Clear children only',
+                    isDisabled: isProcessing,
+                    onClick: () => {
+                        const res = ds06.removeBranch(node.path, { shouldKeepParent: true });
+                        addLog('removeBranch', `Cleared ${res.count} children from "${node.data?.name}"`);
+                    }
+                });
+            }
+
+            return items;
+        };
+
+        window.resetOrg = () => {
+            ds06.cancelCut();
+            nextOrgId = 200;
+            ds06.nodes = createOrgData();
+            setPendingCut(null);
+            setProcessing(null);
+            logEl.innerHTML = '';
+        };
+
+        // ── DS07 — single-node mutations ──────────────────────────────
+        // tree.nodes returns the current data: the dump reads the tree, not a copy kept by hand.
+        const ds07 = document.getElementById('ds07');
+        useNameMembers(ds07);
+        ds07.nodes = createTasks();
+        let nextTaskId = 7;
+
+        const ds07out = document.getElementById('ds07-output');
+        const dumpTasks = () => { ds07out.textContent = JSON.stringify(ds07.nodes, null, 2); };
         dumpTasks();
+        ds07.addEventListener('nodes-change', dumpTasks);
 
         window.addTask = () => {
-            const node = { id: nextTaskId, path: `1.${nextTaskId}`, name: `New Task ${nextTaskId}` };
-            ds05.addNode('1', node);
-            taskData.push(node);
+            ds07.addNode('1', { id: nextTaskId, path: `1.${nextTaskId}`, name: `New Task ${nextTaskId}` });
             nextTaskId++;
-            dumpTasks();
         };
 
         window.removeLast = () => {
-            const children = taskData.filter(d => d.path.startsWith('1.') && d.path.split('.').length === 2);
-            if (children.length === 0) return;
+            const children = ds07.nodes.filter((d) => d.path.split('.').length === 2 && d.path.startsWith('1.'));
             const last = children[children.length - 1];
-            ds05.removeNode(last.path);
-            taskData = taskData.filter(d => d.id !== last.id);
-            dumpTasks();
+            if (last) ds07.removeNode(last.path);
         };
 
         window.renameRoot = () => {
-            const newName = `Tasks (renamed ${new Date().toLocaleTimeString()})`;
-            ds05.updateNode('1', { name: newName });
-            const root = taskData.find(d => d.path === '1');
-            if (root) root.name = newName;
-            dumpTasks();
+            ds07.updateNode('1', { name: `Tasks (renamed ${new Date().toLocaleTimeString()})` });
         };
 
         window.resetNodes = () => {
-            taskData = createTasks();
             nextTaskId = 7;
-            ds05.nodes = taskData;
-            dumpTasks();
+            ds07.nodes = createTasks();
         };
 
-        // DS06 — save/restore expanded state
-        const ds06 = document.getElementById('ds06');
-        ds06.idMember = 'id';
-        ds06.pathMember = 'path';
-        ds06.displayValueMember = 'name';
-        ds06.nodes = projectTree;
+        // ── DS08 — save / restore expanded state ──────────────────────
+        const ds08 = document.getElementById('ds08');
+        useNameMembers(ds08);
+        ds08.nodes = createOrgChart();
 
-        const ds06out = document.getElementById('ds06-output');
+        const ds08out = document.getElementById('ds08-output');
+        let savedExpandedPaths = null;
 
         window.saveState = () => {
-            savedExpandedPaths = ds06.expandedPaths;
-            ds06out.textContent =
+            savedExpandedPaths = ds08.expandedPaths;
+            ds08out.textContent =
                 `Saved ${savedExpandedPaths.length} expanded path(s):\n` +
-                savedExpandedPaths.map(p => `  - "${p}"`).join('\n');
+                savedExpandedPaths.map((p) => `  - "${p}"`).join('\n');
         };
         window.restoreState = () => {
-            if (savedExpandedPaths) {
-                ds06.expandedPaths = savedExpandedPaths;
-            } else {
-                ds06out.textContent = 'No state saved yet — click "Save" first';
-            }
+            if (savedExpandedPaths) ds08.expandedPaths = savedExpandedPaths;
+            else ds08out.textContent = 'No state saved yet — click "Save" first';
         };
-        window.collapseAll6 = () => ds06.collapseAll();
+        window.collapseAll8 = () => ds08.collapseAll();
 
-        // DS07 — custom member mapping
-        const ds07 = document.getElementById('ds07');
-        ds07.nodes = categories;
-        ds07.idMember = 'categoryId';
-        ds07.pathMember = 'categoryPath';
-        ds07.displayValueMember = 'label';
+        // ── DS09 — custom member mapping ──────────────────────────────
+        const ds09 = document.getElementById('ds09');
+        ds09.idMember = 'categoryId';
+        ds09.pathMember = 'categoryPath';
+        ds09.displayValueMember = 'label';
+        ds09.nodes = categories;
 
         // Persist .controls across reloads (shared helper — parity with web-multiselect).
         attachControlsPersistence('data');
+        ds02b.labels = { 'labels.noDisplayValue': fallbackInput.value };
+        showDelay();
     });
 </script>

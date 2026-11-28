@@ -4,18 +4,16 @@
 <link rel="stylesheet" href="examples-local.css">
 
 <div class="note">
-    <p class="note-title">Positioning is handled by Floating UI</p>
-    <p>The menu and its submenus are web-components-core's shared <code>openMenu()</code>, placed by core's <code>/positioning</code> <code>anchor()</code> (over <a href="https://floating-ui.com/" target="_blank" rel="noopener"><code>@floating-ui/dom</code></a>, which core brings in): <code>offset</code>, <code>flip</code> and <code>shift</code> keep the menu inside the viewport — submenus flip to the left edge when there's no room on the right, and <code>autoUpdate</code> keeps everything anchored on scroll/resize. The <code>contextMenuXOffset</code>/<code>contextMenuYOffset</code> props feed into the root menu's offset from the cursor.</p>
+    <p class="note-title">The same menu as svelte-treeview</p>
+    <p>The menu is web-components-core's <code>openMenu()</code>: it keeps itself and its submenus inside the viewport (a submenu flips left when there's no room on the right), closes on an outside click, a scroll that moves the tree, Escape or Tab, and runs the menu keyboard — arrows, Home / End, → / ← for submenus, Enter, an item's shortcut while open. <kbd>Shift+F10</kbd> or the ContextMenu key opens the focused node's menu. On a phone it opens as a bottom sheet (<code>menuPresentation</code>: <code>'auto'</code> · <code>'floating'</code> · <code>'sheet'</code> · <code>'drawer'</code>). <code>contextMenuXOffset</code> / <code>contextMenuYOffset</code> set the root menu's offset from the cursor (CM06).</p>
 </div>
 
 <!-- CM01 · Callback Approach -->
 <div class="card">
     <h2>CM01 · Callback Approach</h2>
-    <p>Right-click any node. web-treeview builds the menu with <code>getContextMenuItemsCallback(ctx) =&gt; TreeMenuEntry[]</code> — <code>ctx</code> is <code>{ node, path, parent, siblings, controller, element }</code> and the entries are core action items. This demo shows shortcuts, a nested submenu, a named divider (<code>createMenuDivider(text)</code>), an <code>isDanger</code> item, an <code>isDisabled</code> item, and an <code>isVisible</code>-gated item. An enabled leaf closes the menu after its <code>onClick</code> — no <code>close()</code> needed.</p>
+    <p>Right-click any node. <code>getContextMenuItemsCallback(ctx) =&gt; TreeMenuEntry[]</code> builds the menu — <code>ctx</code> is <code>{ node, path, parent, siblings, controller, element }</code> and the entries are core action items. This demo shows shortcuts, a nested submenu, a named divider (<code>createMenuDivider(text)</code>), an <code>isDanger</code> item, <code>isDisabled</code> items (<em>Q2 Report.pdf</em> is read-only; <em>Paste</em> needs a folder) and an <code>isVisible</code>-gated item. An enabled leaf closes the menu after its <code>onClick</code> — no <code>close()</code> needed.</p>
 
     <div class="controls">
-        <label>X Offset <input type="number" id="cm1-x" class="w-xs" value="8"> <span class="muted">px</span></label>
-        <label>Y Offset <input type="number" id="cm1-y" class="w-xs" value="0"> <span class="muted">px</span></label>
         <button class="secondary" id="cm1-clear">Clear Log</button>
     </div>
 
@@ -24,8 +22,8 @@
     </div>
 
     <div class="output">
-        <p class="output-label">Activity Log:</p>
-        <pre id="cm1-log">Right-click a node to see the context menu</pre>
+        <p class="output-label">Activity log</p>
+        <div class="log-panel" id="cm1-log" data-empty="Right-click a node to see the context menu"></div>
     </div>
 
     <div class="code-block mt-1" data-language="js" data-kmwc-snippet>
@@ -64,7 +62,7 @@ tree.getContextMenuItemsCallback = ({ node }) =&gt; {
 <!-- CM02 · Custom Item Render -->
 <div class="card">
     <h2>CM02 · Custom Item Render</h2>
-    <p>Where svelte-treeview offers a <code>contextMenu</code> snippet with <code>ContextMenuItemC</code>/<code>ContextMenuDividerC</code> components, web-treeview offers <code>renderContextMenuItemCallback({ node, menuItem, buttonElement, … })</code> — a <strong>fill-or-fall-through</strong> hook. Populate <code>buttonElement</code> to take over an item's inner markup; leave it empty and the component renders the default icon + label + shortcut. The outer item element (classes, ARIA, <code>data-*</code> attrs, disabled state, submenu hover, keyboard) stays component-managed. Right-click a node to preview the controls below.</p>
+    <p>web-treeview only. Where svelte-treeview offers a <code>contextMenu</code> snippet with <code>ContextMenuItem</code> / <code>ContextMenuDivider</code> components, web-treeview offers <code>renderContextMenuItemCallback({ node, menuItem, buttonElement, … })</code> — a <strong>fill-or-fall-through</strong> hook. Populate <code>buttonElement</code> to take over an item's inner markup; leave it empty and the component renders the default icon + label + shortcut. The outer item element (classes, ARIA, <code>data-*</code> attrs, disabled state, submenu hover, keyboard) stays component-managed. Right-click a node to preview the controls below.</p>
 
     <div class="controls">
         <label>
@@ -349,7 +347,7 @@ tree.contextMenuYOffset = 0;   // px below the cursor (default)
 <!-- CM07 · CSS Customization -->
 <div class="card">
     <h2>CM07 · CSS Customization</h2>
-    <p>The context menu is styled through <code>--wtv-context-menu-*</code> custom properties (set on the host element or inline). Drag the controls — they re-style the <strong>menu</strong>, not the tree rows. Right-click a node to preview the changes.</p>
+    <p>The menu is styled through <code>--wtv-context-menu-*</code> custom properties (set on the host element or any ancestor; <code>--km-menu-*</code> on <code>:root</code> styles every Keenmate menu on the page, then the shared <code>--base-*</code> tokens). Drag the controls — they re-style the <strong>menu</strong>, not the tree rows. Right-click a node to preview the changes.</p>
 
     <div class="controls">
         <label>
@@ -452,13 +450,14 @@ tree.contextMenuYOffset = 0;   // px below the cursor (default)
         <tbody>
             <tr><td><code>.km-menu</code></td><td>The menu container (core <code>openMenu()</code>, <code>role="menu"</code>)</td></tr>
             <tr><td><code>.km-menu--submenu</code></td><td>A nested submenu container (also carries <code>.km-menu</code>)</td></tr>
-            <tr><td><code>.km-menu--custom</code></td><td>The container filled by <code>renderContextMenuCallback</code></td></tr>
+            <tr><td><code>.km-menu--custom</code></td><td>The container a whole-menu renderer fills (web: <code>renderContextMenuCallback</code>; svelte: the <code>contextMenu</code> snippet)</td></tr>
+            <tr><td><code>.km-menu--sheet</code> / <code>.km-menu-sheet</code></td><td>The phone bottom sheet / drawer (<code>menuPresentation</code>): <code>__header</code>, <code>__title</code>, <code>__close</code></td></tr>
             <tr><td><code>.km-menu__item</code></td><td>Each menu item (<code>role="menuitem"</code>, roving <code>tabindex="-1"</code>)</td></tr>
             <tr><td><code>.km-menu__item--disabled</code></td><td>Disabled menu items (also <code>aria-disabled="true"</code>)</td></tr>
             <tr><td><code>.km-menu__item--has-submenu</code></td><td>Items that open a submenu (<code>aria-haspopup</code> / <code>aria-expanded</code>; the ▸ arrow is its <code>::after</code>)</td></tr>
-            <tr><td><code>.km-menu__icon</code></td><td>Icon span (the icon string is inserted as HTML)</td></tr>
+            <tr><td><code>.km-menu__icon</code></td><td>Icon span (core <code>renderIcon</code>)</td></tr>
             <tr><td><code>.km-menu__label</code></td><td>Label text span</td></tr>
-            <tr><td><code>.km-menu__shortcut</code></td><td>Right-aligned shortcut hint</td></tr>
+            <tr><td><code>.km-menu__shortcut</code></td><td>Right-aligned shortcut hint, formatted for the platform (<code>Ctrl+K</code> / <code>⌘K</code>)</td></tr>
             <tr><td><code>.km-menu__divider</code></td><td>Divider line (<code>role="separator"</code>)</td></tr>
             <tr><td><code>.km-menu__divider--named</code></td><td>Named divider with a centered label</td></tr>
             <tr><td><code>.km-menu__item--danger</code></td><td>Danger-styled item (red text, via <code>isDanger: true</code>)</td></tr>
@@ -470,7 +469,7 @@ tree.contextMenuYOffset = 0;   // px below the cursor (default)
 
 <script type="module">
     import { createMenuDivider } from '/src/index.ts';
-    import { attachControlsPersistence } from '@keenmate/web-components-devkit/examples';
+    import { appendLogLine, attachControlsPersistence } from '@keenmate/web-components-devkit/examples';
 
     // ── Sample Data ─────────────────────────────────────────────────
 
@@ -501,8 +500,6 @@ tree.contextMenuYOffset = 0;   // px below the cursor (default)
 
     const roleColors = { lead: '#8b5cf6', developer: '#3b82f6', sales: '#f59e0b', designer: '#ec4899', department: '#6b7280' };
 
-    const now = () => new Date().toLocaleTimeString();
-
     customElements.whenDefined('web-treeview').then(() => {
 
         // Shared config helper
@@ -519,15 +516,8 @@ tree.contextMenuYOffset = 0;   // px below the cursor (default)
         configure(cm1, fileTree);
 
         const cm1LogEl = document.getElementById('cm1-log');
-        let cm1Lines = [];
-        const cm1Log = (msg) => {
-            cm1Lines = [...cm1Lines.slice(-9), `${now()} - ${msg}`];
-            cm1LogEl.textContent = cm1Lines.join('\n');
-        };
-        document.getElementById('cm1-clear').addEventListener('click', () => {
-            cm1Lines = [];
-            cm1LogEl.textContent = 'Right-click a node to see the context menu';
-        });
+        const cm1Log = (name, detail, variant) => appendLogLine(cm1LogEl, { name, detail, variant });
+        document.getElementById('cm1-clear').addEventListener('click', () => cm1LogEl.replaceChildren());
 
         // Core action items: `text`, `onClick(detail)`, `isDanger`, `children`; dividers via
         // createMenuDivider(text?). An enabled leaf closes the menu after its onClick.
@@ -538,34 +528,28 @@ tree.contextMenuYOffset = 0;   // px below the cursor (default)
             const entries = [];
 
             if (isFolder) {
-                entries.push({ id: 'new-file',   icon: '📄', text: 'New File',   shortcut: 'N',       onClick: () => cm1Log(`New file in "${d.name}"`) });
-                entries.push({ id: 'new-folder', icon: '📁', text: 'New Folder', shortcut: 'Shift+N', onClick: () => cm1Log(`New folder in "${d.name}"`) });
+                entries.push({ id: 'new-file',   icon: '📄', text: 'New File',   shortcut: 'N',       onClick: () => cm1Log('New File', `in "${d.name}"`) });
+                entries.push({ id: 'new-folder', icon: '📁', text: 'New Folder', shortcut: 'Shift+N', onClick: () => cm1Log('New Folder', `in "${d.name}"`) });
                 entries.push(createMenuDivider());
             }
 
-            entries.push({ id: 'copy',  icon: '📋', text: 'Copy',  shortcut: 'C', onClick: () => cm1Log(`Copied "${d.name}"`) });
-            entries.push({ id: 'cut',   icon: '✂️', text: 'Cut',   shortcut: 'X', isDisabled: isReadonly, onClick: () => cm1Log(`Cut "${d.name}"`) });
-            entries.push({ id: 'paste', icon: '📥', text: 'Paste', shortcut: 'V', isDisabled: !isFolder,  onClick: () => cm1Log(`Paste into "${d.name}"`) });
+            entries.push({ id: 'copy',  icon: '📋', text: 'Copy',  shortcut: 'C', onClick: () => cm1Log('Copy', `"${d.name}"`) });
+            entries.push({ id: 'cut',   icon: '✂️', text: 'Cut',   shortcut: 'X', isDisabled: isReadonly, onClick: () => cm1Log('Cut', `"${d.name}"`) });
+            entries.push({ id: 'paste', icon: '📥', text: 'Paste', shortcut: 'V', isDisabled: !isFolder,  onClick: () => cm1Log('Paste', `into "${d.name}"`) });
 
             entries.push({ id: 'export', icon: '📤', text: 'Export As...', children: [
-                { id: 'json', text: 'JSON', shortcut: 'J', onClick: () => cm1Log(`Export "${d.name}" as JSON`) },
-                { id: 'xml',  text: 'XML',  shortcut: 'X', onClick: () => cm1Log(`Export "${d.name}" as XML`) },
-                { id: 'csv',  text: 'CSV',  shortcut: 'C', onClick: () => cm1Log(`Export "${d.name}" as CSV`) },
+                { id: 'json', text: 'JSON', shortcut: 'J', onClick: () => cm1Log('Export', `"${d.name}" as JSON`) },
+                { id: 'xml',  text: 'XML',  shortcut: 'X', onClick: () => cm1Log('Export', `"${d.name}" as XML`) },
+                { id: 'csv',  text: 'CSV',  shortcut: 'C', onClick: () => cm1Log('Export', `"${d.name}" as CSV`) },
             ]});
 
             entries.push(createMenuDivider('Danger zone'));
-            entries.push({ id: 'rename', icon: '✏️', text: 'Rename', shortcut: 'F2', isDisabled: isReadonly, onClick: () => cm1Log(`Rename "${d.name}"`) });
-            entries.push({ id: 'delete', icon: '🗑️', text: 'Delete', isDanger: true, isDisabled: isReadonly, onClick: () => cm1Log(`Delete "${d.name}"`) });
+            entries.push({ id: 'rename', icon: '✏️', text: 'Rename', shortcut: 'F2', isDisabled: isReadonly, onClick: () => cm1Log('Rename', `"${d.name}"`) });
+            entries.push({ id: 'delete', icon: '🗑️', text: 'Delete', isDanger: true, isDisabled: isReadonly, onClick: () => cm1Log('Delete', `"${d.name}"`, 'danger') });
             entries.push({ id: 'readonly', icon: '🔒', text: 'Read-only file', isDisabled: true, isVisible: isReadonly });
             return entries;
         };
 
-        document.getElementById('cm1-x').addEventListener('input', (e) => {
-            cm1.contextMenuXOffset = Number(e.target.value);
-        });
-        document.getElementById('cm1-y').addEventListener('input', (e) => {
-            cm1.contextMenuYOffset = Number(e.target.value);
-        });
 
         // ── CM02 · Custom item render ───────────────────────────────
         const cm2 = document.getElementById('cm2-tree');

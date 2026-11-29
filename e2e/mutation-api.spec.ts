@@ -213,6 +213,19 @@ test('insertBranch(targetPath, data, position) keeps the block order next to the
   ]);
 });
 
+test('a before / after move with orderMember re-renders the moved row with its new order value', async ({ page }) => {
+  await load(page);
+  await run(page, `(tree.sortCallback = null, tree.orderMember = 'order',
+    tree.renderNodeCallback = ({ node }) => node.data.name + ' #' + node.data.order,
+    tree.nodes = [{ id: 1, path: '1', name: 'A', order: 10 }, { id: 2, path: '2', name: 'B', order: 20 }, { id: 3, path: '3', name: 'C', order: 30 }],
+    true)`);
+  const rows = () => page.evaluate(() =>
+    [...(window as any).fixture.tree.shadowRoot.querySelectorAll('.wtv__node-content')].map((el: Element) => el.textContent!.trim()));
+  await expect.poll(rows).toEqual(['A #10', 'B #20', 'C #30']);
+  await run(page, `tree.moveNode('3', '1', 'after')`);
+  await expect.poll(rows).toEqual(['A #10', 'C #15', 'B #20']);
+});
+
 test('auto-sort without orderMember: a before / after insert lands where it sorts (= svelte-treeview)', async ({ page }) => {
   await load(page); // the fixture sorts siblings by path (sortCallback)
   await run(page, `tree.insertNode('1.2', { id: 13, name: 'Zucchini' }, 'before')`);

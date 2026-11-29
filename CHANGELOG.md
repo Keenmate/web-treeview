@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [2.0.0-rc07] - 2026-11-03
 
+### Fixed — a moved row showed its old order value (2026-11-29, both libraries)
+
+- A before / after move or drop with `order-member` writes a new order value into the node's data, but the row was not re-rendered, so a `renderNodeCallback` that shows the value kept the old number until something else touched the row. The node's revision is now bumped with the write. e2e `mutation-api.spec.ts`.
+
 ### Changed — a before / after placement without `orderMember` lands where it sorts (2026-11-28, both libraries)
 
 - In a tree that auto-sorts (the default) and has no `orderMember`, a before / after drop, paste or `insertNode` / `insertBranch` used to keep the exact spot — until the next re-sort of that parent quietly undid it. It now lands where it sorts, like svelte-treeview's moves and pastes already did. To keep a position of your own: `order-member` (the tree writes an order value between the neighbours, which you can save) or `enable-sorting="false"` (no auto-sort; with `order-member` the values are still written). The default stays sorting on.

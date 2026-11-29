@@ -1269,6 +1269,8 @@ export function createLTree<T>(
 				block.forEach((node, k) => {
 					const v = lo + ((hi - lo) * (k + 1)) / (n + 1);
 					(node.data as any)[om] = isIntegral ? Math.floor(v) : v;
+					// The data changed — a renderer keyed on _rev (the row text may show the value) re-renders it.
+					bumpRev(node);
 				});
 				if (this.isSortingEnabled) {
 					this.refreshSiblings(parentPath);

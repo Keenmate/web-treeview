@@ -7,35 +7,44 @@
 <div class="card">
     <h2>TE01 · Interactive Tree Editor</h2>
     <p>
-        Click a node to select it (the toolbar acts on the focused node). Use the controls to
-        <strong>add a child</strong>, <strong>add a sibling</strong>, <strong>rename</strong>,
-        <strong>delete</strong>, or <strong>move up / down</strong>. You can also
-        <strong>drag</strong> nodes to reorder, or <strong>right-click</strong> a node for the same
-        actions in a context menu. The JSON panel on the right reflects the live tree data after
-        every mutation.
+        Click a node to select it &mdash; the toolbar acts on the focused node. <strong>Add child</strong>,
+        <strong>add sibling</strong>, <strong>rename</strong> (<kbd>F2</kbd>), <strong>delete</strong> or
+        <strong>move up / down</strong>; <strong>right-click</strong> a node for the same actions plus the
+        built-in Copy / Cut / Paste / Delete; <strong>drag</strong> to move (<kbd>Ctrl</kbd>+drag copies, <code>allow-copy</code>).
+        <kbd>Ctrl/Cmd+click</kbd> and <kbd>Shift+click</kbd> multi-select; <kbd>Ctrl/Cmd+C / X / V</kbd>,
+        <kbd>Delete</kbd> and <kbd>Esc</kbd> (cancel a cut) are built in &mdash; a paste lands under the
+        focused node, a cut node dims until pasted.
     </p>
+    <ul>
+        <li><code>nodeOutputTransformationCallback</code> redacts the <code>secret</code> some files carry: a pasted copy shows <em>🔒 redacted</em>, the original keeps its value.</li>
+        <li><code>nodeInputTransformationCallback</code> gives each copy a fresh id, and a root whose name is taken where it lands becomes <em>"Name Copy 1"</em>, <em>"Name Copy 2"</em>, … (<code>uniqueName</code>).</li>
+        <li><code>beforePasteCallback</code>: Ctrl+C then Ctrl+V on the copied node itself duplicates it in place (into its parent).</li>
+        <li>Files hold no children: <code>getAllowedDropPositionsCallback</code> allows only before / after on them, so a drop or a paste onto a file lands beside it.</li>
+        <li><code>beforeDeleteCallback</code> skips a folder that still has contents; <code>beforeDropCallback</code> rejects an image dropped into <em>Documents</em>.</li>
+    </ul>
 
     <div class="controls">
-        <span>Focused: <strong id="te-focused">(none)</strong></span>
-        <span class="pill pill--info" id="te-count">0 nodes</span>
+        <span>Focused: <strong data-testid="te-focused" id="te-focused">(none)</strong></span>
+        <span class="pill pill--info" data-testid="te-count" id="te-count">0 nodes</span>
     </div>
 
     <div class="grid" style="--grid-min: 300px; --grid-gap: 1rem">
         <div>
-            <div class="tree-container" id="te-tree-container">
+            <div class="tree-container tree-container-tall" data-testid="te-tree">
                 <web-treeview id="te-tree"
-                    selection-mode="multiple"
-                    click-behavior="select"
-                    expand-level="2"
+                    display-value-member="name"
                     order-member="sortOrder"
+                    expand-level="2"
+                    click-behavior="select"
+                    selection-mode="multiple"
                     drag-drop-mode="both"
-                    selected-node-class="wtv__node-content--selected-border"></web-treeview>
+                    allow-copy></web-treeview>
             </div>
-            <div class="note danger" id="te-warning" style="display: none"></div>
+            <div class="note danger" data-testid="te-warning" id="te-warning" hidden></div>
 
             <div class="output mt-1">
                 <p class="output-label">Activity log:</p>
-                <div class="log-panel" id="te-log"></div>
+                <div class="log-panel" id="te-log" data-empty="No activity yet. Select a node and use the toolbar, the menu or Ctrl/Cmd+C / X / V."></div>
             </div>
         </div>
 
@@ -44,29 +53,27 @@
                 <h3>Add Node</h3>
                 <p id="te-add-help">Adding at root level</p>
                 <div class="field-row">
-                    <input type="text" id="te-name" class="field-grow" placeholder="Node name"
-                           onkeydown="if(event.key==='Enter')addChild()">
-                    <select id="te-icon">
-                        <option value="&#128196;">&#128196; File</option>
-                        <option value="&#128193;">&#128193; Folder</option>
-                        <option value="&#128194;">&#128194; Open Folder</option>
-                        <option value="&#128444;&#65039;">&#128444;&#65039; Image</option>
-                        <option value="&#127925;">&#127925; Music</option>
-                        <option value="&#128221;">&#128221; Note</option>
+                    <input type="text" id="te-name" data-testid="te-name" class="field-grow" placeholder="Node name">
+                    <select id="te-icon" data-testid="te-icon">
+                        <option value="📄">📄 File</option>
+                        <option value="📁">📁 Folder</option>
+                        <option value="🖼️">🖼️ Image</option>
+                        <option value="🎵">🎵 Music</option>
+                        <option value="📝">📝 Note</option>
                     </select>
                 </div>
                 <div class="field-row mt-1">
-                    <button onclick="addChild()">Add child</button>
-                    <button class="secondary" onclick="addSibling()">Add sibling</button>
+                    <button id="te-add-child">Add child</button>
+                    <button class="secondary" id="te-add-sibling">Add sibling</button>
                 </div>
             </div>
 
             <div class="demo-card">
                 <h3>Edit Node</h3>
-                <p>Acts on the focused node</p>
+                <p>Acts on the focused node (Delete: on the selection)</p>
                 <div class="field-row">
-                    <button onclick="renameNode()">Rename&hellip;</button>
-                    <button class="btn-danger" onclick="deleteFocused()">Delete</button>
+                    <button id="te-rename">Rename&hellip;</button>
+                    <button class="btn-danger" id="te-delete">Delete</button>
                 </div>
             </div>
 
@@ -74,150 +81,177 @@
                 <h3>Reorder</h3>
                 <p>Move the focused node among its siblings</p>
                 <div class="field-row">
-                    <button class="secondary" onclick="moveUp()">Move up</button>
-                    <button class="secondary" onclick="moveDown()">Move down</button>
+                    <button class="secondary" id="te-up">Move up</button>
+                    <button class="secondary" id="te-down">Move down</button>
                 </div>
             </div>
 
             <div class="demo-card">
                 <h3>Tree</h3>
                 <div class="field-row">
-                    <button class="btn-outline" onclick="exportConsole()">Export to console</button>
-                    <button class="btn-outline" onclick="resetEditor()">Reset tree</button>
+                    <button class="btn-outline" id="te-export">Export to console</button>
+                    <button class="btn-outline" id="te-reset">Reset tree</button>
                 </div>
             </div>
 
             <div class="output col-span-full">
                 <p class="output-label">Tree data (live):</p>
-                <pre id="te-json" style="max-height: 320px; overflow:auto;"></pre>
+                <pre data-testid="te-json" id="te-json" style="max-height: 320px; overflow: auto;"></pre>
             </div>
         </div>
     </div>
 </div>
 
-<!-- TE02 · Multi-select & Clipboard -->
+<!-- TE02 · Clipboard Between Trees -->
 <div class="card">
-    <h2>TE02 · Multi-select &amp; Clipboard</h2>
+    <h2>TE02 · Clipboard Between Trees</h2>
     <p>
-        Multi-select with <kbd>Ctrl/Cmd+Click</kbd> and <kbd>Shift+Click</kbd>,
-        then <kbd>Ctrl/Cmd+C</kbd> to copy or <kbd>Ctrl/Cmd+X</kbd> to cut.
-        Click a target node in the right tree and press <kbd>Ctrl/Cmd+V</kbd> to paste
-        (fresh ids are assigned on paste). You can also drag the multi-selection across trees.
-        Cut nodes dim until pasted; <kbd>Esc</kbd> cancels a pending cut.
+        The clipboard is shared by every tree on the page. Select nodes in the source
+        (<kbd>Ctrl/Cmd+click</kbd>, <kbd>Shift+click</kbd>), copy or cut them (buttons or
+        <kbd>Ctrl/Cmd+C / X</kbd>), focus a folder in the target and paste (<strong>Paste here</strong> or
+        <kbd>Ctrl/Cmd+V</kbd>). A cut pasted into the other tree <strong>moves</strong> the nodes &mdash;
+        the library removes them from the source; <kbd>Esc</kbd> or <strong>Cancel cut</strong> drops a
+        pending cut. Each tree's <code>nodeInputTransformationCallback</code> mints fresh ids. Dragging
+        between the two trees works too.
     </p>
 
     <div class="controls">
-        <span>Clipboard: <strong id="cb-op">empty</strong></span>
-        <span id="cb-info"></span>
+        <span>Clipboard: <strong data-testid="cb-op" id="cb-op">empty</strong></span>
+        <span data-testid="cb-info" id="cb-info"></span>
     </div>
 
-    <div class="grid" style="--grid-min: 280px">
+    <!-- Esc (cancel cut) and Ctrl+V change the clipboard from the keyboard → re-read it. -->
+    <div class="grid" style="--grid-min: 280px" id="cb-grid">
         <div>
-            <div class="demo-label">Source editor</div>
-            <div class="tree-container tree-container-sm">
+            <div class="demo-label">Source</div>
+            <div class="tree-container tree-container-sm" data-testid="cb-source">
                 <web-treeview id="cb-source"
-                    selection-mode="multiple"
-                    click-behavior="select"
+                    tree-id="te-clip-source"
+                    display-value-member="name"
+                    order-member="sortOrder"
                     expand-level="2"
-                    tree-id="te-source"
-                    drag-drop-mode="both"
-                    selected-node-class="wtv__node-content--selected-border"></web-treeview>
+                    click-behavior="select"
+                    selection-mode="multiple"
+                    drag-drop-mode="both"></web-treeview>
             </div>
             <div class="field-row mt-1">
-                <button onclick="document.getElementById('cb-source').copyNodes()">Copy</button>
-                <button class="secondary" onclick="document.getElementById('cb-source').cutNodes()">Cut</button>
-                <button class="btn-outline" onclick="document.getElementById('cb-source').cancelCut()">Cancel cut</button>
+                <button id="cb-copy">Copy</button>
+                <button class="secondary" id="cb-cut">Cut</button>
+                <button class="btn-outline" id="cb-cancel">Cancel cut</button>
             </div>
         </div>
         <div>
             <div class="demo-label">Target</div>
-            <div class="tree-container tree-container-sm">
+            <div class="tree-container tree-container-sm" data-testid="cb-target">
                 <web-treeview id="cb-target"
-                    selection-mode="multiple"
-                    click-behavior="select"
+                    tree-id="te-clip-target"
+                    display-value-member="name"
+                    order-member="sortOrder"
                     expand-level="2"
-                    tree-id="te-target"
-                    drag-drop-mode="both"
-                    selected-node-class="wtv__node-content--selected-border"></web-treeview>
+                    click-behavior="select"
+                    selection-mode="multiple"
+                    drag-drop-mode="both"></web-treeview>
             </div>
             <div class="field-row mt-1">
-                <button onclick="pasteIntoTarget()">Paste here</button>
+                <button id="cb-paste">Paste here</button>
             </div>
         </div>
     </div>
 
     <div class="output mt-1">
         <p class="output-label">Clipboard activity:</p>
-        <div class="log-panel" id="cb-log"></div>
+        <div class="log-panel" id="cb-log" data-empty="Copy or cut in the source, then paste into the target."></div>
     </div>
 </div>
 
 <!-- TE03 · Editor API -->
 <div class="card">
     <h2>TE03 · Editor API</h2>
-    <p>The mutation and clipboard methods used on this page. Call them on the
-       <code>&lt;web-treeview&gt;</code> element (the facade proxies them to the controller).</p>
+    <p>The mutation and clipboard methods used on this page &mdash; on the
+       <code>&lt;web-treeview&gt;</code> element (and on <code>el.controller</code> / every callback's <code>ctx.controller</code>).</p>
 
     <table class="reference-table">
         <thead>
             <tr><th>Method</th><th>Description</th></tr>
         </thead>
         <tbody>
-            <tr><td><code>addNode(parentPath, data, pathSegment?)</code></td><td>Add a new node under a parent (<code>''</code> = root). Returns <code>{ success, node, error? }</code>.</td></tr>
-            <tr><td><code>removeNode(path)</code></td><td>Remove a single node (and optionally its descendants).</td></tr>
+            <tr><td><code>addNode(parentPath, data, pathSegment?)</code></td><td>Add a node under a parent (<code>''</code> = root). Returns <code>{ success, node, error? }</code>.</td></tr>
             <tr><td><code>updateNode(path, dataUpdates)</code></td><td>Patch a node's data in place (e.g. rename).</td></tr>
-            <tr><td><code>moveNode(sourcePath, targetPath, position)</code></td><td>Move a node. <code>position</code> is <code>'before' | 'after' | 'child'</code>.</td></tr>
-            <tr><td><code>addBranch(parentPath, data[])</code></td><td>Insert several nodes under a parent in one batch.</td></tr>
-            <tr><td><code>replaceBranch(parentPath, data[])</code></td><td>Replace a parent's children with a new set.</td></tr>
-            <tr><td><code>removeBranch(path, { shouldKeepParent? })</code></td><td>Remove a whole subtree (optionally keep the parent).</td></tr>
-            <tr><td><code>removeNodes(paths)</code></td><td>Remove the given paths programmatically (no <code>beforeDeleteCallback</code>, no <code>node-delete</code> — those belong to the Delete key / menu command). Returns <code>{ removed, failed }</code>.</td></tr>
-            <tr><td><code>copyNodes(paths?)</code> / <code>cutNodes(paths?)</code></td><td>Snapshot onto the shared cross-tree clipboard (defaults to the selected set).</td></tr>
-            <tr><td><code>pasteNodes(targetPath, transform?, position?)</code></td><td>Insert clipboard content; returns a <code>PasteResult</code> (<code>{ success, count, skipped }</code>).</td></tr>
-            <tr><td><code>cancelCut()</code> / <code>hasClipboardContent()</code> / <code>getClipboardOperation()</code></td><td>Clear a pending cut; query the clipboard state.</td></tr>
-            <tr><td><code>getSiblings(path)</code> / <code>getChildren(parentPath)</code> / <code>focusedNode</code></td><td>Read the tree structure and focus (used by Move up / down). Also on <code>el.controller</code>.</td></tr>
-            <tr><td><code>selectedPaths</code> / <code>checkedPaths</code> / <code>expandedPaths</code> / <code>focusNode(path)</code></td><td>Selected, checked, expanded state (properties — assign to replace) &amp; focus.</td></tr>
-            <tr><td><code>nodes</code> / <code>getNodeByPath(path)</code></td><td>Current node data (mutations included); look up one node.</td></tr>
-            <tr><td><code>getContextMenuItemsCallback({ node, path, parent, siblings }) =&gt; TreeMenuEntry[]</code></td><td>Build the right-click menu entries for a node (core action items; a leaf closes the menu after its <code>onClick</code>).</td></tr>
+            <tr><td><code>removeNode(path)</code></td><td>Remove a node and its subtree.</td></tr>
+            <tr><td><code>removeNodes(paths)</code></td><td>Remove the given paths programmatically (no <code>beforeDeleteCallback</code>, no <code>node-delete</code>). Returns <code>{ removed, failed }</code>.</td></tr>
+            <tr><td><code>deleteNodes(paths?)</code></td><td>The user's Delete command (the Delete key, the built-in <code>'delete'</code> menu item): the selection, else the focused node &rarr; <code>beforeDeleteCallback</code> &rarr; remove &rarr; <code>node-delete</code>. Returns <code>{ removed, blocked }</code>.</td></tr>
+            <tr><td><code>moveNode(sourcePath, targetPath, position)</code> / <code>moveNodes(paths, targetPath, position)</code></td><td>Move one subtree / a batch. <code>position</code> is <code>'before' | 'after' | 'child'</code>.</td></tr>
+            <tr><td><code>duplicateNode(node, parentPath, transform)</code> / <code>duplicateNodes(paths, targetPath, position, transform?, sourceTree?)</code></td><td>Deep-copy one subtree / a batch (also from another tree); the transform returns the copy's data, or <code>null</code> to skip a node and its subtree.</td></tr>
+            <tr><td><code>addBranch(parentPath, data[])</code> / <code>replaceBranch(parentPath, data[])</code> / <code>removeBranch(path, { shouldKeepParent? })</code></td><td>Batch-insert, replace or remove a parent's children.</td></tr>
+            <tr><td><code>copyNodes(paths?)</code> / <code>cutNodes(paths?)</code></td><td>Snapshot onto the shared cross-tree clipboard (default: the selection, else the focused node). A cut dims its nodes until pasted.</td></tr>
+            <tr><td><code>pasteNodes(targetPath, transform?, position?)</code></td><td>Insert the clipboard; returns a <code>PasteResult</code> (<code>{ success, count, skipped }</code>). A cut pasted into another tree removes the source nodes.</td></tr>
+            <tr><td><code>cancelCut()</code> / <code>hasClipboardContent()</code> / <code>getClipboardOperation()</code></td><td>Drop a pending cut (also <kbd>Esc</kbd>); query the clipboard.</td></tr>
+            <tr><td><code>getNodeByPath(path)</code> / <code>getChildren(parentPath)</code> / <code>getSiblings(path)</code></td><td>Read the structure (Move up / down uses <code>getSiblings</code>).</td></tr>
+            <tr><td><code>nodes</code> / <code>focusedNode</code> / <code>selectedPaths</code> / <code>expandedPaths</code></td><td>Current data (mutations included), focus, selection and expanded set &mdash; properties; assign to replace.</td></tr>
+        </tbody>
+    </table>
+
+    <table class="reference-table mt-1">
+        <thead>
+            <tr><th>Prop / helper</th><th>Description</th></tr>
+        </thead>
+        <tbody>
+            <tr><td><code>nodeOutputTransformationCallback(ctx) =&gt; data</code></td><td>A node <strong>leaving</strong> the tree (copy, cut, copy-drag): clean or redact <code>ctx.data</code> before it reaches the shared clipboard.</td></tr>
+            <tr><td><code>nodeInputTransformationCallback(ctx) =&gt; data | null</code></td><td>A copy <strong>landing</strong> (paste, copy-drop): fresh ids, values, names; <code>null</code> skips the node and its subtree.</td></tr>
+            <tr><td><code>beforePasteCallback(ctx) =&gt; { targetPath?, position? } | false</code></td><td>Batch policy: redirect or block a paste. Its entries are read-only.</td></tr>
+            <tr><td><code>beforeDeleteCallback(ctx) =&gt; string[] | false</code></td><td>Narrow (return the paths to delete) or block the Delete command.</td></tr>
+            <tr><td><code>beforeKeydownCallback(ctx) =&gt; false | void</code></td><td>Runs before the built-in keys; <code>false</code> takes the key (here: <kbd>F2</kbd> = rename).</td></tr>
+            <tr><td><code>enable-keyboard-shortcuts</code></td><td>The built-in <kbd>Ctrl/Cmd+C / X / V</kbd>, <kbd>Delete</kbd> and <kbd>Esc</kbd> (default on).</td></tr>
+            <tr><td><code>uniqueName(base, taken, suffix?)</code></td><td>Exported helper: a collision-free <code>"Name Copy N"</code>.</td></tr>
         </tbody>
     </table>
 
     <div class="note">
-        <p class="note-title">orderMember + move positions</p>
+        <p class="note-title">order-member + move positions</p>
         <p>
-            Set <code>order-member="sortOrder"</code> so before/after moves keep siblings ordered. The
-            move positions are <code>'before'</code>, <code>'after'</code>, and <code>'child'</code>
-            (matching svelte-treeview's DropPosition).
+            Set <code>order-member="sortOrder"</code> so a before / after move keeps its place: the tree
+            writes order values between the neighbours. Without it (and with sorting on) the siblings
+            just re-sort.
         </p>
     </div>
 
     <div class="code-block" data-language="js">
-<pre><code>// Add a child under the focused node (or at root)
-const parent = tree.focusedNode;
-tree.addNode(parent?.path ?? '', {
-  id: Date.now(), path: '', name: 'New Node', icon: '📄', sortOrder: 100
-});
+<pre><code>import { uniqueName, createMenuDivider } from '@keenmate/web-treeview';
 
-// Rename in place
-tree.updateNode(path, { name: 'Renamed' });
+const tree = document.querySelector('web-treeview');   // display-value-member="name" order-member="sortOrder"
+let nextId = 1000;
+
+// Add a child under the focused node (or at root)
+tree.addNode(tree.focusedNode?.path ?? '', { id: nextId++, path: '', name: 'New Node', sortOrder: 100 });
 
 // Move among siblings
-const siblings = tree.getSiblings(path);
-const i = siblings.findIndex(s =&gt; s.path === path);
-if (i &gt; 0) tree.moveNode(path, siblings[i - 1].path, 'before');
+function moveUp(path) {
+  const siblings = tree.getSiblings(path);
+  const i = siblings.findIndex((s) =&gt; s.path === path);
+  if (i &gt; 0) tree.moveNode(path, siblings[i - 1].path, 'before');
+}
 
-// Clipboard: copy selection, paste under a target with fresh ids
-tree.copyNodes();                       // defaults to the selected set
-let nextId = 9000;
-tree.pasteNodes(targetPath, ({ data }) =&gt; ({ ...data, id: nextId++ }), 'child');
+// A node leaving: redact. A copy landing: a fresh id + "Name Copy N" where the name is taken
+tree.nodeOutputTransformationCallback = ({ data }) =&gt; ({ ...data, secret: undefined });
+tree.nodeInputTransformationCallback = ({ data, ...ctx }) =&gt; {
+  const landing = ctx.position === 'child' &amp;&amp; ctx.target?.node
+    ? Object.values(ctx.target.node.children)
+    : (ctx.target?.siblings ?? []);
+  const taken = landing.map((s) =&gt; s.data?.name ?? '');
+  return { ...data, id: nextId++, name: ctx.isRoot ? uniqueName(data.name, taken) : data.name };
+};
 
-// Right-click menu
-import { createMenuDivider } from '@keenmate/web-treeview';
+// The Delete command skips folders with contents
+tree.beforeDeleteCallback = ({ nodes }) =&gt;
+  nodes.filter((n) =&gt; !Object.keys(n.children).length).map((n) =&gt; n.path);
 
+// Right-click menu: own items + the built-in clipboard / delete actions
 tree.getContextMenuItemsCallback = ({ node }) =&gt; [
-  { id: 'rename', icon: '✏️', text: 'Rename', onClick: () =&gt; renameNode(node.path) },
+  { id: 'rename', icon: '✏️', text: 'Rename…', onClick: () =&gt; rename(node.path) },
   createMenuDivider(),
-  { id: 'delete', icon: '🗑️', text: 'Delete', isDanger: true,
-    onClick: () =&gt; tree.removeNode(node.path) },
+  'copy', 'cut', 'paste',
+  createMenuDivider(),
+  'delete'
 ];</code></pre>
     </div>
 </div>
@@ -225,371 +259,732 @@ tree.getContextMenuItemsCallback = ({ node }) =&gt; [
 <!-- TE04 · Business Scenarios -->
 <div class="card">
     <h2>TE04 · Business Scenarios</h2>
-    <p>Three small editors tuned for common real-world shapes. Each is fully interactive &mdash;
-       click a node and use its toolbar.</p>
+    <p>
+        Five ways to persist a tree to a (mock) database. Drag from the shared source tree into the
+        scenario's target tree &mdash; a node from the other tree arrives as a <strong>copy</strong>
+        (<code>beforeDropCallback</code> forces it), which the library places itself; drags inside
+        the target are moves. Every DB call waits 50&ndash;450 ms.
+    </p>
 
-    <div class="card-grid">
-        <!-- Org chart -->
-        <div class="demo-card">
-            <h3>&#128101; Org Chart</h3>
-            <p>Add a direct report under the selected person.</p>
-            <div class="tree-container tree-container-sm">
-                <web-treeview id="sc-org" expand-level="3" click-behavior="select"
-                    order-member="sortOrder" drag-drop-mode="self"></web-treeview>
-            </div>
-            <div class="field-row mt-1">
-                <button onclick="scAdd('sc-org', 'Report', '&#128100;')">Add report</button>
-                <button class="btn-danger" onclick="scRemove('sc-org')">Remove</button>
+    <div class="field-row" role="tablist" id="sc-tabs">
+        <button role="tab" data-scenario="A" data-testid="sc-tab-A">Scenario A</button>
+        <button role="tab" data-scenario="B" data-testid="sc-tab-B">Scenario B</button>
+        <button role="tab" data-scenario="C" data-testid="sc-tab-C">Scenario C</button>
+        <button role="tab" data-scenario="D" data-testid="sc-tab-D">Scenario D</button>
+        <button role="tab" data-scenario="E" data-testid="sc-tab-E">Scenario E</button>
+    </div>
+
+    <div class="demo-area mt-1">
+        <h3 id="sc-title"></h3>
+        <p id="sc-description"></p>
+        <p>Key feature: <code id="sc-feature"></code></p>
+    </div>
+
+    <div class="grid mt-1" style="--grid-min: 280px">
+        <div>
+            <div class="demo-label">Source (drag from here)</div>
+            <div class="tree-container" data-testid="sc-source">
+                <web-treeview id="sc-source"
+                    tree-id="te-sc-source"
+                    display-value-member="name"
+                    order-member="sortOrder"
+                    expand-level="2"
+                    drag-drop-mode="cross"></web-treeview>
             </div>
         </div>
 
-        <!-- File manager -->
-        <div class="demo-card">
-            <h3>&#128193; File Manager</h3>
-            <p>New files/folders land inside the selected folder.</p>
-            <div class="tree-container tree-container-sm">
-                <web-treeview id="sc-files" expand-level="2" click-behavior="select"
-                    order-member="sortOrder" drag-drop-mode="both"></web-treeview>
+        <div>
+            <div class="demo-label">
+                Target &mdash; Scenario <span id="sc-label"></span>
+                <span class="pill pill--warn" data-testid="sc-unsaved" id="sc-unsaved" style="display: none"></span>
             </div>
-            <div class="field-row mt-1">
-                <button onclick="scAdd('sc-files', 'New File', '&#128196;')">New file</button>
-                <button class="secondary" onclick="scAdd('sc-files', 'New Folder', '&#128193;')">New folder</button>
-                <button class="btn-danger" onclick="scRemove('sc-files')">Delete</button>
-            </div>
+            <div class="tree-container" data-testid="sc-target-A"><web-treeview id="sc-A" tree-id="te-sc-A"></web-treeview></div>
+            <div class="tree-container" data-testid="sc-target-B" hidden><web-treeview id="sc-B" tree-id="te-sc-B"></web-treeview></div>
+            <div class="tree-container" data-testid="sc-target-C" hidden><web-treeview id="sc-C" tree-id="te-sc-C"></web-treeview></div>
+            <div class="tree-container" data-testid="sc-target-D" hidden><web-treeview id="sc-D" tree-id="te-sc-D" show-empty-drop-placeholder></web-treeview></div>
+            <div class="tree-container" data-testid="sc-target-E" hidden><web-treeview id="sc-E" tree-id="te-sc-E" show-empty-drop-placeholder></web-treeview></div>
         </div>
+    </div>
 
-        <!-- Category manager -->
-        <div class="demo-card">
-            <h3>&#127991;&#65039; Category Manager</h3>
-            <p>Build a nested product taxonomy.</p>
-            <div class="tree-container tree-container-sm">
-                <web-treeview id="sc-cats" expand-level="2" click-behavior="select"
-                    order-member="sortOrder" drag-drop-mode="both"></web-treeview>
-            </div>
-            <div class="field-row mt-1">
-                <button onclick="scAdd('sc-cats', 'Subcategory', '&#127991;&#65039;')">Add subcategory</button>
-                <button class="secondary" onclick="scRename('sc-cats')">Rename</button>
-                <button class="btn-danger" onclick="scRemove('sc-cats')">Remove</button>
-            </div>
+    <div class="field-row mt-1" id="sc-actions">
+        <span data-for="A"><button data-action="reload">Reload from DB</button></span>
+        <span data-for="A B C"><button class="secondary" data-action="reset">Reset</button></span>
+        <span data-for="B" class="muted">The library places every drop; only the change is saved.</span>
+        <span data-for="C"><button data-action="add-child">Add child</button></span>
+        <span data-for="C"><button class="secondary" data-action="rename">Rename&hellip;</button></span>
+        <span data-for="C"><button class="btn-danger" data-action="delete">Delete</button></span>
+        <span data-for="D"><button data-action="add-root">Add root node</button></span>
+        <span data-for="E"><button data-action="add-item">Add node</button></span>
+        <span data-for="E"><button data-action="save-all" id="sc-save-all">Save all (0 unsaved)</button></span>
+        <span data-for="D E"><button class="secondary" data-action="reset">Clear all</button></span>
+    </div>
+
+    <div class="output mt-1">
+        <p class="output-label">Activity log &mdash; Scenario <span id="sc-log-label"></span>:</p>
+        <div class="log-panel" id="sc-log" data-empty="No activity yet. Drag from the source or use the buttons."></div>
+    </div>
+
+    <details class="mt-1">
+        <summary>Mock database (<span id="sc-db-count">0</span> records)</summary>
+        <div class="output">
+            <pre data-testid="sc-db" id="sc-db"></pre>
         </div>
+    </details>
+
+    <h3 class="mt-1">Code &mdash; Scenario <span id="sc-code-label"></span></h3>
+    <div class="code-block" data-language="js" data-scenario-code="A">
+<pre><code>// Scenario A: save, then reload the whole tree — keeping the expanded state
+tree.onNodeDrop = async () =&gt; {
+  const saved = tree.expandedPaths;
+  await saveToDatabase(tree.nodes);               // tree.nodes = the current rows
+  tree.nodes = await loadFromDatabase();          // full redraw
+  tree.expandedPaths = saved;                     // restore
+};</code></pre>
+    </div>
+    <div class="code-block" data-language="js" data-scenario-code="B" hidden>
+<pre><code>// Scenario B: the library placed the drop — save just that
+tree.beforeDropCallback = ({ dragged }) =&gt;           // from another tree → copy
+  dragged[0]?.node?.treeId === 'my-tree' ? undefined : { operation: 'copy' };
+
+tree.nodeInputTransformationCallback = ({ data }) =&gt; ({ ...data, id: nextId++ });
+
+tree.onNodeDrop = async ({ dropped }) =&gt; {
+  await saveToDatabase(dropped.map((ref) =&gt; ref.node.data));   // no reload
+};</code></pre>
+    </div>
+    <div class="code-block" data-language="js" data-scenario-code="C" hidden>
+<pre><code>// Scenario C: each operation saved on its own
+const result = tree.addNode(parentPath, newData);
+if (result.success) await insertRow(result.node.data);
+
+if (tree.updateNode(path, { name }).success) await updateRow(id, { name });
+
+if (tree.removeNode(path).success) await deleteRow(id);
+
+// A drop copies only the dragged node: null skips its children
+tree.nodeInputTransformationCallback = ({ data, isRoot }) =&gt;
+  isRoot ? { ...data, id: nextId++ } : null;</code></pre>
+    </div>
+    <div class="code-block" data-language="js" data-scenario-code="D" hidden>
+<pre><code>// Scenario D: start empty, save each node as it lands
+// &lt;web-treeview tree-id="my-tree" show-empty-drop-placeholder&gt;
+tree.renderEmptyZoneCallback = () =&gt; '&lt;div&gt;Drag items here or click "Add root node"&lt;/div&gt;';
+tree.beforeDropCallback = ({ dragged }) =&gt; dragged[0]?.node?.treeId === 'my-tree' ? undefined : { operation: 'copy' };
+tree.nodeInputTransformationCallback = ({ data, isRoot }) =&gt; isRoot ? { ...data, id: nextId++ } : null;
+tree.onNodeDrop = ({ dropped }) =&gt; insertRows(dropped.map((ref) =&gt; ref.node.data));</code></pre>
+    </div>
+    <div class="code-block" data-language="js" data-scenario-code="E" hidden>
+<pre><code>// Scenario E: build without saving, then one batch
+tree.onNodeDrop = ({ dropped }) =&gt; {
+  unsaved += dropped.length;                      // nothing saved yet
+};
+
+async function saveAll() {
+  await saveBatchToDatabase(tree.nodes);          // tree.nodes = the current rows
+  unsaved = 0;
+}</code></pre>
     </div>
 </div>
 
 <script type="module">
-    import { createMenuDivider } from '/src/index.ts';
+    import { uniqueName, createMenuDivider } from '/src/index.ts';
+    import { appendLogLine } from '@keenmate/web-components-devkit/examples';
 
-    // ── Sample data ──────────────────────────────────────────────────
+    const $ = (id) => document.getElementById(id);
+    const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+    // Timeline line (time · operation · detail) — the kit's event log.
+    const logTo = (panel) => (name, detail, variant) => appendLogLine(panel, { name, detail, variant });
+
+    // ════════════════════════════════════════════════════════════════════
+    // TE01 · Interactive Tree Editor
+    // ════════════════════════════════════════════════════════════════════
 
     function editorData() {
         return [
-            { id: 1, path: '1', name: 'Root Folder', icon: '📁', sortOrder: 10 },
-            { id: 2, path: '1.1', name: 'Documents', icon: '📂', sortOrder: 10 },
-            { id: 8, path: '1.1.1', name: 'Report.pdf', icon: '📄', sortOrder: 10 },
-            { id: 9, path: '1.1.2', name: 'Notes.txt', icon: '📄', sortOrder: 20 },
-            { id: 10, path: '1.1.3', name: 'Budget.xlsx', icon: '📄', sortOrder: 30 },
-            { id: 3, path: '1.2', name: 'Images', icon: '📂', sortOrder: 20 },
-            { id: 11, path: '1.2.1', name: 'Vacation.jpg', icon: '🖼️', sortOrder: 10 },
-            { id: 12, path: '1.2.2', name: 'Logo.png', icon: '🖼️', sortOrder: 20 },
-            { id: 4, path: '1.3', name: 'Music', icon: '📂', sortOrder: 30 },
-            { id: 14, path: '1.3.1', name: 'Chill Mix.mp3', icon: '🎵', sortOrder: 10 },
-            { id: 5, path: '2', name: 'Projects', icon: '📁', sortOrder: 20 },
-            { id: 6, path: '2.1', name: 'Web App', icon: '📂', sortOrder: 10 },
-            { id: 16, path: '2.1.1', name: 'index.html', icon: '📄', sortOrder: 10 },
-            { id: 17, path: '2.1.2', name: 'styles.css', icon: '📄', sortOrder: 20 },
-            { id: 7, path: '2.2', name: 'Mobile App', icon: '📂', sortOrder: 20 },
-            { id: 19, path: '2.2.1', name: 'Main.swift', icon: '📄', sortOrder: 10 }
+            { id: 1, path: '1', name: 'Root Folder', type: 'folder', icon: '📁', sortOrder: 10 },
+            { id: 2, path: '1.1', name: 'Documents', type: 'folder', icon: '📂', sortOrder: 10 },
+            { id: 8, path: '1.1.1', name: 'Report.pdf', type: 'file', icon: '📄', sortOrder: 10, secret: 'sk-report-001' },
+            { id: 9, path: '1.1.2', name: 'Notes.txt', type: 'file', icon: '📄', sortOrder: 20 },
+            { id: 10, path: '1.1.3', name: 'Budget.xlsx', type: 'file', icon: '📄', sortOrder: 30, secret: 'sk-budget-002' },
+            { id: 3, path: '1.2', name: 'Images', type: 'folder', icon: '📂', sortOrder: 20 },
+            { id: 11, path: '1.2.1', name: 'Vacation.jpg', type: 'image', icon: '🖼️', sortOrder: 10 },
+            { id: 12, path: '1.2.2', name: 'Logo.png', type: 'image', icon: '🖼️', sortOrder: 20 },
+            { id: 13, path: '1.2.3', name: 'Screenshot.png', type: 'image', icon: '🖼️', sortOrder: 30 },
+            { id: 4, path: '1.3', name: 'Music', type: 'folder', icon: '📂', sortOrder: 30 },
+            { id: 14, path: '1.3.1', name: 'Chill Mix.mp3', type: 'audio', icon: '🎵', sortOrder: 10 },
+            { id: 15, path: '1.3.2', name: 'Focus.mp3', type: 'audio', icon: '🎵', sortOrder: 20 },
+            { id: 5, path: '2', name: 'Projects', type: 'folder', icon: '📁', sortOrder: 20 },
+            { id: 6, path: '2.1', name: 'Web App', type: 'folder', icon: '📂', sortOrder: 10 },
+            { id: 16, path: '2.1.1', name: 'index.html', type: 'file', icon: '📄', sortOrder: 10, secret: 'sk-index-003' },
+            { id: 17, path: '2.1.2', name: 'styles.css', type: 'file', icon: '📄', sortOrder: 20 },
+            { id: 18, path: '2.1.3', name: 'app.js', type: 'file', icon: '📄', sortOrder: 30 },
+            { id: 7, path: '2.2', name: 'Mobile App', type: 'folder', icon: '📂', sortOrder: 20 },
+            { id: 19, path: '2.2.1', name: 'Main.swift', type: 'file', icon: '📄', sortOrder: 10 },
+            { id: 20, path: '2.2.2', name: 'icon.png', type: 'image', icon: '🖼️', sortOrder: 20 }
         ];
     }
 
-    const sourceData = [
-        { id: 101, path: '1', name: 'Documents', icon: '📁', sortOrder: 10 },
-        { id: 102, path: '1.1', name: 'Q1 Report.pdf', icon: '📄', sortOrder: 10 },
-        { id: 103, path: '1.2', name: 'Q2 Report.pdf', icon: '📄', sortOrder: 20 },
-        { id: 104, path: '2', name: 'Images', icon: '📁', sortOrder: 20 },
-        { id: 105, path: '2.1', name: 'logo.png', icon: '🖼️', sortOrder: 10 },
-        { id: 106, path: '2.2', name: 'banner.jpg', icon: '🖼️', sortOrder: 20 }
-    ];
+    const ICON_TYPES = { '📄': 'file', '📁': 'folder', '📂': 'folder', '🖼️': 'image', '🎵': 'audio', '📝': 'note' };
+    const isFolder = (node) => node?.data?.type === 'folder';
 
-    const targetData = [
-        { id: 201, path: '1', name: 'Inbox', icon: '📁', sortOrder: 10 },
-        { id: 202, path: '1.1', name: 'Unread', icon: '📂', sortOrder: 10 },
-        { id: 203, path: '2', name: 'Archive', icon: '📁', sortOrder: 20 }
-    ];
-
-    const orgData = [
-        { id: 1, path: '1', name: 'CEO - Alice', icon: '👤', sortOrder: 10 },
-        { id: 2, path: '1.1', name: 'CTO - Bob', icon: '👤', sortOrder: 10 },
-        { id: 3, path: '1.1.1', name: 'Dev Lead - Charlie', icon: '👤', sortOrder: 10 },
-        { id: 4, path: '1.1.2', name: 'QA Lead - Grace', icon: '👤', sortOrder: 20 },
-        { id: 5, path: '1.2', name: 'CFO - Ivy', icon: '👤', sortOrder: 20 }
-    ];
-
-    const filesData = [
-        { id: 1, path: '1', name: 'src', icon: '📁', sortOrder: 10 },
-        { id: 2, path: '1.1', name: 'index.html', icon: '📄', sortOrder: 10 },
-        { id: 3, path: '1.2', name: 'app.js', icon: '📄', sortOrder: 20 },
-        { id: 4, path: '2', name: 'assets', icon: '📁', sortOrder: 20 },
-        { id: 5, path: '2.1', name: 'logo.png', icon: '🖼️', sortOrder: 10 }
-    ];
-
-    const catsData = [
-        { id: 1, path: '1', name: 'Electronics', icon: '🏷️', sortOrder: 10 },
-        { id: 2, path: '1.1', name: 'Phones', icon: '🏷️', sortOrder: 10 },
-        { id: 3, path: '1.2', name: 'Laptops', icon: '🏷️', sortOrder: 20 },
-        { id: 4, path: '2', name: 'Clothing', icon: '🏷️', sortOrder: 20 },
-        { id: 5, path: '2.1', name: 'Men', icon: '🏷️', sortOrder: 10 }
-    ];
-
-    const treeConfig = { idMember: 'id', pathMember: 'path', displayValueMember: 'name' };
-
-    // Default render folds the per-node icon in front of the label.
-    function iconLabel(node) {
-        return `${node.data?.icon ?? ''} ${node.data?.name ?? ''}`.trim();
-    }
+    // The node row lives in the tree's shadow root — its extra styling goes in with customStyles.
+    const NODE_STYLES = `
+        .te-node__type { margin-left: 0.35rem; font-size: 0.7rem; color: var(--kmwc-text-color-3); }
+        .te-node__secret { margin-left: 0.35rem; padding: 0 0.3rem; border-radius: var(--kmwc-radius-sm);
+            font-family: var(--kmwc-mono-font-family); font-size: 0.65rem; color: var(--kmwc-warning-color);
+            background: color-mix(in srgb, var(--kmwc-warning-color) 14%, transparent); }
+        .te-id { color: var(--kmwc-text-color-3); font-family: var(--kmwc-mono-font-family); }
+        .te-empty { padding: 2rem; text-align: center; color: var(--kmwc-accent-color); }
+        .te-empty__icon { margin: 0; font-size: 2rem; }
+    `;
 
     customElements.whenDefined('web-treeview').then(() => {
-        // ════════════════════════════════════════════════════════════
-        // TE01 · Interactive Tree Editor
-        // ════════════════════════════════════════════════════════════
-        const tree = document.getElementById('te-tree');
-        let data = editorData();
+        const tree = $('te-tree');
+        const log = logTo($('te-log'));
+        const warningEl = $('te-warning');
         let nextId = 500;
 
-        Object.assign(tree, treeConfig);
-        tree.renderNodeCallback = ({ node }) => document.createTextNode(iconLabel(node));
-        tree.nodes = data;
-
-        const logEl = document.getElementById('te-log');
-        const warnEl = document.getElementById('te-warning');
-        let warnTimer;
-
-        function addLog(msg) {
-            const entry = document.createElement('div');
-            entry.className = 'event-entry';
-            entry.textContent = `${new Date().toLocaleTimeString()} - ${msg}`;
-            logEl.prepend(entry);
-        }
-        function showWarning(msg) {
-            warnEl.textContent = msg;
-            warnEl.style.display = 'block';
-            clearTimeout(warnTimer);
-            warnTimer = setTimeout(() => { warnEl.style.display = 'none'; }, 4000);
+        let warningTimer;
+        function showWarning(message) {
+            warningEl.textContent = message;
+            warningEl.hidden = false;
+            clearTimeout(warningTimer);
+            warningTimer = setTimeout(() => { warningEl.hidden = true; }, 4000);
         }
 
-        function focused() { return tree.focusedNode; }
-
-        function refreshState() {
-            const all = tree.nodes;
-            document.getElementById('te-json').textContent = JSON.stringify(
-                all.map(d => ({ path: d.path, name: d.name, sortOrder: d.sortOrder })), null, 2
-            );
-            document.getElementById('te-count').textContent = `${all.length} nodes`;
+        // Live tree data — tree.nodes holds the current rows after every mutation.
+        function refreshData() {
+            const rows = tree.nodes;
+            $('te-json').textContent = JSON.stringify(
+                rows.map(({ path, name, sortOrder, secret }) => ({ path, name, sortOrder, ...(secret ? { secret } : {}) })), null, 2);
+            $('te-count').textContent = `${rows.length} nodes`;
         }
 
-        function refreshFocusLabel() {
-            const n = focused();
-            document.getElementById('te-focused').textContent = n ? `${n.data?.name} (${n.path})` : '(none)';
-            document.getElementById('te-add-help').textContent = n
-                ? `Adding under: ${n.data?.name}` : 'Adding at root level';
+        function refreshFocus() {
+            const n = tree.focusedNode;
+            $('te-focused').textContent = n ? `${n.data?.name} (${n.path})` : '(none)';
+            $('te-add-help').textContent = n ? `Adding under: ${n.data?.name}` : 'Adding at root level';
         }
 
-        tree.addEventListener('focus-change', refreshFocusLabel);
-        tree.addEventListener('nodes-change', refreshState);
+        const newNode = (name, icon) => ({ id: nextId++, path: '', name, type: ICON_TYPES[icon] ?? 'file', icon, sortOrder: 100 });
 
-        function newNode(name, icon) {
-            return { id: nextId++, path: '', name, icon, sortOrder: 100 };
+        function add(parentPath, name, icon, where) {
+            const result = tree.addNode(parentPath, newNode(name, icon));
+            if (result.success) log('add', `Added "${name}" ${where}`);
+            else showWarning(String(result.error ?? 'Add failed'));
+            return result.success;
         }
 
-        window.addChild = () => {
-            const name = (document.getElementById('te-name').value || '').trim();
-            const icon = document.getElementById('te-icon').value;
-            if (!name) { showWarning('Enter a node name first'); return; }
-            const parent = focused();
-            const res = tree.addNode(parent?.path ?? '', newNode(name, icon));
-            if (res.success) {
-                addLog(`Added "${name}"${parent ? ` under "${parent.data?.name}"` : ' at root'}`);
-                document.getElementById('te-name').value = '';
-                refreshState();
-            } else {
-                showWarning(res.error || 'Add failed');
-            }
-        };
+        // A file can't hold children — a new child of a file lands beside it.
+        function addChild() {
+            const name = $('te-name').value.trim();
+            if (!name) return showWarning('Enter a node name first');
+            const focused = tree.focusedNode;
+            const parent = focused && !isFolder(focused) ? tree.getNodeByPath(focused.parentPath ?? '') : focused;
+            if (add(parent?.path ?? '', name, $('te-icon').value, parent ? `under "${parent.data?.name}"` : 'at root')) $('te-name').value = '';
+        }
 
-        window.addSibling = () => {
-            const name = (document.getElementById('te-name').value || '').trim();
-            const icon = document.getElementById('te-icon').value;
-            if (!name) { showWarning('Enter a node name first'); return; }
-            const node = focused();
-            const parentPath = node ? (node.parentPath ?? '') : '';
-            const res = tree.addNode(parentPath, newNode(name, icon));
-            if (res.success) {
-                addLog(`Added sibling "${name}"`);
-                document.getElementById('te-name').value = '';
-                refreshState();
-            } else {
-                showWarning(res.error || 'Add failed');
-            }
-        };
+        function addSibling() {
+            const name = $('te-name').value.trim();
+            if (!name) return showWarning('Enter a node name first');
+            const focused = tree.focusedNode;
+            if (add(focused?.parentPath ?? '', name, $('te-icon').value, focused ? `beside "${focused.data?.name}"` : 'at root')) $('te-name').value = '';
+        }
 
-        window.renameNode = (path) => {
-            const node = path ? tree.getNodeByPath(path) : focused();
-            if (!node) { showWarning('Select a node to rename'); return; }
-            const name = prompt('Rename node:', node.data?.name ?? '');
-            if (name == null || !name.trim()) return;
-            const res = tree.updateNode(node.path, { name: name.trim() });
-            if (res.success) { addLog(`Renamed to "${name.trim()}"`); refreshState(); }
-        };
+        function rename(path = tree.focusedNode?.path) {
+            const node = path ? tree.getNodeByPath(path) : null;
+            if (!node) return showWarning('Select a node to rename');
+            const name = prompt('Rename node:', node.data?.name ?? '')?.trim();
+            if (!name) return;
+            if (tree.updateNode(node.path, { name }).success) log('rename', `Renamed to "${name}"`);
+        }
 
-        window.deleteFocused = (path) => {
-            const node = path ? tree.getNodeByPath(path) : focused();
-            if (!node) { showWarning('Select a node to delete'); return; }
-            const name = node.data?.name;
-            const res = tree.removeNode(node.path);
-            if (res.success) { addLog(`Deleted "${name}"`); refreshState(); refreshFocusLabel(); }
-            else showWarning(res.error || 'Delete failed');
-        };
+        // The same Delete command as the Delete key and the menu: the selection, else the focused
+        // node — so beforeDeleteCallback guards it too.
+        function deleteSelected() {
+            if (!tree.focusedNode && tree.getSelectedNodes().length === 0) return showWarning('Select a node to delete');
+            tree.deleteNodes();
+        }
 
-        function move(dir) {
-            const node = focused();
-            if (!node) { showWarning('Select a node to move'); return; }
+        function move(dir, path = tree.focusedNode?.path) {
+            const node = path ? tree.getNodeByPath(path) : null;
+            if (!node) return showWarning('Select a node to move');
             const siblings = tree.getSiblings(node.path);
-            const i = siblings.findIndex(s => s.path === node.path);
-            if (dir < 0 && i <= 0) { addLog('Already at top'); return; }
-            if (dir > 0 && i >= siblings.length - 1) { addLog('Already at bottom'); return; }
+            const i = siblings.findIndex((s) => s.path === node.path);
             const target = siblings[i + dir];
+            if (!target) return log('move', dir < 0 ? 'Already at top' : 'Already at bottom', 'warning');
             const position = dir < 0 ? 'before' : 'after';
-            const res = tree.moveNode(node.path, target.path, position);
-            if (res.success) { addLog(`Moved "${node.data?.name}" ${position} "${target.data?.name}"`); refreshState(); }
-            else showWarning(res.error || 'Move failed');
+            const name = node.data?.name;
+            const result = tree.moveNode(node.path, target.path, position);
+            if (result.success) log('move', `Moved "${name}" ${position} "${target.data?.name}"`);
+            else showWarning(String(result.error ?? 'Move failed'));
         }
-        window.moveUp = () => move(-1);
-        window.moveDown = () => move(1);
 
-        window.exportConsole = () => {
-            const all = tree.nodes;
-            console.log('Exported tree data:', all);
-            addLog(`Exported ${all.length} nodes to console`);
-        };
-
-        window.resetEditor = () => {
-            data = editorData();
-            nextId = 500;
-            tree.nodes = data;
-            logEl.innerHTML = '';
-            addLog('Tree reset to initial state');
-            refreshState();
-            refreshFocusLabel();
-        };
-
-        // Right-click context menu — same actions as the toolbar.
-        tree.getContextMenuItemsCallback = ({ node }) => [
-            { id: 'add', icon: '➕', text: 'Add child…', onClick: () => {
-                tree.focusNode(node.path);
-                const name = prompt('Child name:', 'New Node');
-                if (name && name.trim()) {
-                    tree.addNode(node.path, newNode(name.trim(), '📄'));
-                    addLog(`Added "${name.trim()}" under "${node.data?.name}"`);
-                    refreshState();
+        Object.assign(tree, {
+            customStyles: NODE_STYLES,
+            renderNodeCallback: ({ node }) => {
+                const d = node.data ?? {};
+                return `<span class="te-node">${escapeHtml(d.icon)} ${escapeHtml(d.name)} `
+                    + `<span class="te-node__type">${escapeHtml(d.type)}</span>`
+                    + (d.secret ? ` <span class="te-node__secret">${escapeHtml(d.secret)}</span>` : '')
+                    + `</span>`;
+            },
+            getAllowedDropPositionsCallback: ({ node }) => (isFolder(node) ? undefined : ['before', 'after']),
+            // A node LEAVING the tree (copy / cut / copy-drag): redact the secret before it lands
+            // on the shared clipboard. The original keeps it.
+            nodeOutputTransformationCallback: ({ data }) => (data.secret ? { ...data, secret: '🔒 redacted' } : data),
+            // A copy LANDING (paste / copy-drag): a fresh id, and "Name Copy N" for a root whose
+            // name is taken where it lands.
+            nodeInputTransformationCallback: ({ data, ...ctx }) => {
+                const landing = ctx.position === 'child' && ctx.target?.node
+                    ? Object.values(ctx.target.node.children) : (ctx.target?.siblings ?? []);
+                const taken = landing.map((s) => s.data?.name ?? '');
+                return { ...data, id: nextId++, name: ctx.isRoot ? uniqueName(data.name, taken) : data.name };
+            },
+            // Ctrl+C then Ctrl+V on the copied node itself = duplicate in place: paste into its parent.
+            beforePasteCallback: (ctx) => {
+                if (ctx.operation !== 'copy' || !ctx.target.path) return;
+                if (ctx.entries.some((e) => e.sourcePath === ctx.target.path)) {
+                    return { targetPath: ctx.target.node?.parentPath ?? '', position: 'child' };
                 }
-            } },
-            { id: 'rename', icon: '✏️', text: 'Rename…', shortcut: 'F2', onClick: () => window.renameNode(node.path) },
-            createMenuDivider(),
-            { id: 'up', icon: '⬆️', text: 'Move up', onClick: () => { tree.focusNode(node.path); move(-1); } },
-            { id: 'down', icon: '⬇️', text: 'Move down', onClick: () => { tree.focusNode(node.path); move(1); } },
-            createMenuDivider(),
-            { id: 'delete', icon: '🗑️', text: 'Delete', isDanger: true, onClick: () => window.deleteFocused(node.path) },
+            },
+            // A folder with contents can't be deleted — empty it first.
+            beforeDeleteCallback: ({ nodes }) => {
+                const kept = nodes.filter((n) => Object.keys(n.children ?? {}).length === 0);
+                const blocked = nodes.length - kept.length;
+                if (blocked > 0) showWarning(`Skipped ${blocked} node(s) with subnodes — remove their contents first`);
+                return kept.length ? kept.map((n) => n.path) : false;
+            },
+            // Images don't belong in Documents.
+            beforeDropCallback: ({ target, dragged, position }) => {
+                if (position === 'child' && target?.node?.data?.name === 'Documents' && dragged.some((d) => d.node?.data?.type === 'image')) {
+                    showWarning('Images cannot be dropped into Documents');
+                    log('drop', 'Image into Documents — rejected', 'warning');
+                    return false;
+                }
+            },
+            // F2 renames the focused node (beforeKeydownCallback runs before the built-in keys).
+            beforeKeydownCallback: ({ event }) => {
+                if (event.key === 'F2' && tree.focusedNode) {
+                    rename(tree.focusedNode.path);
+                    return false;
+                }
+            },
+            getContextMenuItemsCallback: ({ node }) => [
+                {
+                    id: 'add', icon: '➕', text: 'Add child…', isDisabled: !isFolder(node),
+                    onClick: () => {
+                        const name = prompt('Child name:', 'New Node')?.trim();
+                        if (name) add(node.path, name, '📄', `under "${node.data?.name}"`);
+                    }
+                },
+                { id: 'rename', icon: '✏️', text: 'Rename…', shortcut: 'F2', onClick: () => rename(node.path) },
+                createMenuDivider(),
+                'copy', 'cut', 'paste',
+                createMenuDivider(),
+                { id: 'up', icon: '⬆️', text: 'Move up', onClick: () => move(-1, node.path) },
+                { id: 'down', icon: '⬇️', text: 'Move down', onClick: () => move(1, node.path) },
+                createMenuDivider(),
+                'delete'
+            ],
+            onNodeDrop: ({ dragged, dropped, target, position, operation }) => {
+                const names = dragged.map((d) => `"${d.node?.data?.name ?? d.path}"`).join(', ');
+                const verb = operation === 'copy' ? 'Copied' : 'Moved';
+                log('drop', `${verb} ${names} ${position} "${target?.node?.data?.name ?? 'root'}" (${dropped?.length ?? 0} placed)`);
+            },
+            onNodeCopy: ({ paths }) => log('copy', `Copied ${paths.length} node(s)`),
+            onNodeCut: ({ paths }) => log('cut', `Cut ${paths.length} node(s) — paste to move them`),
+            onNodePaste: (r) => log('paste', r.success ? `Pasted ${r.count} node(s)${r.skipped ? `, skipped ${r.skipped}` : ''}` : `Paste failed: ${r.error}`, r.success ? undefined : 'danger'),
+            onNodeDelete: ({ paths }) => log('delete', `Deleted ${paths.length} node(s)`),
+            onNodesChange: refreshData,
+            onFocusChange: refreshFocus,
+            nodes: editorData()
+        });
+
+        $('te-name').addEventListener('keydown', (e) => { if (e.key === 'Enter') addChild(); });
+        $('te-add-child').addEventListener('click', addChild);
+        $('te-add-sibling').addEventListener('click', addSibling);
+        $('te-rename').addEventListener('click', () => rename());
+        $('te-delete').addEventListener('click', deleteSelected);
+        $('te-up').addEventListener('click', () => move(-1));
+        $('te-down').addEventListener('click', () => move(1));
+        $('te-export').addEventListener('click', () => {
+            console.log('Exported tree data:', tree.nodes);
+            log('export', `Exported ${tree.nodes.length} nodes to console`);
+        });
+        $('te-reset').addEventListener('click', () => {
+            tree.nodes = editorData();
+            nextId = 500;
+            $('te-log').replaceChildren();
+            log('reset', 'Tree reset to initial state');
+            refreshData();
+            refreshFocus();
+        });
+
+        refreshData();
+        refreshFocus();
+
+        // ════════════════════════════════════════════════════════════════════
+        // TE02 · Clipboard Between Trees
+        // ════════════════════════════════════════════════════════════════════
+        const clipSource = $('cb-source');
+        const clipTarget = $('cb-target');
+        const clipLog = logTo($('cb-log'));
+        let clipCount = 0;
+        let clipNextId = 9000;
+
+        // The clipboard is shared by every tree on the page; read its state after each action.
+        function refreshClipboard() {
+            const op = clipSource.hasClipboardContent() ? (clipSource.getClipboardOperation() ?? null) : null;
+            if (!op) clipCount = 0;
+            $('cb-op').textContent = op ?? 'empty';
+            $('cb-info').textContent = op ? `(${clipCount} node(s))` : '';
+        }
+
+        const fileTreeOptions = {
+            renderNodeCallback: ({ node }) => `${escapeHtml(node.data?.icon)} ${escapeHtml(node.data?.name)}`,
+            getAllowedDropPositionsCallback: ({ node }) => (node.data?.icon === '📁' ? undefined : ['before', 'after']),
+            nodeInputTransformationCallback: ({ data }) => ({ ...data, id: clipNextId++ }),
+            onNodeCopy: ({ paths }) => { clipCount = paths.length; clipLog('copy', `Copied ${paths.length} node(s)`); refreshClipboard(); },
+            onNodeCut: ({ paths }) => { clipCount = paths.length; clipLog('cut', `Cut ${paths.length} node(s) — paste to move them`); refreshClipboard(); },
+            onNodePaste: (r) => {
+                clipLog('paste', r.success ? `Pasted ${r.count} node(s)` : `Paste failed: ${r.error}`, r.success ? undefined : 'danger');
+                refreshClipboard();
+            }
+        };
+
+        Object.assign(clipSource, fileTreeOptions, {
+            nodes: [
+                { id: 101, path: '1', name: 'Documents', icon: '📁', sortOrder: 10 },
+                { id: 102, path: '1.1', name: 'Q1 Report.pdf', icon: '📄', sortOrder: 10 },
+                { id: 103, path: '1.2', name: 'Q2 Report.pdf', icon: '📄', sortOrder: 20 },
+                { id: 104, path: '2', name: 'Images', icon: '📁', sortOrder: 20 },
+                { id: 105, path: '2.1', name: 'logo.png', icon: '🖼️', sortOrder: 10 },
+                { id: 106, path: '2.2', name: 'banner.jpg', icon: '🖼️', sortOrder: 20 }
+            ]
+        });
+        Object.assign(clipTarget, fileTreeOptions, {
+            nodes: [
+                { id: 201, path: '1', name: 'Inbox', icon: '📁', sortOrder: 10 },
+                { id: 202, path: '1.1', name: 'Unread', icon: '📁', sortOrder: 10 },
+                { id: 203, path: '2', name: 'Archive', icon: '📁', sortOrder: 20 }
+            ]
+        });
+
+        $('cb-copy').addEventListener('click', () => clipSource.copyNodes());
+        $('cb-cut').addEventListener('click', () => clipSource.cutNodes());
+        $('cb-cancel').addEventListener('click', () => {
+            clipSource.cancelCut();
+            clipLog('cut', 'Cut cancelled');
+            refreshClipboard();
+        });
+        $('cb-paste').addEventListener('click', () => {
+            if (!clipTarget.hasClipboardContent()) return clipLog('paste', 'Clipboard is empty — copy or cut in the source first', 'warning');
+            clipTarget.pasteNodes(clipTarget.focusedNode?.path ?? '');
+        });
+        // Esc (cancel cut) and Ctrl+V change the clipboard from the keyboard → re-read it.
+        $('cb-grid').addEventListener('keyup', refreshClipboard);
+        refreshClipboard();
+
+        // ════════════════════════════════════════════════════════════════════
+        // TE04 · Business Scenarios (mock DB)
+        // ════════════════════════════════════════════════════════════════════
+        const SCENARIOS = {
+            A: {
+                title: 'Full Redraw + State Preservation',
+                description: 'Every change is saved to the DB, then the whole tree is reloaded from it. The expanded state survives the reload: save it before, assign it back after.',
+                keyFeature: 'expandedPaths'
+            },
+            B: {
+                title: 'Partial Redraw (Recommended)',
+                description: 'The library places every drop itself (a same-tree move, a cross-tree copy). Only the change is saved — no reload.',
+                keyFeature: 'onNodeDrop → ctx.dropped'
+            },
+            C: {
+                title: 'Individual CRUD Operations',
+                description: 'Add, rename and delete nodes, each saved to the DB at once. A drop copies only the dragged node (the input transform skips its children).',
+                keyFeature: 'addNode() / updateNode() / removeNode()'
+            },
+            D: {
+                title: 'Empty Tree + Build One by One',
+                description: 'Start empty: drag nodes in from the source or add roots by hand. Each node is saved as it lands.',
+                keyFeature: 'show-empty-drop-placeholder + addNode()'
+            },
+            E: {
+                title: 'Batch Create Then Save',
+                description: 'Build the structure without saving anything, then "Save All" writes the current rows in one batch.',
+                keyFeature: 'nodes (current state)'
+            }
+        };
+
+        const projectsData = () => [
+            { id: 100, path: '1', name: 'Projects', icon: '📁', sortOrder: 10 },
+            { id: 101, path: '1.1', name: 'Project Alpha', icon: '📁', sortOrder: 10 },
+            { id: 102, path: '1.1.1', name: 'Specs.doc', icon: '📄', sortOrder: 10 },
+            { id: 103, path: '1.1.2', name: 'Design.fig', icon: '🎨', sortOrder: 20 },
+            { id: 104, path: '1.2', name: 'Project Beta', icon: '📁', sortOrder: 20 },
+            { id: 105, path: '1.2.1', name: 'README.md', icon: '📄', sortOrder: 10 },
+            { id: 106, path: '2', name: 'Archive', icon: '📁', sortOrder: 20 },
+            { id: 107, path: '2.1', name: 'Old Files', icon: '📁', sortOrder: 10 },
+            { id: 108, path: '2.1.1', name: 'Legacy.zip', icon: '📦', sortOrder: 10 }
         ];
 
-        refreshState();
-        refreshFocusLabel();
+        const cloneRows = (rows) => rows.map((r) => ({ ...r }));
+        const scenarioRow = ({ node }) => `<span><small class="te-id">[${escapeHtml(node.data?.id)}]</small> ${escapeHtml(node.data?.icon)} ${escapeHtml(node.data?.name)}</span>`;
+        const isFileFolder = (node) => node?.data?.icon === '📁';
+        const folderPositions = ({ node }) => (isFileFolder(node) ? undefined : ['before', 'after']);
 
-        // ════════════════════════════════════════════════════════════
-        // TE02 · Multi-select & Clipboard
-        // ════════════════════════════════════════════════════════════
-        const source = document.getElementById('cb-source');
-        const target = document.getElementById('cb-target');
-        let cbNextId = 9000;
-
-        Object.assign(source, treeConfig);
-        source.renderNodeCallback = ({ node }) => document.createTextNode(iconLabel(node));
-        source.nodes = JSON.parse(JSON.stringify(sourceData));
-
-        Object.assign(target, treeConfig);
-        target.renderNodeCallback = ({ node }) => document.createTextNode(iconLabel(node));
-        target.nodes = JSON.parse(JSON.stringify(targetData));
-
-        const cbLog = document.getElementById('cb-log');
-        function addCbLog(msg) {
-            const entry = document.createElement('div');
-            entry.className = 'event-entry';
-            entry.textContent = `${new Date().toLocaleTimeString()} - ${msg}`;
-            cbLog.prepend(entry);
+        // Simulated DB round-trip, 50–450 ms.
+        async function latency() {
+            const ms = Math.floor(Math.random() * 400) + 50;
+            await new Promise((r) => setTimeout(r, ms));
+            return ms;
         }
-        function updateClipboardStatus() {
-            const has = source.hasClipboardContent?.() || target.hasClipboardContent?.();
-            const op = source.getClipboardOperation?.() ?? target.getClipboardOperation?.();
-            document.getElementById('cb-op').textContent = has ? op : 'empty';
-            document.getElementById('cb-info').textContent = has
-                ? `(${source.checkedPaths.length || source.selectedPaths.length || '?'} entries)` : '';
+        const microtask = () => new Promise((r) => setTimeout(r, 0));
+
+        // The source only gives: nothing can be dropped on it.
+        Object.assign($('sc-source'), {
+            customStyles: NODE_STYLES,
+            renderNodeCallback: scenarioRow,
+            beforeDropCallback: () => false,
+            nodes: [
+                { id: 1, path: '1', name: 'Documents', icon: '📁', sortOrder: 10 },
+                { id: 2, path: '1.1', name: 'Report.pdf', icon: '📄', sortOrder: 10 },
+                { id: 3, path: '1.2', name: 'Presentation.pptx', icon: '📊', sortOrder: 20 },
+                { id: 4, path: '1.3', name: 'Notes', icon: '📁', sortOrder: 30 },
+                { id: 5, path: '1.3.1', name: 'Meeting Notes.txt', icon: '📝', sortOrder: 10 },
+                { id: 6, path: '1.3.2', name: 'Ideas.txt', icon: '📝', sortOrder: 20 },
+                { id: 7, path: '2', name: 'Images', icon: '📁', sortOrder: 20 },
+                { id: 8, path: '2.1', name: 'Photo.jpg', icon: '🖼️', sortOrder: 10 },
+                { id: 9, path: '2.2', name: 'Screenshot.png', icon: '🖼️', sortOrder: 20 },
+                { id: 10, path: '3', name: 'Music', icon: '📁', sortOrder: 30 },
+                { id: 11, path: '3.1', name: 'Song.mp3', icon: '🎵', sortOrder: 10 }
+            ]
+        });
+
+        // Rows a drop placed: each placed root + its subtree.
+        const rowCount = (node) => (node ? 1 + Object.values(node.children).reduce((n, c) => n + rowCount(c), 0) : 0);
+        const droppedRows = (ctx) => (ctx.dropped ?? []).reduce((n, r) => n + rowCount(r.node), 0);
+
+        function describeDrop(ctx) {
+            const { dragged, dropped, target, position, operation } = ctx;
+            // A node from another tree is a path-only ref here — name the copies instead.
+            const names = (dropped?.length ? dropped : dragged).map((r) => `"${r.node?.data?.name ?? r.path}"`).join(', ');
+            const where = target?.node ? `${position} "${target.node.data?.name}"` : 'at root';
+            return `${operation === 'copy' ? 'Copied' : 'Moved'} ${names} ${where} (${droppedRows(ctx)} row(s))`;
         }
 
-        source.addEventListener('selection-change', updateClipboardStatus);
-        source.addEventListener('nodes-change', updateClipboardStatus);
-        target.addEventListener('nodes-change', updateClipboardStatus);
+        const scenarios = {};
+        let activeKey = 'A';
 
-        source.onNodeCopy = ({ paths }) => { addCbLog(`Copied ${paths.length} node(s)`); updateClipboardStatus(); };
-        source.onNodeCut = ({ paths }) => { addCbLog(`Cut ${paths.length} node(s) — paste to move`); updateClipboardStatus(); };
+        function createScenario(key, seed, firstId) {
+            const el = $(`sc-${key}`);
+            const sc = { key, el, seed, firstId, db: [], log: [], unsaved: 0, nextId: firstId };
+            sc.line = (name, detail, variant) => {
+                sc.log = [...sc.log.slice(-49), { name, detail, variant, time: new Date().toLocaleTimeString() }];
+                if (activeKey === key) appendLogLine($('sc-log'), sc.log.at(-1));
+            };
+            sc.reset = (shouldLog = true) => {
+                el.nodes = seed();
+                sc.db = seed();
+                sc.log = [];
+                sc.unsaved = 0;
+                sc.nextId = firstId;
+                if (activeKey === key) $('sc-log').replaceChildren();
+                if (shouldLog) sc.line('reset', sc.db.length ? 'Reset to the initial state' : 'Cleared the tree and the DB');
+                refreshScenarioView();
+            };
+            sc.save = async (what) => {
+                el.isLoading = true;
+                const ms = await latency();
+                sc.db = cloneRows(el.nodes);
+                sc.line('db', `Saved ${what} (${ms} ms)`, 'success');
+                el.isLoading = false;
+                refreshScenarioView();
+            };
 
-        window.pasteIntoTarget = () => {
-            if (!(source.hasClipboardContent?.() || target.hasClipboardContent?.())) {
-                addCbLog('Clipboard is empty — copy/cut in the source first');
+            // The input transform mints DB ids for the copies; C and D take only the dragged node
+            // (null skips its children).
+            const isSingle = key === 'C' || key === 'D';
+            Object.assign(el, {
+                displayValueMember: 'name',
+                orderMember: 'sortOrder',
+                expandLevel: 2,
+                clickBehavior: 'select',
+                dragDropMode: 'both',
+                customStyles: NODE_STYLES,
+                renderNodeCallback: scenarioRow,
+                renderEmptyZoneCallback: () => `<div class="te-empty"><p class="te-empty__icon">📥</p>`
+                    + `<p>${key === 'E' ? 'Build the structure here, then "Save All"' : 'Drag items here or click "Add root node"'}</p></div>`,
+                getAllowedDropPositionsCallback: folderPositions,
+                // A node arriving from ANOTHER tree → force a copy, which the library then places
+                // itself. Same-tree drags stay moves.
+                beforeDropCallback: ({ dragged }) => (dragged[0]?.node?.treeId === `te-sc-${key}` ? undefined : { operation: 'copy' }),
+                nodeInputTransformationCallback: ({ data, isRoot }) => (isSingle && !isRoot ? null : { ...data, id: sc.nextId++ }),
+                onNodeDrop: (ctx) => onScenarioDrop(sc, ctx)
+            });
+            scenarios[key] = sc;
+            sc.reset(false);
+        }
+
+        async function onScenarioDrop(sc, ctx) {
+            const what = describeDrop(ctx);
+            const el = sc.el;
+            switch (sc.key) {
+                case 'A': {
+                    const saved = el.expandedPaths;
+                    sc.line('tree', what);
+                    sc.line('state', `Saved ${saved.length} expanded paths`);
+                    await microtask();
+                    await sc.save('the change');
+                    el.isLoading = true;
+                    sc.line('db', 'Reloading the whole tree from the DB…', 'info');
+                    const ms = await latency();
+                    el.nodes = cloneRows(sc.db);
+                    sc.line('db', `Loaded ${sc.db.length} records (${ms} ms)`);
+                    el.expandedPaths = saved;
+                    sc.line('state', `Restored ${saved.length} expanded paths`);
+                    el.isLoading = false;
+                    break;
+                }
+                case 'B':
+                case 'C':
+                case 'D':
+                    sc.line('tree', `${what} — placed by the library`);
+                    await microtask();
+                    await sc.save(`${droppedRows(ctx)} row(s), no reload`);
+                    break;
+                case 'E':
+                    sc.unsaved += droppedRows(ctx);
+                    sc.line('tree', `${what} — NOT saved (${sc.unsaved} unsaved)`, 'warning');
+                    refreshScenarioView();
+                    break;
+            }
+        }
+
+        // A file holds no children: a new child of a file lands in the file's folder.
+        const folderOf = (node) => (!node ? '' : isFileFolder(node) ? node.path : (node.parentPath ?? ''));
+
+        async function scenarioAdd(sc, parentPath, name, icon) {
+            const el = sc.el;
+            const result = el.addNode(parentPath, { id: sc.nextId++, path: '', name, icon, sortOrder: 100 });
+            if (!result.success) return sc.line('error', String(result.error), 'danger');
+            if (sc.key === 'E') {
+                sc.unsaved++;
+                sc.line('tree', `Added "${name}" — NOT saved (${sc.unsaved} unsaved)`, 'warning');
+                refreshScenarioView();
                 return;
             }
-            const tgt = target.focusedNode;
-            const targetPath = tgt?.path ?? '';
-            const result = target.pasteNodes(targetPath, ({ data }) => ({ ...data, id: cbNextId++ }), 'child');
-            if (result.success) {
-                addCbLog(`Pasted ${result.count} node(s)${tgt ? ` under "${tgt.data?.name}"` : ' at root'}`);
-            } else {
-                addCbLog(`Paste failed: ${result.error ?? 'unknown error'}`);
-            }
-            updateClipboardStatus();
-        };
-
-        updateClipboardStatus();
-
-        // ════════════════════════════════════════════════════════════
-        // TE04 · Business Scenarios
-        // ════════════════════════════════════════════════════════════
-        function initScenario(id, seed) {
-            const el = document.getElementById(id);
-            Object.assign(el, treeConfig);
-            el.renderNodeCallback = ({ node }) => document.createTextNode(iconLabel(node));
-            el.nodes = JSON.parse(JSON.stringify(seed));
-            el._nextId = 7000 + Math.floor(Math.random() * 1000);
-            return el;
+            sc.line('tree', `Added "${name}" ${parentPath ? `under "${el.getNodeByPath(parentPath)?.data?.name}"` : 'at root'}`);
+            await microtask();
+            await sc.save(`"${name}"`);
         }
-        initScenario('sc-org', orgData);
-        initScenario('sc-files', filesData);
-        initScenario('sc-cats', catsData);
 
-        window.scAdd = (id, baseName, icon) => {
-            const el = document.getElementById(id);
-            const parent = el.focusedNode;
-            const data = { id: el._nextId++, path: '', name: `${baseName} ${el._nextId}`, icon, sortOrder: 100 };
-            el.addNode(parent?.path ?? '', data);
-        };
-        window.scRemove = (id) => {
-            const el = document.getElementById(id);
-            const node = el.focusedNode;
-            if (node) el.removeNode(node.path);
-        };
-        window.scRename = (id) => {
-            const el = document.getElementById(id);
-            const node = el.focusedNode;
-            if (!node) return;
-            const name = prompt('Rename:', node.data?.name ?? '');
-            if (name && name.trim()) el.updateNode(node.path, { name: name.trim() });
-        };
+        async function scenarioRename(sc) {
+            const node = sc.el.focusedNode;
+            if (!node) return sc.line('rename', 'Select a node first', 'warning');
+            const name = prompt('Rename:', node.data?.name ?? '')?.trim();
+            if (!name) return;
+            if (!sc.el.updateNode(node.path, { name }).success) return;
+            sc.line('tree', `Renamed "${node.path}" to "${name}"`);
+            await microtask();
+            await sc.save(`"${name}"`);
+        }
+
+        async function scenarioDelete(sc) {
+            const node = sc.el.focusedNode;
+            if (!node) return sc.line('delete', 'Select a node first', 'warning');
+            const name = node.data?.name;
+            if (!sc.el.removeNode(node.path).success) return;
+            sc.line('tree', `Deleted "${name}"`);
+            await microtask();
+            await sc.save(`the delete of "${name}"`);
+        }
+
+        async function reloadA(sc) {
+            const el = sc.el;
+            const saved = el.expandedPaths;
+            el.isLoading = true;
+            sc.line('db', `Reloading from the DB (keeping ${saved.length} expanded paths)…`, 'info');
+            const ms = await latency();
+            el.nodes = cloneRows(sc.db);
+            el.expandedPaths = saved;
+            sc.line('db', `Reloaded ${sc.db.length} records (${ms} ms), expanded state restored`);
+            el.isLoading = false;
+        }
+
+        async function saveAllE(sc) {
+            const el = sc.el;
+            el.isLoading = true;
+            sc.line('db', `Batch-inserting ${el.nodes.length} rows…`, 'info');
+            const ms = await latency();
+            sc.db = cloneRows(el.nodes);
+            sc.unsaved = 0;
+            sc.line('db', `Saved ${sc.db.length} rows in one batch (${ms} ms)`, 'success');
+            el.isLoading = false;
+            refreshScenarioView();
+        }
+
+        function refreshScenarioView() {
+            const sc = scenarios[activeKey];
+            if (!sc) return;
+            const info = SCENARIOS[activeKey];
+            $('sc-title').textContent = info.title;
+            $('sc-description').textContent = info.description;
+            $('sc-feature').textContent = info.keyFeature;
+            for (const id of ['sc-label', 'sc-log-label', 'sc-code-label']) $(id).textContent = activeKey;
+            for (const tab of document.querySelectorAll('#sc-tabs [data-scenario]')) {
+                const isActive = tab.dataset.scenario === activeKey;
+                tab.setAttribute('aria-selected', String(isActive));
+                tab.classList.toggle('secondary', !isActive);
+            }
+            for (const key of Object.keys(SCENARIOS)) {
+                document.querySelector(`[data-testid="sc-target-${key}"]`).hidden = key !== activeKey;
+                document.querySelector(`[data-scenario-code="${key}"]`).hidden = key !== activeKey;
+            }
+            for (const item of document.querySelectorAll('#sc-actions [data-for]')) {
+                item.hidden = !item.dataset.for.split(' ').includes(activeKey);
+            }
+            const unsaved = $('sc-unsaved');
+            unsaved.style.display = activeKey === 'E' && sc.unsaved > 0 ? '' : 'none';
+            unsaved.textContent = `${sc.unsaved} unsaved`;
+            $('sc-save-all').textContent = `Save all (${sc.unsaved} unsaved)`;
+            $('sc-save-all').disabled = sc.unsaved === 0;
+            $('sc-db-count').textContent = String(sc.db.length);
+            $('sc-db').textContent = JSON.stringify(sc.db, null, 2);
+        }
+
+        function showScenario(key) {
+            activeKey = key;
+            const panel = $('sc-log');
+            panel.replaceChildren();
+            for (const entry of scenarios[key].log) appendLogLine(panel, entry);
+            refreshScenarioView();
+        }
+
+        createScenario('A', projectsData, 1000);
+        createScenario('B', projectsData, 2000);
+        createScenario('C', projectsData, 3000);
+        createScenario('D', () => [], 4000);
+        createScenario('E', () => [], 5000);
+
+        $('sc-tabs').addEventListener('click', (e) => {
+            const key = e.target.closest('[data-scenario]')?.dataset.scenario;
+            if (key) showScenario(key);
+        });
+        $('sc-actions').addEventListener('click', (e) => {
+            const action = e.target.closest('[data-action]')?.dataset.action;
+            const sc = scenarios[activeKey];
+            if (action === 'reload') reloadA(sc);
+            else if (action === 'reset') sc.reset();
+            else if (action === 'add-child') scenarioAdd(sc, folderOf(sc.el.focusedNode), `New Item ${sc.nextId}`, '📄');
+            else if (action === 'rename') scenarioRename(sc);
+            else if (action === 'delete') scenarioDelete(sc);
+            else if (action === 'add-root') scenarioAdd(sc, '', `Root ${sc.nextId}`, '📁');
+            else if (action === 'add-item') scenarioAdd(sc, '', `Item ${sc.nextId}`, '📄');
+            else if (action === 'save-all') saveAllE(sc);
+        });
+        showScenario('A');
     });
 </script>

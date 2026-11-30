@@ -28,7 +28,7 @@ web-treeview {
 <web-treeview data-theme="light">...</web-treeview>
 ```
 
-`examples-theming.html` ships 8 complete themes (dark, neon, corporate, glassmorphism, etc.).
+`examples-theming.html` ships seven brand themes (material, neon, sharp, soft, forest, glass, corporate) as `--base-*` wrapper classes, plus a dark-mode playground, a live `--wtv-*` editor and the full variable reference.
 
 > **Derived `--base-*` tokens resolve where the contract declares them.** `@keenmate/base-css-variables`
 > 2.0 computes tokens such as `--base-selected-bg` or `--base-primary-bg-subtle` on `:root`,

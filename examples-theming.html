@@ -1,290 +1,91 @@
 <meta name="kmwc:title" content="Theming">
-<meta name="kmwc:subtitle" content="Customize appearance with CSS custom properties. Dark mode, neon, corporate, and more">
+<meta name="kmwc:subtitle" content="Dark mode signals, theme presets, a live editor, toggle glyphs, selection classes and the full CSS variable reference">
 
 <link rel="stylesheet" href="examples-local.css">
 
-<!-- Page-specific styles: theme presets (demo content) + gallery/editor layout -->
+<!-- Page-specific styles: the theme scopes the trees sit in (the demo itself) -->
 <style>
-    /* Theme card base styling */
-    .theme-card {
-        padding: 1.5rem;
-        border-radius: 8px;
+    .playground-controls fieldset {
+        align-content: start;
+        margin: 0;
     }
 
-    .theme-card p {
-        font-size: 0.875rem;
+    .editor-rows {
+        display: grid;
+        gap: 0.6rem;
+    }
+    .editor-row {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+    .editor-row input[type='color'] {
+        inline-size: 2.5rem;
+        block-size: 2rem;
+        padding: 0;
+        flex: none;
     }
 
-    .theme-card .tree-container {
+    /* =========================================================================
+       THEME WRAPPER (TH01 · TH02 · TH10)
+       =========================================================================
+       The tree's scheme comes from the core theme context (data-context-theme on the host,
+       from the page / theme-source="closest" signal) or its own data-theme. Every surface is
+       a light-dark() pair, so the WRAPPER only has to follow the same scheme:
+         per-instance data-theme > the tree's detected context > wrapper signal > the scope's
+         color-scheme (TH01 radio 1; else inherited from the page). */
+    .theme-wrapper {
+        padding: 1rem;
+        border-radius: var(--kmwc-radius-md);
+        background: var(--kmwc-page-bg);
+        /* the wrapper's own text follows its brand (resolved in the wrapper's scheme) */
+        color: var(--base-text-color-1, var(--kmwc-text-color-1));
+        transition: background 0.15s ease;
+    }
+    .theme-wrapper h3 {
+        margin-top: 0;
+        color: inherit;
+    }
+    .theme-note {
+        font-size: 0.85rem;
+        opacity: 0.85;
+    }
+
+    .theme-wrapper:is([data-theme='dark'], [data-bs-theme='dark'], .dark) {
+        color-scheme: dark;
+    }
+    .theme-wrapper[data-theme='light'] {
+        color-scheme: light;
+    }
+    .theme-wrapper:has(web-treeview[data-context-theme='dark']:not([data-theme])) {
+        color-scheme: dark;
+    }
+    .theme-wrapper:has(web-treeview[data-context-theme='light']:not([data-theme])) {
+        color-scheme: light;
+    }
+    /* per-instance data-theme last: it wins */
+    .theme-wrapper:has(web-treeview[data-theme='dark']) {
+        color-scheme: dark;
+    }
+    .theme-wrapper:has(web-treeview[data-theme='light']) {
+        color-scheme: light;
+    }
+
+    /* The library paints no background — the frame does. Its border is the brand accent, so
+       the active theme shows at rest; the selected tint is bumped so the pre-selected "Source"
+       row reads on any surface. Both read --base-* (inherited from the wrapper). */
+    .theme-tree {
         margin-bottom: 0;
-    }
-</style>
-
-<style data-kmwc-fixed-colors>
-    /* TH02 theme gallery — each card shows one preset's own palette (dark, neon,
-       corporate, material, glass …), so it keeps those colours in either page theme. */
-
-    /* Dark Mode Theme */
-    .dark-theme {
-        background: #1a1a1a;
+        padding: 0.5rem;
+        border-radius: var(--kmwc-radius-sm);
+        border: 2px solid var(--base-primary-color, #3b82f6);
+        --base-selected-bg: color-mix(in srgb, var(--base-primary-color, #3b82f6) 18%, transparent);
     }
 
-    .dark-theme h2,
-    .dark-theme p,
-    .dark-theme label {
-        color: #e5e5e5;
-    }
-
-    #dark-mode {
-        /* Base theme variables — these cascade to all components */
-        --base-main-bg: #2a2a2a;
-        --base-text-color-1: #e5e5e5;
-        --base-text-color-3: #808080;
-        --base-border-color: #404040;
-        --base-primary-color: #667eea;
-        --base-primary-color-hover: #7b93ff;
-        --base-hover-bg: #3a3a3a;
-        --base-active-bg: #444444;
-        --base-elevated-bg: #3a3a3a;
-        --base-selected-bg: rgba(102, 126, 234, 0.15);
-
-        /* Component-specific overrides */
-        --wtv-context-menu-box-shadow: 0 8px 16px rgba(0, 0, 0, 0.6);
-        --wtv-loading-bg: rgba(26, 26, 26, 0.8);
-    }
-
-    /* Neon/Cyberpunk Theme */
-    .neon-theme {
-        background: #0a0a0a;
-        position: relative;
-    }
-
-    .neon-theme::before {
-        content: '';
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(45deg, rgba(255,0,255,0.1), rgba(0,255,255,0.1));
-        pointer-events: none;
-        border-radius: 8px;
-    }
-
-    .neon-theme h2,
-    .neon-theme p,
-    .neon-theme label {
-        color: #00ffff;
-        text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
-    }
-
-    #neon-mode {
-        /* Base theme variables */
-        --base-main-bg: #1a0a1a;
-        --base-text-color-1: #00ffff;
-        --base-text-color-3: #ff00ff;
-        --base-border-color: #ff00ff;
-        --base-primary-color: #ff00ff;
-        --base-primary-color-hover: #ff66ff;
-        --base-hover-bg: rgba(255, 0, 255, 0.15);
-        --base-active-bg: rgba(255, 0, 255, 0.25);
-        --base-elevated-bg: rgba(255, 0, 255, 0.1);
-        --base-selected-bg: rgba(0, 255, 255, 0.15);
-        --base-on-primary-text-color: #1a0a1a;
-
-        /* Component-specific overrides */
-        --wtv-context-menu-box-shadow: 0 0 20px rgba(255, 0, 255, 0.5);
-        --wtv-drop-glow-before-color: rgba(0, 255, 255, 0.8);
-        --wtv-drop-glow-after-color: rgba(255, 0, 255, 0.8);
-        --wtv-drop-glow-child-color: rgba(255, 255, 0, 0.8);
-
-        /* Custom disclosure glyph — one --base-icon-chevron swap re-skins the
-           whole tree's toggle (double-chevron to match the neon energy). */
-        --base-icon-chevron: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m6 17 5-5-5-5'/><path d='m13 17 5-5-5-5'/></svg>");
-    }
-
-    /* Audi Corporate Theme */
-    .audi-theme {
-        background: #f7f7f7;
-    }
-
-    .audi-theme h2 {
-        color: #bb0a30;
-        font-weight: 300;
-        letter-spacing: 0.05em;
-    }
-
-    .audi-theme p,
-    .audi-theme label {
-        color: #555;
-    }
-
-    #audi-mode {
-        /* Base theme variables */
-        --base-text-color-1: #333333;
-        --base-text-color-3: #666666;
-        --base-border-color: #d0d0d0;
-        --base-primary-color: #bb0a30;
-        --base-primary-color-hover: #990825;
-        --base-hover-bg: #f5f5f5;
-        --base-elevated-bg: #f5f5f5;
-        --base-selected-bg: rgba(187, 10, 48, 0.08);
-
-        /* Component-specific overrides */
-        --wtv-border-radius-sm: 2px;
-        --wtv-border-radius-lg: 4px;
-        --wtv-context-menu-box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-    }
-
-    /* Rounded/Soft Theme */
-    .rounded-theme {
-        background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
-    }
-
-    #rounded-mode {
-        /* Base theme variables */
-        --base-text-color-1: #5a3e36;
-        --base-text-color-3: #8b6e60;
-        --base-border-color: #f0d0c0;
-        --base-primary-color: #ff6b9d;
-        --base-primary-color-hover: #ff3b7a;
-        --base-hover-bg: #fff5f0;
-        --base-elevated-bg: #fff5f0;
-        --base-selected-bg: #ffe5f0;
-
-        /* Component-specific overrides */
-        --wtv-border-radius-sm: 12px;
-        --wtv-border-radius-lg: 20px;
-        --wtv-context-menu-box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-
-        /* Soft rounded disclosure glyph (circle-chevron) to match the pill shapes. */
-        --base-icon-chevron: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='10'/><path d='m10 8 4 4-4 4'/></svg>");
-    }
-
-    /* Sharp/Minimal Theme */
-    .sharp-theme {
-        background: #ffffff;
-        border: 2px solid #000000;
-    }
-
-    #sharp-mode {
-        /* Base theme variables */
-        --base-text-color-1: #000000;
-        --base-text-color-3: #555555;
-        --base-border-color: #000000;
-        --base-primary-color: #000000;
-        --base-primary-color-hover: #333333;
-        --base-hover-bg: #f0f0f0;
-        --base-elevated-bg: #f0f0f0;
-        --base-selected-bg: #e0e0e0;
-
-        /* Component-specific overrides */
-        --wtv-border-radius-sm: 0;
-        --wtv-border-radius-lg: 0;
-        --wtv-context-menu-box-shadow: none;
-        --wtv-context-menu-border: 2px solid #000000;
-
-        /* Hard geometric disclosure glyph (filled square-chevron) for the brutalist look. */
-        --base-icon-chevron: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'><path d='M19 2a3 3 0 0 1 3 3v14a3 3 0 0 1 -3 3h-14a3 3 0 0 1 -3 -3v-14a3 3 0 0 1 3 -3zm-10.387 6.21a1 1 0 0 0 -1.32 .083l-.083 .094a1 1 0 0 0 .083 1.32l2.292 2.293l-2.292 2.293l-.083 .094a1 1 0 0 0 1.497 1.32l3 -3l.083 -.094a1 1 0 0 0 -.083 -1.32l-3 -3zm5 0a1 1 0 0 0 -1.32 .083l-.083 .094a1 1 0 0 0 .083 1.32l2.292 2.293l-2.292 2.293l-.083 .094a1 1 0 0 0 1.497 1.32l3 -3l.083 -.094a1 1 0 0 0 -.083 -1.32l-3 -3z'/></svg>");
-    }
-
-    /* Material Design Theme */
-    .material-theme {
-        background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f5 100%);
-    }
-
-    #material-mode {
-        /* Base theme variables */
-        --base-text-color-1: #212121;
-        --base-text-color-3: #757575;
-        --base-border-color: transparent;
-        --base-primary-color: #1976d2;
-        --base-primary-color-hover: #1565c0;
-        --base-hover-bg: #e3f2fd;
-        --base-elevated-bg: #f5f5f5;
-        --base-selected-bg: #e3f2fd;
-
-        /* Component-specific overrides */
-        --wtv-border-radius-sm: 4px;
-        --wtv-border-radius-lg: 4px;
-        --wtv-context-menu-box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
-
-        /* Custom glyph + rotation RE-MAP. Material's indicator is a PRE-ORIENTED
-           downward caret (arrow_drop_down), so we hand the toggle a down-caret and
-           re-map the rotation tokens (collapsed points it right, expanded leaves it
-           down) instead of the default right-chevron 0deg→90deg. Same escape hatch as
-           icon-set="triangle", done here purely through the --base-* / --wtv- contract. */
-        --base-icon-chevron: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'><path d='M18 9c.852 0 1.297 .986 .783 1.623l-.076 .084l-6 6a1 1 0 0 1 -1.32 .083l-.094 -.083l-6 -6l-.083 -.094l-.054 -.077l-.054 -.096l-.017 -.036l-.027 -.067l-.032 -.108l-.01 -.053l-.01 -.06l-.004 -.057v-.118l.005 -.058l.009 -.06l.01 -.052l.032 -.108l.027 -.067l.07 -.132l.065 -.09l.073 -.081l.094 -.083l.077 -.054l.096 -.054l.036 -.017l.067 -.027l.108 -.032l.053 -.01l.06 -.01l.057 -.004l12.059 -.002z'/></svg>");
-        --wtv-icon-rotate-collapsed: -90deg;
-        --wtv-icon-rotate-expanded: 0deg;
-    }
-
-    /* Glassmorphism Theme */
-    .glass-theme {
-        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-        position: relative;
-        overflow: visible;
-    }
-
-    .glass-theme::before {
-        content: '';
-        position: absolute;
-        inset: 0;
-        background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="20" cy="20" r="15" fill="rgba(255,255,255,0.1)"/><circle cx="80" cy="40" r="20" fill="rgba(255,255,255,0.05)"/><circle cx="50" cy="80" r="25" fill="rgba(255,255,255,0.08)"/></svg>');
-        background-size: 200px 200px;
-        pointer-events: none;
-        border-radius: 8px;
-    }
-
-    .glass-theme h2,
-    .glass-theme p,
-    .glass-theme label {
-        color: #ffffff;
-        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-    }
-
-    #glass-mode {
-        /* Base theme variables */
-        --base-main-bg: rgba(255, 255, 255, 0.15);
-        --base-text-color-1: #ffffff;
-        --base-text-color-3: rgba(255, 255, 255, 0.7);
-        --base-border-color: rgba(255, 255, 255, 0.3);
-        --base-primary-color: #a5b4fc;
-        --base-primary-color-hover: #c7d2fe;
-        --base-hover-bg: rgba(255, 255, 255, 0.2);
-        --base-active-bg: rgba(255, 255, 255, 0.3);
-        --base-elevated-bg: rgba(255, 255, 255, 0.1);
-        --base-selected-bg: rgba(255, 255, 255, 0.2);
-        --base-on-primary-text-color: #1e1b4b;
-
-        /* Component-specific overrides */
-        --wtv-context-menu-box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
-        --wtv-loading-bg: rgba(102, 126, 234, 0.3);
-    }
-
-    .glass-theme .tree-container {
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
-        border-color: rgba(255, 255, 255, 0.3);
-        background: rgba(255, 255, 255, 0.1);
-    }
-
-    /* Each card's tree frame in the preset's own colours */
-    .dark-theme .tree-container { border-color: #404040; background: #2a2a2a; }
-    .neon-theme .tree-container { border-color: #ff00ff; background: #1a0a1a; }
-    .sharp-theme .tree-container { border: 2px solid #000000; border-radius: 0; }
-    .material-theme .tree-container { border-color: transparent; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12); }
-</style>
-
-<style>
-    /* ──────────────────────────────────────────────────────────────────
-       TC01 · Shared --base-* contract (theme comparison)
-       Each .tc-theme-* class is a full --base-* token set extracted
-       verbatim from a @keenmate/pure-admin-theme-* package. They are set
-       on a WRAPPER around the <web-treeview> and inherit through the
-       Shadow DOM — nothing is styled per-component, only the shared token
-       layer changes. (Token names verified against src/css/variables.css.)
-       ────────────────────────────────────────────────────────────────── */
+    /* === TH09 · Pure Admin token sets — the panel chrome reads the same tokens, with the
+       contract's defaults / formulas as the fallback (base-contract-check C2 / C3) — the page
+       doesn't load base-css-variables. */
     .tc-panel {
-        /* Page tokens: the contract's values, its defaults / formulas as the fallback
-           (base-contract-check C2 / C3) — the page doesn't load base-css-variables. */
         --tc-bg: var(--base-main-bg, light-dark(#ffffff, #1e293b));
         --tc-border: var(--base-border-color, light-dark(oklch(from var(--tc-bg) calc(l - 0.096) c h), oklch(from var(--tc-bg) calc(l + 0.192) c h)));
         --tc-head-bg: var(--base-elevated-bg, light-dark(oklch(from var(--tc-bg) calc(l - 0.03) c h), oklch(from var(--tc-bg) calc(l + 0.06) c h)));
@@ -298,7 +99,9 @@
         overflow: hidden;
         background: var(--tc-bg);
     }
-
+    .tc-panel[data-theme='dark'] {
+        color-scheme: dark;
+    }
     .tc-panel-head {
         display: flex;
         align-items: center;
@@ -311,7 +114,6 @@
         border-bottom: 1px solid var(--tc-border);
         background: var(--tc-head-bg);
     }
-
     .tc-panel-badge {
         font-weight: 500;
         font-size: 0.7rem;
@@ -320,15 +122,199 @@
         color: var(--tc-on-primary);
         background: var(--tc-primary);
     }
-
     .tc-panel-body {
         padding: 0.75rem;
         flex: 1;
     }
 
+    /* === TH10 brand buttons — the kit button supplies size/shape, .is-active a ring. */
+    .theme-btn.is-active {
+        outline: 2px solid var(--kmwc-text-color-1);
+        outline-offset: 2px;
+    }
+    .theme-btn:hover {
+        filter: brightness(1.1);
+    }
+</style>
+
+<style data-kmwc-fixed-colors>
+    /* === BRAND THEMES ===
+       Each sets --base-* tokens on the wrapper; they cross the Shadow DOM by inheritance.
+       Light / dark pairs are light-dark() — gradient stops and shadow colours included —
+       resolved in whatever scheme the rules above gave the wrapper. Each palette IS the demo,
+       deliberately independent of the page tokens. svelte-treeview's page uses the same classes. */
+
+    /* === Material — soft shadows, calm blue accent; dark = deep indigo. */
+    .theme-wrapper.brand-material {
+        --base-primary-color: light-dark(#1976d2, #64b5f6);
+        --base-border-radius-sm: 0.4;
+        --base-text-color-1: light-dark(#212121, #e3f2fd);
+        --base-text-color-3: light-dark(#757575, #90caf9);
+        --base-border-color: light-dark(#e0e0e0, #3949ab);
+        --base-hover-bg: light-dark(#f5f5f5, #283593);
+        --base-main-bg: light-dark(#ffffff, #1a237e);
+        --base-elevated-bg: light-dark(oklch(from #ffffff calc(l - 0.03) c h), #283593);
+        --base-input-bg: light-dark(#ffffff, #1a237e);
+        /* A PRE-ORIENTED down-caret (arrow_drop_down) — re-mapped rotation below. */
+        --base-icon-chevron: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'><path d='M18 9c.852 0 1.297 .986 .783 1.623l-.076 .084l-6 6a1 1 0 0 1 -1.32 .083l-.094 -.083l-6 -6l-.083 -.094l-.054 -.077l-.054 -.096l-.017 -.036l-.027 -.067l-.032 -.108l-.01 -.053l-.01 -.06l-.004 -.057v-.118l.005 -.058l.009 -.06l.01 -.052l.032 -.108l.027 -.067l.07 -.132l.065 -.09l.073 -.081l.094 -.083l.077 -.054l.096 -.054l.036 -.017l.067 -.027l.108 -.032l.053 -.01l.06 -.01l.057 -.004l12.059 -.002z'/></svg>");
+        background: linear-gradient(135deg, light-dark(#e3f2fd, #0d1654) 0%, light-dark(#f3e5f5, #1a237e) 100%);
+    }
+    /* The rotation re-map targets the tree DIRECTLY: :host declares its own
+       --wtv-icon-rotate-* defaults, which beat a value inherited from the wrapper
+       (a page rule on the host element beats :host). */
+    .theme-wrapper.brand-material web-treeview {
+        --wtv-icon-rotate-collapsed: -90deg;
+        --wtv-icon-rotate-expanded: 0deg;
+    }
+    .theme-wrapper.brand-material .theme-tree {
+        background: light-dark(#ffffff, #1a1a1a);
+        border: 1px solid transparent;
+        box-shadow: 0 4px 16px light-dark(rgba(25, 118, 210, 0.12), rgba(100, 181, 246, 0.18));
+    }
+
+    /* === Neon — cyberpunk: deep purple-black, magenta + cyan glow. Intrinsically dark. */
+    .theme-wrapper.brand-neon {
+        color-scheme: dark;
+        --base-primary-color: #ff00ff;
+        --base-main-bg: #1a0a1a;
+        --base-elevated-bg: #2a1a2a;
+        --base-input-bg: #1a0a1a;
+        --base-text-color-1: #00ffff;
+        --base-text-color-3: #ff8aff;
+        --base-text-color-4: #cc99cc;
+        --base-border-color: #ff00ff;
+        --base-on-primary-text-color: #1a0a1a;
+        --base-icon-chevron: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m6 17 5-5-5-5'/><path d='m13 17 5-5-5-5'/></svg>");
+        background: #0a0a0a;
+        background-image: linear-gradient(45deg, rgba(255, 0, 255, 0.1), rgba(0, 255, 255, 0.08));
+    }
+    .theme-wrapper.brand-neon .theme-tree {
+        background: transparent;
+        border: 1px solid #ff00ff;
+        box-shadow: 0 0 24px rgba(255, 0, 255, 0.3), 0 0 8px rgba(0, 255, 255, 0.2);
+    }
+
+    /* === Sharp — brutalist: square corners, thick borders, hard offset shadow.
+       Light: black-on-white. Dark: white-on-black. */
+    .theme-wrapper.brand-sharp {
+        --base-primary-color: light-dark(#000000, #ffffff);
+        --base-text-color-1: light-dark(#000000, #ffffff);
+        --base-text-color-3: light-dark(#333333, #cccccc);
+        --base-border-color: light-dark(#000000, #ffffff);
+        --base-main-bg: light-dark(#ffffff, #000000);
+        --base-elevated-bg: light-dark(oklch(from #ffffff calc(l - 0.03) c h), #000000);
+        --base-input-bg: light-dark(#ffffff, #000000);
+        --base-border-radius-sm: 0;
+        --base-font-weight-medium: 700;
+        --base-icon-chevron: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'><path d='M19 2a3 3 0 0 1 3 3v14a3 3 0 0 1 -3 3h-14a3 3 0 0 1 -3 -3v-14a3 3 0 0 1 3 -3zm-10.387 6.21a1 1 0 0 0 -1.32 .083l-.083 .094a1 1 0 0 0 .083 1.32l2.292 2.293l-2.292 2.293l-.083 .094a1 1 0 0 0 1.497 1.32l3 -3l.083 -.094a1 1 0 0 0 -.083 -1.32l-3 -3zm5 0a1 1 0 0 0 -1.32 .083l-.083 .094a1 1 0 0 0 .083 1.32l2.292 2.293l-2.292 2.293l-.083 .094a1 1 0 0 0 1.497 1.32l3 -3l.083 -.094a1 1 0 0 0 -.083 -1.32l-3 -3z'/></svg>");
+        background: light-dark(#ffffff, #000000);
+        border: 2px solid light-dark(#000000, #ffffff);
+        border-radius: 0;
+        box-shadow: 6px 6px 0 0 light-dark(#000000, #ffffff);
+    }
+    .theme-wrapper.brand-sharp .theme-tree {
+        background: light-dark(#ffffff, #1a1a1a);
+        border: 2px solid light-dark(#000000, #ffffff);
+        border-radius: 0;
+    }
+
+    /* === Soft — extra-rounded, warm. Light: peach + apricot, pink accent.
+       Dark: deep wine, dusty rose accent. */
+    .theme-wrapper.brand-soft {
+        --base-primary-color: light-dark(#ff6b9d, #e88aa8);
+        --base-text-color-1: light-dark(#5a3e36, #f5d4dc);
+        --base-text-color-3: light-dark(#8a6f6a, #c8a0ad);
+        --base-border-color: light-dark(#f0d0c0, #5a3a45);
+        --base-hover-bg: light-dark(#fff5f0, #3d2530);
+        --base-main-bg: light-dark(#ffffff, #2c1820);
+        --base-elevated-bg: light-dark(oklch(from #ffffff calc(l - 0.03) c h), #3d2530);
+        --base-input-bg: light-dark(#ffffff, #2c1820);
+        --base-border-radius-sm: 1.2;
+        --base-icon-chevron: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='10'/><path d='m10 8 4 4-4 4'/></svg>");
+        background: linear-gradient(135deg, light-dark(#ffecd2, #1a0f15) 0%, light-dark(#fcb69f, #3a2530) 100%);
+        border-radius: 20px;
+    }
+    .theme-wrapper.brand-soft .theme-tree {
+        background: light-dark(#ffffff, #1a1a1a);
+        border: 1px solid light-dark(#ffc0dd, #5a3a45);
+        border-radius: 16px;
+        box-shadow: 0 8px 24px light-dark(rgba(252, 182, 159, 0.3), rgba(232, 138, 168, 0.25));
+    }
+
+    /* === Forest — earth tones. Light: warm cream, deep forest text. Dark: deep forest, pale mint. */
+    .theme-wrapper.brand-forest {
+        --base-primary-color: light-dark(#2d6a4f, #74c69d);
+        --base-main-bg: light-dark(#f0ebe0, #1b2e23);
+        --base-elevated-bg: light-dark(#e8e1d0, #2d4a3a);
+        --base-text-color-1: light-dark(#1b4332, #d8f3dc);
+        --base-text-color-3: light-dark(#4a7c5e, #95d5b2);
+        --base-text-color-4: light-dark(#6a9b80, #6f9a82);
+        --base-border-color: light-dark(#c9b896, #2d4a3a);
+        --base-input-bg: light-dark(#f0ebe0, #1b2e23);
+        --base-hover-bg: light-dark(#e0d8c4, #243d2e);
+        --base-border-radius-sm: 0.6;
+        background: linear-gradient(135deg, light-dark(#f5f0e8, #0d1f15) 0%, light-dark(#d9d0b8, #1b2e23) 100%);
+        border-radius: 10px;
+    }
+    .theme-wrapper.brand-forest .theme-tree {
+        background: transparent;
+        border: 1px solid light-dark(#c9b896, #2d4a3a);
+        box-shadow:
+            0 4px 16px light-dark(rgba(45, 106, 79, 0.15), transparent),
+            0 4px 24px light-dark(transparent, rgba(116, 198, 157, 0.2));
+    }
+
+    /* === Glass — translucent, frosted. Light: purple → violet; dark: deep midnight. */
+    .theme-wrapper.brand-glass {
+        --base-primary-color: #ffffff;
+        --base-main-bg: rgba(255, 255, 255, 0.15);
+        --base-elevated-bg: rgba(255, 255, 255, 0.2);
+        --base-input-bg: rgba(255, 255, 255, 0.15);
+        --base-text-color-1: #ffffff;
+        --base-text-color-3: rgba(255, 255, 255, 0.75);
+        --base-text-color-4: rgba(255, 255, 255, 0.55);
+        --base-border-color: rgba(255, 255, 255, 0.4);
+        --base-hover-bg: rgba(255, 255, 255, 0.25);
+        --base-on-primary-text-color: #1e1b4b;
+        --base-border-radius-sm: 1.2;
+        background: linear-gradient(135deg, light-dark(#667eea, #1a1f4d) 0%, light-dark(#764ba2, #2d1b4d) 100%);
+        border-radius: 16px;
+    }
+    .theme-wrapper.brand-glass .theme-tree {
+        background: rgba(255, 255, 255, 0.12);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-radius: 14px;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.18);
+    }
+
+    /* === Corporate — quiet greys, a red accent, near-square corners.
+       Light: off-white; dark: charcoal. */
+    .theme-wrapper.brand-corporate {
+        --base-primary-color: light-dark(#bb0a30, #e8395c);
+        --base-text-color-1: light-dark(#333333, #eaeaea);
+        --base-text-color-3: light-dark(#666666, #a3a3a3);
+        --base-border-color: light-dark(#d0d0d0, #3d3d3d);
+        --base-main-bg: light-dark(#ffffff, #1c1c1c);
+        --base-hover-bg: light-dark(#f5f5f5, #2a2a2a);
+        --base-elevated-bg: light-dark(#f5f5f5, #2a2a2a);
+        --base-input-bg: light-dark(#ffffff, #1c1c1c);
+        --base-border-radius-sm: 0.2;
+        background: light-dark(#f7f7f7, #121212);
+        border-radius: 4px;
+    }
+    .theme-wrapper.brand-corporate .theme-tree {
+        background: light-dark(#ffffff, #1c1c1c);
+        border: 1px solid light-dark(#d0d0d0, #3d3d3d);
+        border-top: 3px solid light-dark(#bb0a30, #e8395c);
+        border-radius: 2px;
+    }
+
+    /* === TH09 · Pure Admin token sets — each .tc-theme-* is a --base-* set taken verbatim
+       from a @keenmate/pure-admin-theme-* package, set on the WRAPPER. */
     /* ── Dracula (dark · purple) — from @keenmate/pure-admin-theme-dracula ── */
     .tc-theme-dracula {
-        color-scheme: dark;
         --base-primary-color: #bd93f9;
         --base-primary-color-hover: #d4b9fb;
         --base-selected-bg: rgba(189, 147, 249, 0.15);
@@ -349,10 +335,8 @@
         --base-danger-color: #ff5555;
         --base-success-color: #50fa7b;
     }
-
     /* ── Corporate (dark slate · blue) — from @keenmate/pure-admin-theme-corporate ── */
     .tc-theme-corporate {
-        color-scheme: dark;
         --base-primary-color: #0ea5e9;
         --base-primary-color-hover: #0284c7;
         --base-selected-bg: rgba(14, 165, 233, 0.12);
@@ -373,331 +357,600 @@
         --base-danger-color: #ef4444;
         --base-success-color: #10b981;
     }
+
+    /* === TH10 brand buttons — each in the accent of the theme it switches to. */
+    .theme-btn { color: #ffffff; }
+    .theme-btn--default { background: #3b82f6; }
+    .theme-btn--material { background: #1976d2; }
+    .theme-btn--neon { background: linear-gradient(135deg, #ff00ff 0%, #00ffff 100%); }
+    .theme-btn--sharp { background: #000000; }
+    .theme-btn--soft { background: #ff6b9d; }
+    .theme-btn--forest { background: #2d6a4f; }
+    .theme-btn--corporate { background: #bb0a30; }
+    .theme-btn--glass {
+        background: rgba(255, 255, 255, 0.55);
+        color: #1f2937;
+        backdrop-filter: blur(6px);
+        border: 1px solid rgba(31, 41, 55, 0.2);
+    }
 </style>
 
-<!-- Built-in dark mode: per-instance data-theme, page signal, inherited color-scheme -->
+<!-- TH01 · Dark Mode Playground -->
 <div class="card">
-    <h2>TH01 · Built-in Dark Mode</h2>
-    <p>Three signals flip the tree's surface between light and dark, applied in order of precedence (highest first):</p>
-    <ol style="margin: 0 0 1rem 1.5rem; padding: 0; font-size: 0.9rem;">
-        <li><code>data-theme="dark"</code> / <code>"light"</code> on the <code>&lt;web-treeview&gt;</code> itself &mdash; per-instance override, beats everything else.</li>
-        <li>Page signal &mdash; <code>data-theme</code> / <code>data-bs-theme</code> / <code>.dark</code> on <code>&lt;html&gt;</code> or <code>&lt;body&gt;</code> (or on a section, with <code>theme-source="closest"</code>), detected once for every Keenmate component. This page's own light / dark switch is such a signal.</li>
-        <li>No signal &mdash; the tree inherits the page's <code>color-scheme</code>; it follows the OS only when the page declares <code>color-scheme: light dark</code>.</li>
-    </ol>
-    <p>Every <code>--wtv-*</code> color is a <code>light-dark()</code> pair, so a signal only flips <code>color-scheme</code>. To customize, set the <code>--base-*</code> tokens on an ancestor and they cascade through the Shadow DOM.</p>
+    <h2>TH01 · Dark Mode Playground</h2>
+    <p class="description">
+        Toggle each signal independently and watch the tree react. The "winning signal" line shows which
+        input wins, highest first: the per-instance <code>data-theme</code> attribute → the theme context
+        (the nearest ancestor signal, read here via <code>theme-source="closest"</code>, else the page's own
+        <code>&lt;html data-theme&gt;</code> — the header switch) → the inherited <code>color-scheme</code>
+        → the OS preference. It's the same Keenmate core detection every web-* component uses
+        (<code>setThemeMode()</code> forces it page-wide). The OS <code>prefers-color-scheme</code> can't be
+        set from JavaScript — flip it in your OS or the dev tools. The demo lives in its own scope, so these
+        controls never touch the header switch.
+    </p>
 
-    <div class="controls">
-        <label>
-            Tree A theme:
-            <select id="rc03-theme-a" onchange="applyRc03Themes()">
-                <option value="">(none — follows the page)</option>
-                <option value="light">light (force)</option>
-                <option value="dark" selected>dark (force)</option>
-            </select>
-        </label>
-        <label>
-            Tree B theme:
-            <select id="rc03-theme-b" onchange="applyRc03Themes()">
-                <option value="" selected>(none — follows the page)</option>
-                <option value="light">light (force)</option>
-                <option value="dark">dark (force)</option>
-            </select>
-        </label>
-        <span class="muted">
-            Tree B follows the page. Flip the page's light / dark switch to see it change.
-        </span>
+    <div class="playground-controls card-grid" style="--grid-min: 260px; --grid-gap: 1rem">
+        <fieldset class="check-list">
+            <legend>1. <code>color-scheme</code> on the demo scope (stands in for <code>&lt;html&gt;</code>; reached only with the header switch on ◐ auto)</legend>
+            <label><input type="radio" name="th01-scheme" value="normal" checked> none</label>
+            <label><input type="radio" name="th01-scheme" value="light dark"> <code>light dark</code> (OS-aware)</label>
+            <label><input type="radio" name="th01-scheme" value="dark"> <code>dark</code> (force)</label>
+            <label><input type="radio" name="th01-scheme" value="light"> <code>light</code> (force)</label>
+        </fieldset>
+
+        <fieldset class="check-list">
+            <legend>2. Ancestor theme class / attribute (on the wrapper; read via <code>theme-source="closest"</code>)</legend>
+            <label><input type="radio" name="th01-ancestor" value="none" checked> none</label>
+            <label><input type="radio" name="th01-ancestor" value="data-theme-dark"> <code>[data-theme="dark"]</code></label>
+            <label><input type="radio" name="th01-ancestor" value="data-bs-theme-dark"> <code>[data-bs-theme="dark"]</code></label>
+            <label><input type="radio" name="th01-ancestor" value="dark-class"> <code>.dark</code> (Tailwind)</label>
+            <label><input type="radio" name="th01-ancestor" value="data-theme-light"> <code>[data-theme="light"]</code> (force light)</label>
+        </fieldset>
+
+        <fieldset class="check-list">
+            <legend>3. Per-instance <code>data-theme</code> attribute (highest precedence)</legend>
+            <label><input type="radio" name="th01-instance" value="none" checked> inherit</label>
+            <label><input type="radio" name="th01-instance" value="dark"> <code>data-theme="dark"</code></label>
+            <label><input type="radio" name="th01-instance" value="light"> <code>data-theme="light"</code></label>
+        </fieldset>
+
+        <fieldset class="check-list">
+            <legend>4. Brand theme — <code>--base-*</code> tokens on the wrapper</legend>
+            <label><input type="radio" name="th01-brand" value="default" checked> Default <small class="muted">no overrides</small></label>
+            <label><input type="radio" name="th01-brand" value="material"> Material <small class="muted">calm blue, soft shadows, pre-oriented caret</small></label>
+            <label><input type="radio" name="th01-brand" value="neon"> Neon <small class="muted">dark, magenta + cyan glow, double-chevron</small></label>
+            <label><input type="radio" name="th01-brand" value="sharp"> Sharp <small class="muted">high-contrast, brutalist, square-chevron</small></label>
+            <label><input type="radio" name="th01-brand" value="soft"> Soft <small class="muted">peach + pink, very rounded, circle-chevron</small></label>
+            <label><input type="radio" name="th01-brand" value="forest"> Forest <small class="muted">earth tones, cream ↔ deep forest</small></label>
+            <label><input type="radio" name="th01-brand" value="glass"> Glass <small class="muted">translucent, blurred</small></label>
+            <label><input type="radio" name="th01-brand" value="corporate"> Corporate <small class="muted">quiet greys, red accent, near-square corners</small></label>
+        </fieldset>
     </div>
 
-    <div class="grid-2">
-        <div class="theme-card" style="padding: 0;">
-            <div class="tree-container" style="padding: 0; border: none;">
-                <web-treeview id="rc03-tree-a" data-theme="dark" expand-level="2"></web-treeview>
+    <p class="note" data-testid="th01-winner"><strong>Winning signal:</strong> <span id="th01-winner"></span></p>
+
+    <div class="th-scheme-scope" id="th01-scope">
+        <div class="theme-wrapper brand-default" id="th01-wrapper">
+            <div class="tree-container theme-tree">
+                <web-treeview id="th01-tree" data-sample theme-source="closest" selection-mode="multiple" expand-level="2"></web-treeview>
             </div>
         </div>
-        <div class="theme-card" style="padding: 0;">
-            <div class="tree-container" style="padding: 0; border: none;">
-                <web-treeview id="rc03-tree-b" expand-level="2"></web-treeview>
-            </div>
+    </div>
+
+    <p class="muted">
+        Tip: set <code>data-theme="light"</code> with an ancestor signal on dark — the per-instance attribute
+        wins and the tree stays light.
+    </p>
+</div>
+
+<!-- TH02 · Theme Gallery -->
+<div class="card">
+    <h2>TH02 · Theme Gallery</h2>
+    <p class="description">
+        The same tree under each brand theme. Every theme is a <code>.theme-wrapper.brand-*</code> class that
+        sets <code>--base-*</code> tokens on a wrapper (plus its own frame) — the tree itself gets no CSS. The
+        light / dark pairs are <code>light-dark()</code>, so flip the header switch to see each theme's other
+        half (Neon and Glass are dark by nature).
+    </p>
+
+    <div class="card-grid" style="--grid-min: 280px; --grid-gap: 1rem" id="th02-gallery">
+        <div class="theme-wrapper brand-default">
+            <h3>Default</h3>
+            <p class="theme-note">No overrides — follows the page theme, light or dark.</p>
+            <div class="tree-container theme-tree"><web-treeview data-sample selection-mode="multiple" expand-level="2"></web-treeview></div>
+        </div>
+        <div class="theme-wrapper brand-default">
+            <h3>Dark</h3>
+            <p class="theme-note"><code>data-theme="dark"</code> — no CSS at all: every color is a <code>light-dark()</code> pair.</p>
+            <div class="tree-container theme-tree"><web-treeview data-sample data-theme="dark" selection-mode="multiple" expand-level="2"></web-treeview></div>
+        </div>
+        <div class="theme-wrapper brand-material">
+            <h3>Material</h3>
+            <p class="theme-note">Calm blue, soft shadows · a pre-oriented down-caret with a <code>--wtv-icon-rotate-*</code> re-map.</p>
+            <div class="tree-container theme-tree"><web-treeview data-sample selection-mode="multiple" expand-level="2"></web-treeview></div>
+        </div>
+        <div class="theme-wrapper brand-neon">
+            <h3>Neon</h3>
+            <p class="theme-note">Magenta + cyan on purple-black · double-chevron via <code>--base-icon-chevron</code>.</p>
+            <div class="tree-container theme-tree"><web-treeview data-sample selection-mode="multiple" expand-level="2"></web-treeview></div>
+        </div>
+        <div class="theme-wrapper brand-sharp">
+            <h3>Sharp</h3>
+            <p class="theme-note">Brutalist: square corners, thick borders · filled square-chevron.</p>
+            <div class="tree-container theme-tree"><web-treeview data-sample selection-mode="multiple" expand-level="2"></web-treeview></div>
+        </div>
+        <div class="theme-wrapper brand-soft">
+            <h3>Soft</h3>
+            <p class="theme-note">Peach + pink, very rounded · circle-chevron.</p>
+            <div class="tree-container theme-tree"><web-treeview data-sample selection-mode="multiple" expand-level="2"></web-treeview></div>
+        </div>
+        <div class="theme-wrapper brand-forest">
+            <h3>Forest</h3>
+            <p class="theme-note">Earth tones: warm cream ↔ deep forest.</p>
+            <div class="tree-container theme-tree"><web-treeview data-sample selection-mode="multiple" expand-level="2"></web-treeview></div>
+        </div>
+        <div class="theme-wrapper brand-glass">
+            <h3>Glass</h3>
+            <p class="theme-note">Translucent with a backdrop blur.</p>
+            <div class="tree-container theme-tree"><web-treeview data-sample selection-mode="multiple" expand-level="2"></web-treeview></div>
+        </div>
+        <div class="theme-wrapper brand-corporate">
+            <h3>Corporate</h3>
+            <p class="theme-note">Quiet greys, a red accent, near-square corners.</p>
+            <div class="tree-container theme-tree"><web-treeview data-sample selection-mode="multiple" expand-level="2"></web-treeview></div>
         </div>
     </div>
 </div>
 
-<!-- Theme Examples -->
-<h2>TH02 · Theme Examples</h2>
-
-<div class="grid-2">
-    <!-- Default Theme -->
-    <div class="theme-card" style="background: var(--kmwc-main-bg); box-shadow: 0 2px 4px var(--kmwc-shadow-color);">
-        <h3>Default</h3>
-        <p>Out-of-the-box appearance with no variable overrides</p>
-        <div class="form-group">
-            <label>Project Files</label>
-            <div class="tree-container">
-                <web-treeview id="default-mode"></web-treeview>
-            </div>
-            <span class="form-text">No overrides &mdash; follows the page theme, light or dark</span>
-        </div>
-    </div>
-
-    <!-- Dark Mode Theme -->
-    <div class="theme-card dark-theme">
-        <h3>Dark Mode</h3>
-        <p>High contrast dark theme for low-light environments</p>
-        <div class="form-group">
-            <label>Project Files</label>
-            <div class="tree-container">
-                <web-treeview id="dark-mode"></web-treeview>
-            </div>
-            <span class="form-text">Dark backgrounds with light text and purple accents</span>
-        </div>
-    </div>
-
-    <!-- Neon/Cyberpunk Theme -->
-    <div class="theme-card neon-theme">
-        <h3>Neon/Cyberpunk</h3>
-        <p>Bright neon colors with glowing effects</p>
-        <div class="form-group">
-            <label>Project Files</label>
-            <div class="tree-container">
-                <web-treeview id="neon-mode"></web-treeview>
-            </div>
-            <span class="form-text">Cyan and magenta with glowing shadows &middot; double-chevron toggle via <code>--base-icon-chevron</code></span>
-        </div>
-    </div>
-
-    <!-- Audi Corporate Theme -->
-    <div class="theme-card audi-theme">
-        <h3>Audi Corporate</h3>
-        <p>Clean, minimal corporate styling with subtle borders</p>
-        <div class="form-group">
-            <label>Project Files</label>
-            <div class="tree-container">
-                <web-treeview id="audi-mode"></web-treeview>
-            </div>
-            <span class="form-text">Professional gray with Audi red accents</span>
-        </div>
-    </div>
-
-    <!-- Rounded/Soft Theme -->
-    <div class="theme-card rounded-theme">
-        <h3>Rounded/Soft</h3>
-        <p>Large border-radius with soft shadows and pastel colors</p>
-        <div class="form-group">
-            <label>Project Files</label>
-            <div class="tree-container" style="border-radius: 16px;">
-                <web-treeview id="rounded-mode"></web-treeview>
-            </div>
-            <span class="form-text">Warm gradient background with pink accents &middot; soft circle-chevron toggle via <code>--base-icon-chevron</code></span>
-        </div>
-    </div>
-
-    <!-- Sharp/Minimal Theme -->
-    <div class="theme-card sharp-theme">
-        <h3>Sharp/Minimal</h3>
-        <p>No border-radius, flat design, pure black and white</p>
-        <div class="form-group">
-            <label>Project Files</label>
-            <div class="tree-container">
-                <web-treeview id="sharp-mode"></web-treeview>
-            </div>
-            <span class="form-text">Brutalist design with sharp edges &middot; filled square-chevron toggle via <code>--base-icon-chevron</code></span>
-        </div>
-    </div>
-
-    <!-- Material Design Theme -->
-    <div class="theme-card material-theme">
-        <h3>Material Design</h3>
-        <p>Elevation shadows, vibrant colors, standard radius</p>
-        <div class="form-group">
-            <label>Project Files</label>
-            <div class="tree-container">
-                <web-treeview id="material-mode"></web-treeview>
-            </div>
-            <span class="form-text">Google Material Design principles &middot; pre-oriented down-caret with <code>--wtv-icon-rotate-*</code> re-map</span>
-        </div>
-    </div>
-
-    <!-- Glassmorphism Theme -->
-    <div class="theme-card glass-theme">
-        <h3>Glassmorphism</h3>
-        <p>Frosted glass effect with backdrop blur and transparency</p>
-        <div class="form-group">
-            <label>Project Files</label>
-            <div class="tree-container">
-                <web-treeview id="glass-mode"></web-treeview>
-            </div>
-            <span class="form-text">Translucent with blur effect (requires modern browser)</span>
-        </div>
-    </div>
-</div>
-
-<!-- Live Theme Editor -->
+<!-- TH03 · Live Theme Editor -->
 <div class="card">
     <h2>TH03 · Live Theme Editor</h2>
-    <p>Adjust CSS custom properties in real time using the color pickers.</p>
+    <p class="description">
+        Adjust <code>--wtv-*</code> variables live. The pickers start from what the tree actually paints (a
+        resolved, flattened color), so they follow the page's light / dark switch until you change one. The
+        overrides go inline on the <code>&lt;web-treeview&gt;</code> host — a page rule on the host element
+        beats the <code>:host</code> defaults.
+    </p>
 
     <div class="grid-2">
         <div>
-            <div class="control-row">
-                <div class="control-group">
-                    <label for="cp-accent">Accent color</label>
-                    <input type="color" id="cp-accent" value="#3b82f6">
-                    <code>--wtv-accent-color</code>
-                </div>
-                <div class="control-group">
-                    <label for="cp-text">Text color</label>
-                    <input type="color" id="cp-text" value="#1e293b">
-                    <code>--wtv-text-color-1</code>
-                </div>
-                <div class="control-group">
-                    <label for="cp-text2">Secondary text</label>
-                    <input type="color" id="cp-text2" value="#64748b">
-                    <code>--wtv-text-color-3</code>
-                </div>
-                <div class="control-group">
-                    <label for="cp-hover">Hover background</label>
-                    <input type="color" id="cp-hover" value="#f1f5f9">
-                    <code>--wtv-node-bg-hover</code>
-                </div>
-                <div class="control-group">
-                    <label for="cp-border">Border color</label>
-                    <input type="color" id="cp-border" value="#e2e8f0">
-                    <code>--wtv-border-color</code>
-                </div>
-                <div class="control-group">
-                    <label for="cp-transition">Transition time <span id="cp-transition-value">150ms</span></label>
-                    <input type="range" id="cp-transition" min="0" max="500" step="10" value="150" class="w-sm">
-                    <code>--wtv-node-transition</code>
-                </div>
+            <div class="editor-rows" id="th03-rows">
+                <label class="editor-row"><input type="color" data-key="accent" data-testid="th03-accent"> <span>Accent color <code>--wtv-accent-color</code></span></label>
+                <label class="editor-row"><input type="color" data-key="text" data-testid="th03-text"> <span>Text color <code>--wtv-text-color-1</code></span></label>
+                <label class="editor-row"><input type="color" data-key="text3" data-testid="th03-text3"> <span>Secondary text (toggle glyph) <code>--wtv-text-color-3</code></span></label>
+                <label class="editor-row"><input type="color" data-key="hover" data-testid="th03-hover"> <span>Hover background <code>--wtv-node-bg-hover</code></span></label>
+                <label class="editor-row"><input type="color" data-key="selected" data-testid="th03-selected"> <span>Selected background <code>--wtv-selected-bg</code></span></label>
+                <label class="editor-row">
+                    <input type="range" id="th03-fade" min="0" max="500" step="10" value="0" class="w-sm" data-testid="th03-fade">
+                    <span>Hover fade <strong id="th03-fade-value">none (default)</strong> <code>--wtv-node-transition</code></span>
+                </label>
             </div>
-            <button onclick="resetLiveTheme()" class="btn-outline" style="margin-top: 0.5rem">Reset to defaults</button>
+            <button type="button" class="btn-outline mt-1" id="th03-reset" data-testid="th03-reset">Reset to defaults</button>
         </div>
+        <div class="tree-container">
+            <web-treeview id="th03-tree" data-sample selection-mode="multiple" show-checkboxes expand-level="2"></web-treeview>
+        </div>
+    </div>
+
+    <div class="code-block" data-language="css"><pre id="th03-code"></pre></div>
+</div>
+
+<!-- TH04 · Toggle Icons -->
+<div class="card">
+    <h2>TH04 · Toggle Icons</h2>
+    <p class="description">
+        Pick the disclosure glyph with ONE knob — <code>icon-set</code> (<code>chevron</code> ·
+        <code>triangle</code> · <code>plus-minus</code> · <code>arrow</code>) — plus
+        <code>toggle-icon-mode</code> (<code>rotate</code> or <code>swap</code>). <code>icon-set</code>
+        re-points the single <code>--wtv-icon-*</code> variable set (via <code>:host([icon-set])</code>); it
+        does not switch between separate CSS classes.
+    </p>
+
+    <div class="grid" style="--grid-min: 260px; --grid-gap: 1.5rem">
         <div>
-            <div class="tree-container" id="tree-live-container">
-                <web-treeview id="tree-live"></web-treeview>
-            </div>
+            <fieldset class="check-list">
+                <legend>icon-set</legend>
+                <label><input type="radio" name="th04-icon-set" value="chevron" checked> <span><code>chevron</code> — Chevron <small class="muted">→ --base-icon-chevron · rotates</small></span></label>
+                <label><input type="radio" name="th04-icon-set" value="triangle"> <span><code>triangle</code> — Filled caret <small class="muted">→ --base-icon-caret-down · rotates</small></span></label>
+                <label><input type="radio" name="th04-icon-set" value="plus-minus"> <span><code>plus-minus</code> — Plus / Minus <small class="muted">→ --base-icon-expand/-collapse · swaps</small></span></label>
+                <label><input type="radio" name="th04-icon-set" value="arrow"> <span><code>arrow</code> — Arrows <small class="muted">Lucide arrow · rotates</small></span></label>
+            </fieldset>
+
+            <fieldset class="check-list">
+                <legend>toggle-icon-mode</legend>
+                <label><input type="radio" name="th04-toggle-mode" value="rotate" checked> <span><code>rotate</code> — rotate the glyph on expand</span></label>
+                <label><input type="radio" name="th04-toggle-mode" value="swap"> <span><code>swap</code> — swap to the collapse glyph on expand</span></label>
+            </fieldset>
+
+            <fieldset class="check-list">
+                <legend>Theme reskin</legend>
+                <label>
+                    <input type="checkbox" id="th04-brand-chevron">
+                    <span>Override <code>--base-icon-chevron</code> <small class="muted">re-skins the chevron set through the shared base contract</small></span>
+                </label>
+            </fieldset>
+        </div>
+
+        <div class="tree-container" id="th04-frame">
+            <web-treeview id="th04-tree" data-sample expand-level="1"></web-treeview>
         </div>
     </div>
+
+    <div class="code-block" data-language="html"><pre id="th04-code"></pre></div>
+
+    <p class="muted">
+        <code>rotate</code> suits chevron / arrow / caret sets, where one glyph points two ways.
+        <code>plus-minus</code> is a swap set (a rotated +/− is meaningless), so it swaps whatever
+        <code>toggle-icon-mode</code> says. Every built-in glyph is a Lucide SVG drawn via
+        <code>mask-image</code>, so it inherits <code>currentColor</code> and chains to
+        <code>--base-icon-*</code> — set that token once and every Keenmate component's disclosure glyph
+        follows.
+    </p>
 </div>
 
-<!-- Icon Set & Icon Reskin -->
+<!-- TH05 · Icon Sets -->
 <div class="card">
-    <h2>TH04 · Toggle Icon Set &amp; Icon Reskin</h2>
-    <p>The disclosure glyph is driven by CSS custom properties. Switch between the built-in <code>iconSet</code> presets, or reskin the chevron globally through the shared <code>--base-icon-chevron</code> contract &mdash; the same override a design system applies across every Keenmate component at once.</p>
+    <h2>TH05 · Icon Sets</h2>
+    <p class="description">
+        The <code>icon-set</code> values and the <code>--base-icon-*</code> token each re-points the one
+        <code>--wtv-icon-expand</code> / <code>--wtv-icon-collapse</code> set to. Rotation offsets differ
+        because a glyph's native orientation does.
+    </p>
 
-    <div class="controls">
-        <label>
-            Icon set:
-            <select id="icon-set-select">
-                <option value="chevron">chevron (default)</option>
-                <option value="triangle">triangle</option>
-                <option value="plus-minus">plus-minus</option>
-                <option value="arrow">arrow</option>
-            </select>
-        </label>
-        <label class="toggle-label">
-            <input type="checkbox" id="brand-icon-toggle">
-            Reskin chevron via <code>--base-icon-chevron</code>
-        </label>
-    </div>
-
-    <div class="tree-container" id="tree-icons-container">
-        <web-treeview id="tree-icons" expand-level="1"></web-treeview>
-    </div>
-    <p class="form-text">Setting <code>--base-icon-chevron</code> on the host flows into <code>--wtv-icon-expand</code> through the shadow boundary, so the whole tree's chevron swaps to a custom mask. <code>plus-minus</code> is a swap set (distinct expand/collapse glyphs); the others rotate a single glyph.</p>
+    <table class="reference-table">
+        <thead>
+            <tr>
+                <th><code>icon-set</code></th>
+                <th>Base token(s)</th>
+                <th>Behaviour</th>
+                <th>Rotation (collapsed → expanded)</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr><td><code>chevron</code> (default)</td><td><code>--base-icon-chevron</code></td><td>rotate</td><td><code>0° → 90°</code></td></tr>
+            <tr><td><code>triangle</code></td><td><code>--base-icon-caret-down</code></td><td>rotate</td><td><code>-90° → 0°</code></td></tr>
+            <tr><td><code>plus-minus</code></td><td><code>--base-icon-expand</code> / <code>--base-icon-collapse</code></td><td>swap (forced)</td><td>—</td></tr>
+            <tr><td><code>arrow</code></td><td>Lucide arrow (no base token)</td><td>rotate</td><td><code>0° → 90°</code></td></tr>
+        </tbody>
+    </table>
 </div>
 
-<!-- CSS Variables Reference -->
+<!-- TH06 · Selection & Drag-Over Classes -->
 <div class="card">
-    <h2>TH05 · CSS Custom Properties Reference</h2>
-    <p>Two layers of CSS custom properties are available. <code>--base-*</code> variables come from the design system and cascade to all components. <code>--wtv-*</code> variables are treeview-specific and reference <code>--base-*</code> with hardcoded fallbacks.</p>
+    <h2>TH06 · Selection &amp; Drag-Over Classes</h2>
+    <p class="description">
+        Built-in presets for the two class options. <code>selectedNodeClass</code> REPLACES the built-in
+        selected tint (no stacking); <code>dragOverNodeClass</code> marks the row a drag hovers. Ctrl+click to
+        select more rows; drag a row onto another to see the drag-over class.
+    </p>
+
+    <div class="grid" style="--grid-min: 260px; --grid-gap: 1.5rem">
+        <div>
+            <fieldset class="check-list">
+                <legend><code>selectedNodeClass</code></legend>
+                <label><input type="radio" name="th06-selected" value=""> <span>none — the built-in tint (--wtv-selected-bg)</span></label>
+                <label><input type="radio" name="th06-selected" value="wtv__node-content--selected-bold"> <span><code>--selected-bold</code> — bold text in the accent color</span></label>
+                <label><input type="radio" name="th06-selected" value="wtv__node-content--selected-border"> <span><code>--selected-border</code> — tint + a hairline ring</span></label>
+                <label><input type="radio" name="th06-selected" value="wtv__node-content--selected-brackets"> <span><code>--selected-brackets</code> — ❯ brackets ❮ around the label</span></label>
+                <label><input type="radio" name="th06-selected" value="wtv__node-content--selected-fill"> <span><code>--selected-fill</code> — Explorer-style strong fill</span></label>
+                <label><input type="radio" name="th06-selected" value="wtv__node-content--selected-glow" checked> <span><code>--selected-glow</code> — tint + a soft accent glow</span></label>
+            </fieldset>
+            <fieldset class="check-list">
+                <legend><code>dragOverNodeClass</code></legend>
+                <label><input type="radio" name="th06-dragover" value=""> <span>none — only the drop indicator</span></label>
+                <label><input type="radio" name="th06-dragover" value="wtv__node-content--dragover-highlight" checked> <span><code>--dragover-highlight</code> — dashed border + success tint</span></label>
+                <label><input type="radio" name="th06-dragover" value="wtv__node-content--dragover-glow"> <span><code>--dragover-glow</code> — success tint + glow</span></label>
+            </fieldset>
+        </div>
+
+        <div class="tree-container" data-testid="th06-tree">
+            <web-treeview id="th06-tree" data-sample selection-mode="multiple" drag-drop-mode="self" expand-level="2"></web-treeview>
+        </div>
+    </div>
+
+    <div class="code-block" data-language="js"><pre id="th06-code"></pre></div>
+
+    <table class="reference-table">
+        <thead>
+            <tr>
+                <th>Class</th>
+                <th>For</th>
+                <th>Effect · tune it with</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr><td><code>wtv__node-content--selected-bold</code></td><td><code>selectedNodeClass</code></td><td>Bold text in the accent color</td></tr>
+            <tr><td><code>wtv__node-content--selected-border</code></td><td><code>selectedNodeClass</code></td><td>Tint + hairline ring · <code>--wtv-selected-preset-ring-color</code></td></tr>
+            <tr><td><code>wtv__node-content--selected-brackets</code></td><td><code>selectedNodeClass</code></td><td>❯ brackets ❮ around the label (mirrored in RTL)</td></tr>
+            <tr><td><code>wtv__node-content--selected-fill</code></td><td><code>selectedNodeClass</code></td><td>Explorer-style strong fill · <code>--wtv-selected-fill-bg</code> / <code>-text-color</code></td></tr>
+            <tr><td><code>wtv__node-content--selected-glow</code></td><td><code>selectedNodeClass</code></td><td>Tint + soft accent glow · <code>--wtv-selected-preset-ring-color</code></td></tr>
+            <tr><td><code>wtv__node-content--dragover-highlight</code></td><td><code>dragOverNodeClass</code></td><td>Dashed border + success tint · <code>--wtv-drag-over-highlight-bg</code> / <code>-border</code></td></tr>
+            <tr><td><code>wtv__node-content--dragover-glow</code></td><td><code>dragOverNodeClass</code></td><td>Success tint + glow · <code>--wtv-drag-over-bg</code> / <code>--wtv-drag-over-box-shadow</code></td></tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- TH07 · Custom Theme Recipe -->
+<div class="card">
+    <h2>TH07 · Custom Theme Recipe</h2>
+    <p class="description">
+        Two layers. The shared <code>--base-*</code> tokens theme every <code>@keenmate/*</code> component at
+        once (<code>web-multiselect</code>, <code>web-daterangepicker</code>, …) and cross the Shadow DOM from
+        any ancestor. The <code>--wtv-*</code> variables tune this tree only — and must target the
+        <code>&lt;web-treeview&gt;</code> element itself, whose <code>:host</code> declares every
+        <code>--wtv-*</code> (a value set on a wrapper never reaches it).
+    </p>
 
     <div class="code-block" data-language="css">
-<pre><code>/* ── Design System tokens (--base-*) ── set on :root or container */
-/* These cascade to ALL components sharing the design system */
+<pre><code>/* 1 · One theme, every Keenmate component — set once.
+   --base-font-size-* and --base-border-radius-* are UNITLESS multipliers
+   of each component's own rem (--wtv-rem = var(--base-rem, 10px)). */
+:root {
+  --base-primary-color: #10b981;   /* tints derive via color-mix() */
+  --base-text-color-1: #111827;
+  --base-text-color-3: #6b7280;
+  --base-border-color: #e5e7eb;
+  --base-hover-bg: #f3f4f6;
+  --base-font-family: 'Inter', system-ui, sans-serif;
+  --base-font-size-sm: 1.4;        /* 14px */
+  --base-border-radius-sm: 0.4;    /* 4px */
+}
 
---base-primary-color: #3b82f6;        /* Primary accent color */
---base-text-color-1: #1e293b;          /* Primary text color */
---base-text-color-3: #64748b;        /* Secondary text color */
---base-main-bg: #ffffff;            /* Background color */
---base-border-color: #e2e8f0;        /* Border color */
---base-hover-bg: #f1f5f9;           /* Hover background */
---base-active-bg: #e2e8f0;          /* Active/pressed background */
---base-elevated-bg: #f8f9fa;           /* Light background */
---base-selected-bg: #eff6ff;     /* Selected row */
---base-rem: 10px;                    /* Base unit for sizing */
+/* 2 · A section — --base-* on any wrapper re-tints the trees inside it */
+.purple-section {
+  --base-primary-color: #667eea;
+}
 
-/* ── Component tokens (--wtv-*) ── set on &lt;web-treeview&gt; */
-/* These override the design system for this component only */
+/* 3 · One tree — --wtv-* on the tree element itself */
+web-treeview.my-tree {
+  --wtv-indent-size: calc(2.4 * var(--wtv-rem));
+  --wtv-node-label-font-weight: 500;
+  --wtv-focused-outline: 2px solid #667eea;
+}
 
---wtv-accent-color     /* = --base-primary-color */
---wtv-text-color-1       /* = --base-text-color-1 */
---wtv-text-color-3     /* = --base-text-color-3 */
---wtv-main-bg         /* = --base-main-bg */
---wtv-border-color     /* = --base-border-color */
---wtv-hover-bg         /* = --base-hover-bg */
---wtv-selected-bg   /* = --base-selected-bg */
---wtv-node-height      /* = calc(--wtv-rem * 3.2) */
---wtv-node-padding     /* = --wtv-spacing-sm --wtv-spacing-md */
---wtv-node-label-font-weight /* = --wtv-font-weight-normal (400) */
---wtv-indent-size      /* = calc(--wtv-rem * 2) */
---wtv-font-size        /* = --wtv-font-size-sm (14px) */
---wtv-border-radius-sm /* = calc(--base-border-radius-sm * --wtv-rem) */
---wtv-transition-normal /* = 150ms */</code></pre>
+/* 4 · Scale everything with one knob */
+web-treeview.my-bigger-tree {
+  --wtv-rem: 12px;   /* 20% larger — every size follows */
+}
+:root {
+  --base-rem: 1rem;  /* or follow the document font-size, every component at once */
+}</code></pre>
     </div>
 </div>
 
-<!-- TC01 · Shared --base-* contract (theme comparison with svelte-treeview) -->
+<!-- TH08 · CSS Variables Reference -->
 <div class="card">
-    <h2>TC01 · Shared <code>--base-*</code> contract</h2>
-    <p>Three <code>&lt;web-treeview&gt;</code> instances, <strong>identical markup and data</strong>, reskinned purely by swapping the shared <code>--base-*</code> design tokens &mdash; the same contract every Keenmate component reads (<code>web-multiselect</code>, <code>web-daterangepicker</code>, <code>svelte-treeview</code>&hellip;). Nothing below is styled per-component: only the token layer on the wrapper changes, so accent, surfaces, text hierarchy, borders, hover and the checkbox/chevron glyphs all track together. Each theme is a <code>--base-*</code> set extracted verbatim from a <code>@keenmate/pure-admin-theme-*</code> package.</p>
+    <h2>TH08 · CSS Variables Reference</h2>
+    <p class="description">
+        Each <code>--wtv-*</code> variable chains to a <code>--base-*</code> token shared across the
+        <code>@keenmate/*</code> components where one exists, then to its default. "→" reads "else". Sizes
+        are <code>N × var(--wtv-rem)</code> (10px by default). svelte-treeview has the same list with the
+        <code>--stv-</code> prefix; rows only one library has say so.
+    </p>
 
-    <div class="card-grid">
+    <table class="reference-table">
+        <thead>
+            <tr>
+                <th>Variable</th>
+                <th>Default</th>
+                <th>Description</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr><th colspan="3" scope="colgroup">Base sizing unit</th></tr>
+            <tr><td><code>--wtv-rem</code></td><td><code>var(--base-rem, 10px)</code></td><td>Multiplied into every size. <code>12px</code> = 20% larger; <code>1rem</code> follows the document font-size.</td></tr>
+
+            <tr><th colspan="3" scope="colgroup">Colors</th></tr>
+            <tr><td><code>--wtv-accent-color</code></td><td><code>var(--base-primary-color, #3b82f6)</code></td><td>Focus ring, checkbox, selection — every tint derives from it via <code>color-mix()</code></td></tr>
+            <tr><td><code>--wtv-text-color-1</code></td><td><code>var(--base-text-color-1, light-dark(#334155, #f1f5f9))</code></td><td>Row text</td></tr>
+            <tr><td><code>--wtv-text-color-3</code></td><td><code>var(--base-text-color-3)</code> → text-color-1 55% into main-bg</td><td>Secondary text: toggle glyph, ⓘ button, path, "Loading more…"</td></tr>
+            <tr><td><code>--wtv-main-bg</code></td><td><code>var(--base-main-bg, light-dark(#ffffff, #1e293b))</code></td><td>The surface the derived colors mix against (the tree paints no background)</td></tr>
+            <tr><td><code>--wtv-border-color</code></td><td><code>var(--base-border-color)</code> → main-bg shifted in lightness</td><td>Hairlines (context menu, full-label popover)</td></tr>
+            <tr><td><code>--wtv-elevated-bg</code></td><td><code>var(--base-elevated-bg)</code> → main-bg shifted in lightness</td><td>Raised surface (full-label popover)</td></tr>
+            <tr><td><code>--wtv-hover-bg</code> / <code>--wtv-active-bg</code></td><td><code>var(--base-hover-bg / -active-bg)</code> → a translucent overlay of main-bg</td><td>Hover / pressed overlay</td></tr>
+            <tr><td><code>--wtv-success-color</code></td><td><code>var(--base-success-color, #10b981)</code></td><td>Valid drop targets</td></tr>
+            <tr><td><code>--wtv-danger-color</code></td><td><code>var(--base-danger-color, #dc2626)</code></td><td>Invalid drops, denied drags</td></tr>
+
+            <tr><th colspan="3" scope="colgroup">Typography</th></tr>
+            <tr><td><code>--wtv-font-family</code></td><td>unset → <code>var(--base-font-family, system stack)</code></td><td>All tree text</td></tr>
+            <tr><td><code>--wtv-font-size</code></td><td><code>(--base-font-size-sm, 1.4) × rem</code> (= 14px)</td><td>Node text</td></tr>
+            <tr><td><code>--wtv-node-label-font-weight</code></td><td><code>= --wtv-font-weight-normal</code> (400)</td><td>The built-in label (<code>500</code> = medium)</td></tr>
+
+            <tr><th colspan="3" scope="colgroup">Node layout</th></tr>
+            <tr><td><code>--wtv-indent-size</code></td><td><code>(--base-tree-indent, 1.6) × rem</code> (= 16px)</td><td>Indent per level</td></tr>
+            <tr><td><code>--wtv-node-padding</code></td><td><code>--wtv-spacing-sm --wtv-spacing-md</code> (= 4px 8px)</td><td>Row padding (V / H)</td></tr>
+            <tr><td><code>--wtv-node-height</code></td><td><code>2.4 × rem</code> (= 24px)</td><td>Row min height (web-treeview only)</td></tr>
+            <tr><td><code>--wtv-node-border-radius</code></td><td><code>= --wtv-border-radius-sm</code> (4px)</td><td>Row corners</td></tr>
+            <tr><td><code>--wtv-node-bg-hover</code> / <code>-bg-active</code></td><td><code>= --wtv-hover-bg / --wtv-active-bg</code></td><td>Row hover / pressed background</td></tr>
+            <tr><td><code>--wtv-node-transition</code></td><td><code>none</code></td><td>Row hover transition (instant by default)</td></tr>
+            <tr><td><code>--wtv-node-icon-color</code></td><td><code>currentColor</code></td><td>Per-node icon (a per-node icon color wins)</td></tr>
+            <tr><td><code>--wtv-node-icon-margin-right</code> / <code>-width</code></td><td><code>= --wtv-spacing-sm</code> (4px) / <code>1.8 × rem</code> (18px)</td><td>Icon gap / the reserved column of <code>shouldAlignNodeIcons</code></td></tr>
+            <tr><td><code>--wtv-row-animation-duration</code> / <code>-distance</code></td><td><code>= --wtv-transition-normal</code> / <code>-0.6 × rem</code></td><td>Rows an expand reveals fade + slide in (<code>0s</code> = off)</td></tr>
+
+            <tr><th colspan="3" scope="colgroup">Toggle icon</th></tr>
+            <tr><td><code>--wtv-toggle-icon-size</code></td><td><code>= --wtv-font-size-xs</code> (12px)</td><td>Glyph size</td></tr>
+            <tr><td><code>--wtv-toggle-icon-width</code></td><td><code>2.4 × rem</code> (= 24px)</td><td>The toggle column on every row</td></tr>
+            <tr><td><code>--wtv-toggle-icon-color</code></td><td><code>= --wtv-text-color-3</code></td><td>Glyph color (a <code>currentColor</code> mask)</td></tr>
+            <tr><td><code>--wtv-toggle-icon-transition</code></td><td><code>transform var(--wtv-transition-normal) var(--wtv-ease-standard)</code></td><td>The expand / collapse turn</td></tr>
+            <tr><td><code>--wtv-icon-expand</code></td><td><code>var(--base-icon-chevron)</code> → Lucide chevron-right</td><td>Glyph shown collapsed (the only one in rotate mode). Re-pointed by <code>iconSet</code>.</td></tr>
+            <tr><td><code>--wtv-icon-collapse</code></td><td>Lucide chevron-down</td><td>Glyph shown expanded — swap mode / plus-minus only</td></tr>
+            <tr><td><code>--wtv-icon-leaf</code></td><td>dot</td><td>Optional leaf marker (off by default)</td></tr>
+            <tr><td><code>--wtv-icon-rotate-collapsed</code> / <code>-expanded</code></td><td><code>0deg</code> / <code>90deg</code></td><td>Glyph rotation (per icon set)</td></tr>
+            <tr><td><code>--wtv-icon-size-glyph</code></td><td><code>1em</code></td><td>Mask box of the glyph</td></tr>
+
+            <tr><th colspan="3" scope="colgroup">Checkbox</th></tr>
+            <tr><td><code>--wtv-checkbox-size</code></td><td><code>1.6 × rem</code> (= 16px)</td><td>Box size</td></tr>
+            <tr><td><code>--wtv-checkbox-scale</code></td><td><code>var(--base-checkbox-scale, 1)</code></td><td>Scales box, border and radius together</td></tr>
+            <tr><td><code>--wtv-checkbox-gap</code></td><td><code>0.6 × rem</code> (= 6px)</td><td>Space between the box and the row</td></tr>
+            <tr><td><code>--wtv-checkbox-border-width</code></td><td><code>var(--base-border-width, 1px)</code></td><td>Border (hairline, does not scale with rem)</td></tr>
+            <tr><td><code>--wtv-checkbox-border-color</code></td><td><code>var(--base-checkbox-border-color)</code> → text-color-1 45% into main-bg</td><td>Unchecked border</td></tr>
+            <tr><td><code>--wtv-checkbox-border-radius</code></td><td><code>0.3 × rem</code> (= 3px)</td><td>Corners</td></tr>
+            <tr><td><code>--wtv-checkbox-bg</code></td><td><code>var(--base-input-bg)</code> → <code>--wtv-main-bg</code></td><td>Unchecked background</td></tr>
+            <tr><td><code>--wtv-checkbox-checked-bg</code> / <code>-checked-border-color</code></td><td><code>= --wtv-accent-color</code></td><td>Checked / indeterminate fill and border</td></tr>
+            <tr><td><code>--wtv-checkbox-checkmark-color</code></td><td><code>var(--base-on-primary-text-color)</code> → black or white by contrast</td><td>Tick / dash</td></tr>
+            <tr><td><code>--wtv-icon-check</code> / <code>--wtv-icon-indeterminate</code></td><td><code>var(--base-icon-check / -indeterminate)</code> → Lucide check / minus</td><td>Tick / dash glyph masks</td></tr>
+            <tr><td><code>--wtv-checkbox-focus-ring-width</code> / <code>-color</code></td><td><code>2px</code> / accent 25%</td><td>Focus-visible ring</td></tr>
+            <tr><td><code>--wtv-checkbox-focus-box-shadow</code></td><td><code>0 0 0 [ring-width] [ring-color]</code></td><td>The composed ring — override for full control</td></tr>
+
+            <tr><th colspan="3" scope="colgroup">Selection &amp; focus</th></tr>
+            <tr><td><code>--wtv-selected-bg</code></td><td><code>var(--base-selected-bg)</code> → accent 10% (dark: 20%)</td><td>Selected row tint</td></tr>
+            <tr><td><code>--wtv-selected-bg-hover</code> / <code>-text-color</code> / <code>-outline</code></td><td><code>var(--base-selected-bg-hover / -text-color / -outline)</code> → selected-bg / <code>currentColor</code> / <code>none</code></td><td>Selected row on hover, its text, an optional ring</td></tr>
+            <tr><td><code>--wtv-focused-outline</code></td><td><code>var(--base-focused-outline)</code> → <code>1px solid</code> accent</td><td>Focus ring, drawn inset (<code>none</code> hides it)</td></tr>
+            <tr><td><code>--wtv-focused-bg</code> / <code>-text-color</code></td><td><code>var(--base-focused-bg / -text-color)</code> → <code>transparent</code> / <code>currentColor</code></td><td>Focused row background and text</td></tr>
+            <tr><td><code>--wtv-selected-fill-bg</code> / <code>-fill-text-color</code></td><td>accent 30% / <code>inherit</code></td><td>The <code>--selected-fill</code> preset (TH06)</td></tr>
+            <tr><td><code>--wtv-selected-preset-ring-color</code></td><td>accent 45%</td><td>Ring of the <code>--selected-border</code> / <code>--selected-glow</code> presets</td></tr>
+
+            <tr><th colspan="3" scope="colgroup">Drag &amp; drop</th></tr>
+            <tr><td><code>--wtv-drag-over-bg</code></td><td><code>var(--base-drop-target-bg)</code> → success 10%</td><td>A valid drop target's tint</td></tr>
+            <tr><td><code>--wtv-drag-over-highlight-bg</code> / <code>-border</code></td><td>success 15% / <code>2px dashed</code> success</td><td>The <code>--dragover-highlight</code> preset (TH06)</td></tr>
+            <tr><td><code>--wtv-drag-over-box-shadow</code></td><td><code>0 0 8px</code> success 40%</td><td>The <code>--dragover-glow</code> preset (TH06)</td></tr>
+            <tr><td><code>--wtv-dragged-opacity</code> / <code>-scale</code></td><td><code>0.5</code> / <code>0.95</code></td><td>Dragged source rows, dimmed in place</td></tr>
+            <tr><td><code>--wtv-cut-opacity</code></td><td><code>0.4</code></td><td>A cut row until it is pasted or the cut is cancelled</td></tr>
+            <tr><td><code>--wtv-touch-ghost-bg</code> / <code>-text-color</code></td><td>accent 90% / black or white by contrast</td><td>The touch-drag ghost</td></tr>
+            <tr><td><code>--wtv-drop-placeholder-bg</code></td><td>drag-over-bg 45%</td><td>Empty-tree drop zone</td></tr>
+            <tr><td><code>--wtv-drop-placeholder-color</code></td><td><code>= --wtv-drop-placeholder-accent</code> = <code>var(--base-drop-target-border-color)</code> → success</td><td>Its text and border (accent web-treeview only)</td></tr>
+            <tr><td><code>--wtv-drop-placeholder-icon</code> / <code>-icon-size</code></td><td>Lucide upload / <code>2 × rem</code> (20px)</td><td>Its icon (web-treeview only)</td></tr>
+            <tr><td><code>--wtv-drop-placeholder-border-radius</code></td><td><code>= --wtv-border-radius-lg</code> (8px)</td><td>Its corners</td></tr>
+            <tr><td><code>--wtv-drop-placeholder-min-height</code></td><td><code>= --wtv-tree-min-height</code> (<code>6 × rem</code> = 60px)</td><td>Its height; <code>--wtv-tree-min-height</code> also sizes the empty / loading states (web-treeview only)</td></tr>
+
+            <tr><th colspan="3" scope="colgroup">Drop zones (floating mode)</th></tr>
+            <tr><td><code>--wtv-drop-zone-border-radius</code></td><td><code>0</code></td><td>Zone corners</td></tr>
+            <tr><td><code>--wtv-drop-zone-[before|after|child]-bg</code></td><td>sage / coral / lavender at 25%</td><td>Resting background</td></tr>
+            <tr><td><code>--wtv-drop-zone-[before|after|child]-text-color</code></td><td>matching dark variants</td><td>Resting text</td></tr>
+            <tr><td><code>--wtv-drop-zone-[before|after|child]-bg-active</code></td><td>the same at 85%</td><td>Active zone background</td></tr>
+            <tr><td><code>--wtv-drop-zone-[before|after|child]-text-color-active</code></td><td>darker variants</td><td>Active zone text</td></tr>
+            <tr><td><code>--wtv-drop-zone-[before|after|child]-box-shadow-active</code></td><td><code>0 2px 12px</code> (color, 0.4)</td><td>Active zone shadow</td></tr>
+
+            <tr><th colspan="3" scope="colgroup">Drop zones (glow mode)</th></tr>
+            <tr><td><code>--wtv-drop-glow-[before|after|child]-color</code></td><td>the pastels at 80%</td><td>Glow line per position</td></tr>
+            <tr><td><code>--wtv-drop-glow-child-bg</code></td><td>drop-glow-child-color 19%</td><td>Child-zone tint</td></tr>
+            <tr><td><code>--wtv-drop-glow-size</code></td><td><code>3px</code></td><td>Glow thickness (does not scale)</td></tr>
+            <tr><td><code>--wtv-drop-arrow-size</code> / <code>-position</code></td><td><code>2.4 × rem</code> (24px) / <code>66%</code></td><td>Direction arrow size and horizontal position</td></tr>
+            <tr><td><code>--wtv-drop-arrow-[before|after|child]-rotation</code></td><td><code>0deg</code> / <code>0deg</code> / <code>45deg</code></td><td>Arrow rotation per position</td></tr>
+
+            <tr><th colspan="3" scope="colgroup">Context menu — unset by default: <code>--wtv-context-menu-*</code> (this tree) → <code>--km-menu-*</code> (every menu on the page) → <code>--base-*</code> → core's menu default</th></tr>
+            <tr><td><code>--wtv-context-menu-bg</code> / <code>-bg-hover</code> / <code>-text-color</code> / <code>-text-color-hover</code></td><td>unset</td><td>Panel and item colors</td></tr>
+            <tr><td><code>--wtv-context-menu-border</code> / <code>-border-radius</code> / <code>-box-shadow</code> / <code>-min-width</code> / <code>-padding</code></td><td>unset</td><td>The panel</td></tr>
+            <tr><td><code>--wtv-context-menu-font-size</code> / <code>-item-padding</code> / <code>-item-gap</code></td><td>unset</td><td>Items</td></tr>
+            <tr><td><code>--wtv-context-menu-icon-width</code> / <code>-icon-font-size</code> / <code>-arrow-font-size</code></td><td>unset</td><td>Icon column, submenu arrow</td></tr>
+            <tr><td><code>--wtv-context-menu-shortcut-color</code> / <code>-shortcut-font-size</code></td><td>unset</td><td>Shortcut hint</td></tr>
+            <tr><td><code>--wtv-context-menu-divider-color</code> / <code>-divider-margin</code> / <code>-divider-label-color</code></td><td>unset</td><td>Dividers and named dividers</td></tr>
+            <tr><td><code>--wtv-context-menu-danger-color</code> / <code>-danger-bg-hover</code> / <code>-toggled-color</code> / <code>-disabled-opacity</code></td><td>unset</td><td>Item states</td></tr>
+            <tr><td><code>--wtv-context-menu-z-index</code></td><td>unset</td><td>Stacking order</td></tr>
+
+            <tr><th colspan="3" scope="colgroup">Tooltip (see the Tooltips page)</th></tr>
+            <tr><td><code>--wtv-tooltip-bg</code> / <code>-text-color</code> / <code>-padding</code> / <code>-border-radius</code> / <code>-font-size</code> / <code>-box-shadow</code> / <code>-z-index</code></td><td><code>var(--base-tooltip-*)</code> → contract defaults</td><td>The node tooltip surface</td></tr>
+            <tr><td><code>--wtv-tooltip-width</code> / <code>-min-width</code> / <code>-max-width</code></td><td><code>auto</code> / <code>0</code> / <code>32 × rem</code> (320px)</td><td>Shrink-to-content, capped; a length = a fixed box</td></tr>
+
+            <tr><th colspan="3" scope="colgroup">Motion — the contract's four speeds; <code>motion="none"</code> or <code>prefers-reduced-motion</code> → <code>0s</code></th></tr>
+            <tr><td><code>--wtv-transition-fast</code> / <code>-normal</code> / <code>-medium</code> / <code>-slow</code></td><td><code>var(--base-duration-*)</code> → <code>0.1s / 0.15s / 0.25s / 0.3s</code></td><td>Every transition / animation duration</td></tr>
+            <tr><td><code>--wtv-ease-standard</code> / <code>-out</code> / <code>-in</code></td><td><code>var(--base-ease-*)</code></td><td>Easings</td></tr>
+            <tr><td><code>--wtv-disabled-opacity</code> / <code>--wtv-disabled-tree-opacity</code></td><td><code>var(--base-disabled-opacity, 0.65)</code> / <code>= --wtv-disabled-opacity</code></td><td>A disabled control / the whole tree under <code>disabled</code></td></tr>
+
+            <tr><th colspan="3" scope="colgroup">Loading</th></tr>
+            <tr><td><code>--wtv-loading-bg</code></td><td>main-bg 80%</td><td>Loading overlay</td></tr>
+            <tr><td><code>--wtv-loading-color</code></td><td><code>= --wtv-text-color-3</code></td><td>"Loading more…" line</td></tr>
+            <tr><td><code>--wtv-loader-icon</code> / <code>-size</code> / <code>-duration</code></td><td><code>var(--base-loader-*)</code> → Lucide loader / <code>1.25em</code> / <code>0.8s</code></td><td>The shared loader: glyph, size (overlay ×2, per node ×0.75), one turn</td></tr>
+            <tr><td><code>--wtv-loader-color</code></td><td><code>= --wtv-accent-color</code></td><td>Loader color</td></tr>
+
+            <tr><th colspan="3" scope="colgroup">Scroll highlight (<code>scrollToPath</code> with <code>shouldHighlight</code>)</th></tr>
+            <tr><td><code>--wtv-scroll-highlight-bg</code></td><td>accent 30%</td><td>Highlight background</td></tr>
+            <tr><td><code>--wtv-scroll-highlight-box-shadow</code></td><td><code>0 0 8px</code> accent 40%</td><td>Highlight glow</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<!-- TH09 · Pure Admin Token Sets -->
+<div class="card">
+    <h2>TH09 · Pure Admin Token Sets</h2>
+    <p class="description">
+        Three trees, <strong>identical markup and data</strong>, reskinned purely by swapping the shared
+        <code>--base-*</code> tokens on a wrapper — the contract every Keenmate component reads. Accent,
+        surfaces, text, borders, hover and the checkbox / chevron glyphs all track together. Each set is taken
+        verbatim from a <code>@keenmate/pure-admin-theme-*</code> package; the dark panels also carry
+        <code>data-theme="dark"</code>, which the trees read via <code>theme-source="closest"</code>.
+    </p>
+
+    <div class="card-grid" style="--grid-min: 240px; --grid-gap: 1rem">
         <div class="tc-panel">
-            <header class="tc-panel-head">Component defaults <span class="tc-panel-badge">light</span></header>
+            <header class="tc-panel-head">Component defaults <span class="tc-panel-badge">follows the page</span></header>
             <div class="tc-panel-body">
-                <web-treeview id="tc-default" expand-level="2"></web-treeview>
+                <web-treeview data-sample theme-source="closest" expand-level="2"></web-treeview>
             </div>
         </div>
-        <div class="tc-panel tc-theme-dracula">
+        <div class="tc-panel tc-theme-dracula" data-theme="dark">
             <header class="tc-panel-head">Dracula <span class="tc-panel-badge">dark &middot; purple</span></header>
             <div class="tc-panel-body">
-                <web-treeview id="tc-dracula" expand-level="2"></web-treeview>
+                <web-treeview data-sample theme-source="closest" expand-level="2"></web-treeview>
             </div>
         </div>
-        <div class="tc-panel tc-theme-corporate">
+        <div class="tc-panel tc-theme-corporate" data-theme="dark">
             <header class="tc-panel-head">Corporate <span class="tc-panel-badge">dark &middot; blue</span></header>
             <div class="tc-panel-body">
-                <web-treeview id="tc-corporate" expand-level="2"></web-treeview>
+                <web-treeview data-sample theme-source="closest" expand-level="2"></web-treeview>
             </div>
         </div>
     </div>
 
-    <div class="controls">
+    <div class="controls mt-1">
         <label>
             Playground theme:
-            <select id="tc-theme-select" onchange="applyTcPlaygroundTheme()">
-                <option value="">Component defaults (light)</option>
+            <select id="th09-select" data-testid="th09-select">
+                <option value="">Component defaults</option>
                 <option value="tc-theme-dracula">Dracula (dark &middot; purple)</option>
                 <option value="tc-theme-corporate" selected>Corporate (dark &middot; blue)</option>
             </select>
         </label>
-        <span class="muted">Swaps the <code>--base-*</code> token set on one playground tree &mdash; same markup, instant reskin.</span>
+        <span class="muted">Swaps the <code>--base-*</code> set on one playground tree &mdash; same markup, instant reskin.</span>
     </div>
 
-    <div class="tc-panel tc-theme-corporate" id="tc-playground-wrap">
+    <div class="tc-panel tc-theme-corporate" data-theme="dark" id="th09-playground" data-testid="th09-playground">
         <header class="tc-panel-head">Playground <span class="tc-panel-badge">live</span></header>
         <div class="tc-panel-body">
-            <web-treeview id="tc-playground" expand-level="2"></web-treeview>
+            <web-treeview data-sample theme-source="closest" expand-level="2"></web-treeview>
         </div>
     </div>
 </div>
 
+<!-- TH10 · Dynamic Theme Switching -->
+<div class="card">
+    <h2>TH10 · Dynamic Theme Switching</h2>
+    <p class="description">
+        Change themes at runtime. The brand buttons swap a class on the wrapper (which re-tints the tree via
+        <code>--base-*</code>); Inherit / Light / Dark drive the per-instance <code>data-theme</code> attribute.
+    </p>
+
+    <div class="theme-wrapper brand-default" id="th10-wrapper">
+        <div class="tree-container theme-tree">
+            <web-treeview id="th10-tree" data-sample selection-mode="multiple" expand-level="2"></web-treeview>
+        </div>
+    </div>
+
+    <div class="controls mt-1" aria-label="Brand theme" id="th10-brands">
+        <button type="button" class="theme-btn theme-btn--default is-active" data-brand="default">Default</button>
+        <button type="button" class="theme-btn theme-btn--material" data-brand="material">Material</button>
+        <button type="button" class="theme-btn theme-btn--neon" data-brand="neon">Neon</button>
+        <button type="button" class="theme-btn theme-btn--sharp" data-brand="sharp">Sharp</button>
+        <button type="button" class="theme-btn theme-btn--soft" data-brand="soft">Soft</button>
+        <button type="button" class="theme-btn theme-btn--forest" data-brand="forest">Forest</button>
+        <button type="button" class="theme-btn theme-btn--glass" data-brand="glass">Glass</button>
+        <button type="button" class="theme-btn theme-btn--corporate" data-brand="corporate">Corporate</button>
+    </div>
+
+    <div class="controls" aria-label="Color scheme" id="th10-modes">
+        <button type="button" data-mode="inherit">Inherit</button>
+        <button type="button" class="btn-outline" data-mode="light">Light</button>
+        <button type="button" class="btn-outline" data-mode="dark">Dark</button>
+    </div>
+
+    <div class="code-block" data-language="html"><pre id="th10-code"></pre></div>
+</div>
+
 <script type="module">
     import { attachControlsPersistence } from '@keenmate/web-components-devkit/examples';
+    import { observeThemeContext } from '@keenmate/web-components-core';
 
-    // ── Sample Data ──────────────────────────────────────────────────
-
+    // The same 15 rows as svelte-treeview's theming page.
     const sampleData = [
         { id: 1, path: '1', name: 'Project' },
         { id: 2, path: '1.1', name: 'Source' },
@@ -716,140 +969,209 @@
         { id: 15, path: '3', name: 'README.md' }
     ];
 
-    // ── Initialize ─────────────────────────────────────────────────
+    const $ = (sel) => document.querySelector(sel);
+    const checked = (name) => document.querySelector(`input[name="${name}"]:checked`).value;
+    const setAttr = (el, name, value) => (value == null ? el.removeAttribute(name) : el.setAttribute(name, value));
 
-    function initTree(id, opts = {}) {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.nodes = sampleData;
-        el.idMember = 'id';
-        el.pathMember = 'path';
+    await customElements.whenDefined('web-treeview');
+
+    for (const el of document.querySelectorAll('web-treeview[data-sample]')) {
         el.displayValueMember = 'name';
-        el.expandLevel = opts.expandLevel ?? 2;
-        return el;
+        el.nodes = sampleData;
+        // Pre-selected so the accent tint is visible at rest.
+        if (el.selectionMode === 'multiple') el.selectedPaths = el.id === 'th06-tree' ? ['1.1', '1.2'] : ['1.1'];
+    }
+    $('#th03-tree').checkedPaths = ['1.2'];
+
+    // ── TH01 · Dark Mode Playground ──────────────────────────────────
+    const th01Scope = $('#th01-scope');
+    const th01Wrapper = $('#th01-wrapper');
+    const th01Tree = $('#th01-tree');
+    let pageSignal = null;
+
+    function winningSignal({ scheme, ancestor, instance }) {
+        if (instance !== 'none') return `Per-instance: <code>&lt;web-treeview data-theme="${instance}"&gt;</code>`;
+        if (ancestor === 'dark-class') return 'Ancestor class: <code>.dark</code> (Tailwind)';
+        if (ancestor === 'data-theme-dark') return 'Ancestor attribute: <code>[data-theme="dark"]</code>';
+        if (ancestor === 'data-theme-light') return 'Ancestor attribute: <code>[data-theme="light"]</code>';
+        if (ancestor === 'data-bs-theme-dark') return 'Ancestor attribute: <code>[data-bs-theme="dark"]</code> (Bootstrap)';
+        if (pageSignal) return `Page signal: <code>&lt;html data-theme="${pageSignal}"&gt;</code> (the header switch — set it to ◐ auto to reach the color-scheme layer)`;
+        if (scheme === 'dark') return 'Scope <code>color-scheme: dark</code> — light-dark() resolves to the dark branch';
+        if (scheme === 'light') return 'Scope <code>color-scheme: light</code>';
+        if (scheme === 'light dark') return 'Scope <code>color-scheme: light dark</code> — follows the OS preference';
+        return "No signal — inherits the page's own color-scheme";
     }
 
-    customElements.whenDefined('web-treeview').then(() => {
-        // rc03 theme prop trees
-        initTree('rc03-tree-a');
-        initTree('rc03-tree-b');
-
-        window.applyRc03Themes = function () {
-            const a = document.getElementById('rc03-theme-a').value;
-            const b = document.getElementById('rc03-theme-b').value;
-            const ta = document.getElementById('rc03-tree-a');
-            const tb = document.getElementById('rc03-tree-b');
-            if (a) ta.setAttribute('data-theme', a); else ta.removeAttribute('data-theme');
-            if (b) tb.setAttribute('data-theme', b); else tb.removeAttribute('data-theme');
+    function applyTh01() {
+        const state = {
+            scheme: checked('th01-scheme'),
+            ancestor: checked('th01-ancestor'),
+            instance: checked('th01-instance'),
+            brand: checked('th01-brand')
         };
+        // Radio 1 writes color-scheme on the demo SCOPE (a stand-in for <html>) — never on
+        // <html> itself, which the header's light / dark switch owns.
+        th01Scope.style.colorScheme = state.scheme === 'normal' ? '' : state.scheme;
+        th01Wrapper.className = `theme-wrapper brand-${state.brand}` + (state.ancestor === 'dark-class' ? ' dark' : '');
+        setAttr(th01Wrapper, 'data-theme', state.ancestor === 'data-theme-dark' ? 'dark' : state.ancestor === 'data-theme-light' ? 'light' : null);
+        setAttr(th01Wrapper, 'data-bs-theme', state.ancestor === 'data-bs-theme-dark' ? 'dark' : null);
+        setAttr(th01Tree, 'data-theme', state.instance === 'none' ? null : state.instance);
+        $('#th01-winner').innerHTML = winningSignal(state);
+    }
+    for (const input of document.querySelectorAll('input[name^="th01-"]')) input.addEventListener('change', applyTh01);
+    applyTh01();
 
-        // Theme examples
-        const themeIds = [
-            'default-mode', 'dark-mode', 'neon-mode', 'audi-mode',
-            'rounded-mode', 'sharp-mode', 'material-mode', 'glass-mode'
-        ];
-        themeIds.forEach(id => initTree(id));
+    // ── TH03 · Live Theme Editor ─────────────────────────────────────
+    const editorTree = $('#th03-tree');
+    const varMap = {
+        accent: '--wtv-accent-color',
+        text: '--wtv-text-color-1',
+        text3: '--wtv-text-color-3',
+        hover: '--wtv-node-bg-hover',
+        selected: '--wtv-selected-bg',
+    };
+    const inputs = Object.fromEntries([...document.querySelectorAll('#th03-rows input[type=color]')].map((i) => [i.dataset.key, i]));
+    const fadeInput = $('#th03-fade');
+    let editorDefaults = {};
 
-        // Live theme editor
-        initTree('tree-live');
-
-        const liveEl = document.getElementById('tree-live');
-        const inputs = {
-            accent: document.getElementById('cp-accent'),
-            text: document.getElementById('cp-text'),
-            text2: document.getElementById('cp-text2'),
-            hover: document.getElementById('cp-hover'),
-            border: document.getElementById('cp-border'),
-        };
-        const transitionInput = document.getElementById('cp-transition');
-        const transitionValue = document.getElementById('cp-transition-value');
-
-        const varMap = {
-            accent: '--wtv-accent-color',
-            text: '--wtv-text-color-1',
-            text2: '--wtv-text-color-3',
-            hover: '--wtv-node-bg-hover',
-            border: '--wtv-border-color',
-        };
-
-        function updateLiveTheme() {
-            const ms = transitionInput.value;
-            transitionValue.textContent = `${ms}ms`;
-            const transitionCss = ms === '0'
-                ? '--wtv-node-transition: none;'
-                : `--wtv-node-transition: background ${ms}ms, box-shadow ${ms}ms ease;`;
-            const css = `:host {
-                ${Object.entries(inputs).map(([key, input]) =>
-                    `${varMap[key]}: ${input.value};`
-                ).join('\n                    ')}
-                ${transitionCss}
-            }`;
-            liveEl.getCustomStylesCallback = () => css;
-            // Log which values actually changed from defaults
-            const defaults = { accent: '#3b82f6', text: '#1e293b', text2: '#64748b', hover: '#f1f5f9', border: '#e2e8f0' };
-            const changed = Object.entries(inputs).filter(([key, input]) => input.value !== defaults[key]).map(([key, input]) => `${varMap[key]}: ${input.value}`);
-            console.log('[LiveThemeEditor] changed:', changed.length ? changed.join(', ') : '(none)');
-            // Check resolved --wtv-* values
-            const h = getComputedStyle(liveEl);
-            console.log('[LiveThemeEditor] --wtv-text-color-1:', h.getPropertyValue('--wtv-text-color-1'));
-            console.log('[LiveThemeEditor] --wtv-hover-bg:', h.getPropertyValue('--wtv-hover-bg'));
-            console.log('[LiveThemeEditor] --wtv-accent-color:', h.getPropertyValue('--wtv-accent-color'));
-            console.log('[LiveThemeEditor] --wtv-border-color:', h.getPropertyValue('--wtv-border-color'));
+    // The pickers start from what the tree really paints: a probe inside the tree's shadow
+    // container resolves the variable, a 1×1 canvas flattens it (color-mix, oklch, a translucent
+    // overlay) onto the tree's background into the #rrggbb an <input type="color"> takes.
+    function resolveColor(cssVar) {
+        const container = editorTree.shadowRoot.querySelector('.wtv__container');
+        const probe = document.createElement('span');
+        probe.style.cssText = `position:absolute;visibility:hidden;color:var(${cssVar});background-color:var(--wtv-main-bg)`;
+        container.appendChild(probe);
+        const { color, backgroundColor } = getComputedStyle(probe);
+        probe.remove();
+        const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+        for (const fill of ['#ffffff', backgroundColor, color]) {
+            ctx.fillStyle = fill;
+            ctx.fillRect(0, 0, 1, 1);
         }
+        const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+        return '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
+    }
 
-        window.resetLiveTheme = () => {
-            inputs.accent.value = '#3b82f6';
-            inputs.text.value = '#1e293b';
-            inputs.text2.value = '#64748b';
-            inputs.hover.value = '#f1f5f9';
-            inputs.border.value = '#e2e8f0';
-            transitionInput.value = '150';
-            transitionValue.textContent = '150ms';
-            liveEl.getCustomStylesCallback = undefined;
-        };
+    const changedKeys = () => Object.keys(varMap).filter((key) => inputs[key].value !== editorDefaults[key]);
 
-        for (const input of Object.values(inputs)) {
-            input.addEventListener('input', updateLiveTheme);
-            input.addEventListener('change', updateLiveTheme);
+    function readEditorDefaults() {
+        editorDefaults = Object.fromEntries(Object.entries(varMap).map(([key, cssVar]) => [key, resolveColor(cssVar)]));
+        for (const [key, input] of Object.entries(inputs)) input.value = editorDefaults[key];
+        renderEditorCode();
+    }
+
+    function renderEditorCode() {
+        const ms = Number(fadeInput.value);
+        const lines = changedKeys().map((key) => `  ${varMap[key]}: ${inputs[key].value};`);
+        if (ms > 0) lines.push(`  --wtv-node-transition: background-color ${ms}ms var(--wtv-ease-standard);`);
+        $('#th03-code').textContent = lines.length
+            ? `web-treeview.my-tree {\n${lines.join('\n')}\n}`
+            : '/* no overrides — the library defaults */';
+    }
+
+    // Inline on the host — a page rule on the element beats the :host defaults.
+    function updateLiveTheme() {
+        for (const [key, cssVar] of Object.entries(varMap)) {
+            if (inputs[key].value !== editorDefaults[key]) editorTree.style.setProperty(cssVar, inputs[key].value);
+            else editorTree.style.removeProperty(cssVar);
         }
-        transitionInput.addEventListener('input', updateLiveTheme);
+        const ms = Number(fadeInput.value);
+        $('#th03-fade-value').textContent = ms ? `${ms}ms` : 'none (default)';
+        if (ms > 0) editorTree.style.setProperty('--wtv-node-transition', `background-color ${ms}ms var(--wtv-ease-standard)`);
+        else editorTree.style.removeProperty('--wtv-node-transition');
+        renderEditorCode();
+        // Log which values actually changed from defaults
+        const changed = changedKeys().map((key) => `${varMap[key]}: ${inputs[key].value}`);
+        console.log('[LiveThemeEditor] changed:', changed.length ? changed.join(', ') : '(none)');
+        // Check resolved --wtv-* values
+        const h = getComputedStyle(editorTree);
+        console.log('[LiveThemeEditor] --wtv-text-color-1:', h.getPropertyValue('--wtv-text-color-1'));
+        console.log('[LiveThemeEditor] --wtv-hover-bg:', h.getPropertyValue('--wtv-hover-bg'));
+        console.log('[LiveThemeEditor] --wtv-accent-color:', h.getPropertyValue('--wtv-accent-color'));
+        console.log('[LiveThemeEditor] --wtv-border-color:', h.getPropertyValue('--wtv-border-color'));
+    }
 
-        // Icon set + icon reskin
-        const iconTree = initTree('tree-icons', { expandLevel: 1 });
-        const iconSetSelect = document.getElementById('icon-set-select');
-        if (iconSetSelect) {
-            // One enum knob that re-points the --wtv-icon-* variables.
-            // (chevron | triangle | plus-minus | arrow — plus-minus is a swap set.)
-            iconSetSelect.addEventListener('change', (e) => { iconTree.iconSet = e.target.value; });
-        }
-        // Reskin the disclosure glyph via the shared --base-icon-* contract: setting
-        // --base-icon-chevron on the host flows into --wtv-icon-expand through the
-        // shadow boundary, so the whole tree's chevron swaps to a custom mask.
-        const brandChevron =
-            "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'><path d='M8 5l11 7-11 7z'/></svg>\")";
-        const brandToggle = document.getElementById('brand-icon-toggle');
-        if (brandToggle) {
-            brandToggle.addEventListener('change', (e) => {
-                iconTree.style.setProperty('--base-icon-chevron', e.target.checked ? brandChevron : '');
-            });
-        }
-
-        // TC01 · Shared --base-* contract — same data, three token sets.
-        // The theme classes live on the WRAPPER (.tc-theme-*) in <style>; the
-        // tree inherits the --base-* tokens through the Shadow DOM.
-        initTree('tc-default');
-        initTree('tc-dracula');
-        initTree('tc-corporate');
-        initTree('tc-playground');
-
-        window.applyTcPlaygroundTheme = function () {
-            const theme = document.getElementById('tc-theme-select').value;
-            const wrap = document.getElementById('tc-playground-wrap');
-            // Keep the base panel class, swap only the theme-token class.
-            wrap.className = 'tc-panel' + (theme ? ' ' + theme : '');
-        };
-
-        // Persist .controls across reloads (shared helper — parity with web-multiselect).
-        attachControlsPersistence('theming');
+    for (const input of Object.values(inputs)) input.addEventListener('input', updateLiveTheme);
+    fadeInput.addEventListener('input', updateLiveTheme);
+    $('#th03-reset').addEventListener('click', () => {
+        for (const cssVar of [...Object.values(varMap), '--wtv-node-transition']) editorTree.style.removeProperty(cssVar);
+        fadeInput.value = '0';
+        $('#th03-fade-value').textContent = 'none (default)';
+        requestAnimationFrame(readEditorDefaults);
     });
+    requestAnimationFrame(readEditorDefaults);
+
+    // The PAGE theme signal (the header switch writes html[data-theme]), read through the same
+    // core theme context the tree uses — for TH01's "winning signal" line; untouched TH03
+    // pickers follow the new defaults.
+    observeThemeContext(document.documentElement, undefined, (scheme) => {
+        pageSignal = scheme;
+        applyTh01();
+        if (!changedKeys().length) requestAnimationFrame(readEditorDefaults);
+    });
+
+    // ── TH04 · Toggle Icons ──────────────────────────────────────────
+    const iconTree = $('#th04-tree');
+    // --base-icon-chevron on an ancestor flows into --wtv-icon-expand through the shadow
+    // boundary: the same override a theme applies to every Keenmate component at once.
+    const brandChevron =
+        "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'><path d='M8 5l11 7-11 7z'/></svg>\")";
+    function applyTh04() {
+        iconTree.iconSet = checked('th04-icon-set');
+        iconTree.toggleIconMode = checked('th04-toggle-mode');
+        $('#th04-frame').style.setProperty('--base-icon-chevron', $('#th04-brand-chevron').checked ? brandChevron : '');
+        if (!$('#th04-brand-chevron').checked) $('#th04-frame').style.removeProperty('--base-icon-chevron');
+        $('#th04-code').textContent = `<web-treeview\n  icon-set="${iconTree.iconSet}"\n  toggle-icon-mode="${iconTree.toggleIconMode}"\n></web-treeview>`;
+    }
+    for (const input of document.querySelectorAll('input[name^="th04-"], #th04-brand-chevron')) input.addEventListener('change', applyTh04);
+    applyTh04();
+
+    // ── TH06 · Selection & Drag-Over Classes ─────────────────────────
+    const classTree = $('#th06-tree');
+    function applyTh06() {
+        const selected = checked('th06-selected');
+        const dragOver = checked('th06-dragover');
+        classTree.selectedNodeClass = selected || null;
+        classTree.dragOverNodeClass = dragOver || null;
+        $('#th06-code').textContent =
+            `tree.selectedNodeClass = ${selected ? `'${selected}'` : 'null'};\n` +
+            `tree.dragOverNodeClass = ${dragOver ? `'${dragOver}'` : 'null'};`;
+    }
+    for (const input of document.querySelectorAll('input[name^="th06-"]')) input.addEventListener('change', applyTh06);
+    applyTh06();
+
+    // ── TH09 · Pure Admin Token Sets ─────────────────────────────────
+    const paSelect = $('#th09-select');
+    function applyTh09() {
+        const wrap = $('#th09-playground');
+        // keep the base panel class, swap only the theme-token class
+        wrap.className = 'tc-panel' + (paSelect.value ? ' ' + paSelect.value : '');
+        setAttr(wrap, 'data-theme', paSelect.value ? 'dark' : null);
+    }
+    paSelect.addEventListener('change', applyTh09);
+
+    // ── TH10 · Dynamic Theme Switching ───────────────────────────────
+    const th10Wrapper = $('#th10-wrapper');
+    const th10Tree = $('#th10-tree');
+    let th10Brand = 'default';
+    let th10Mode = 'inherit';
+    function applyTh10() {
+        th10Wrapper.className = `theme-wrapper brand-${th10Brand}`;
+        setAttr(th10Tree, 'data-theme', th10Mode === 'inherit' ? null : th10Mode);
+        for (const b of document.querySelectorAll('#th10-brands button')) b.classList.toggle('is-active', b.dataset.brand === th10Brand);
+        for (const b of document.querySelectorAll('#th10-modes button')) b.classList.toggle('btn-outline', b.dataset.mode !== th10Mode);
+        $('#th10-code').textContent =
+            `<!-- the brand theme: a class on the wrapper that sets --base-* tokens -->\n` +
+            `<div class="theme-wrapper brand-${th10Brand}">\n` +
+            `  <web-treeview${th10Mode === 'inherit' ? '' : ` data-theme="${th10Mode}"`}></web-treeview>\n` +
+            `</div>`;
+    }
+    for (const b of document.querySelectorAll('#th10-brands button')) b.addEventListener('click', () => { th10Brand = b.dataset.brand; applyTh10(); });
+    for (const b of document.querySelectorAll('#th10-modes button')) b.addEventListener('click', () => { th10Mode = b.dataset.mode; applyTh10(); });
+    applyTh10();
+
+    // Persist .controls across reloads (shared helper — parity with web-multiselect).
+    attachControlsPersistence('theming');
+    applyTh09();
 </script>

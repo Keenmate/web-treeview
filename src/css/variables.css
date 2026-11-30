@@ -395,15 +395,10 @@
 
   /* Drag-over states */
   --wtv-drag-over-bg: var(--base-drop-target-bg, var(--wtv-drop-valid-bg));
-  --wtv-drag-over-border: 2px dashed var(--base-drop-target-border-color, var(--wtv-success-color));
   --wtv-drag-over-box-shadow: 0 0 8px color-mix(in srgb, var(--base-drop-target-border-color, var(--wtv-success-color)) 40%, transparent);
-  --wtv-drag-over-glow-bg: linear-gradient(45deg, transparent, color-mix(in srgb, var(--base-drop-target-border-color, var(--wtv-success-color)) 5%, transparent));
 
-  /* Drop validation */
+  /* Valid-drop tint (--wtv-drag-over-bg falls back to it) */
   --wtv-drop-valid-bg: var(--base-success-bg-subtle, light-dark(color-mix(in srgb, var(--wtv-success-color) 10%, transparent), color-mix(in srgb, var(--wtv-success-color) 20%, transparent)));
-  --wtv-drop-valid-border-color: var(--wtv-success-color);
-  --wtv-drop-invalid-bg: var(--base-danger-bg-subtle, light-dark(color-mix(in srgb, var(--wtv-danger-color) 10%, transparent), color-mix(in srgb, var(--wtv-danger-color) 20%, transparent)));
-  --wtv-drop-invalid-border-color: var(--wtv-danger-color);
 
   /* Dragover highlight */
   --wtv-drag-over-highlight-bg: var(--base-drop-target-bg-active, var(--base-success-bg-subtle-hover, light-dark(color-mix(in srgb, var(--wtv-success-color) 15%, transparent), color-mix(in srgb, var(--wtv-success-color) 30%, transparent))));

@@ -658,38 +658,13 @@
       "values": []
     },
     {
-      "name": "--wtv-drag-over-border",
-      "description": "Drag-over row border shorthand",
-      "values": []
-    },
-    {
       "name": "--wtv-drag-over-box-shadow",
       "description": "Drag-over glow (box-shadow)",
       "values": []
     },
     {
-      "name": "--wtv-drag-over-glow-bg",
-      "description": "Drag-over row overlay gradient (::before, tinted by --base-drop-target-border-color)",
-      "values": []
-    },
-    {
       "name": "--wtv-drop-valid-bg",
       "description": "Valid drop target background",
-      "values": []
-    },
-    {
-      "name": "--wtv-drop-valid-border-color",
-      "description": "Valid drop target border",
-      "values": []
-    },
-    {
-      "name": "--wtv-drop-invalid-bg",
-      "description": "Invalid drop target background",
-      "values": []
-    },
-    {
-      "name": "--wtv-drop-invalid-border-color",
-      "description": "Invalid drop target border",
       "values": []
     },
     {

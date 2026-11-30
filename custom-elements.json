@@ -11988,32 +11988,12 @@
               "description": "Drag-over row background; reads --base-drop-target-bg"
             },
             {
-              "name": "--wtv-drag-over-border",
-              "description": "Drag-over row border shorthand"
-            },
-            {
               "name": "--wtv-drag-over-box-shadow",
               "description": "Drag-over glow (box-shadow)"
             },
             {
-              "name": "--wtv-drag-over-glow-bg",
-              "description": "Drag-over row overlay gradient (::before, tinted by --base-drop-target-border-color)"
-            },
-            {
               "name": "--wtv-drop-valid-bg",
               "description": "Valid drop target background"
-            },
-            {
-              "name": "--wtv-drop-valid-border-color",
-              "description": "Valid drop target border"
-            },
-            {
-              "name": "--wtv-drop-invalid-bg",
-              "description": "Invalid drop target background"
-            },
-            {
-              "name": "--wtv-drop-invalid-border-color",
-              "description": "Invalid drop target border"
             },
             {
               "name": "--wtv-drag-over-highlight-bg",

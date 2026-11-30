@@ -216,12 +216,8 @@ so retinting a glow colour retints its arrow too.
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `--wtv-drag-over-bg` | `--base-drop-target-bg` \| `= --wtv-drop-valid-bg` | Drag-over node background (a valid drop target) |
-| `--wtv-drag-over-border` | `2px dashed` `--base-drop-target-border-color` \| success | Drag-over node border |
 | `--wtv-drag-over-box-shadow` | `0 0 8px` drop-target border color 40% | Drag-over glow shadow |
 | `--wtv-drop-valid-bg` | `--base-success-bg-subtle` \| `success 10%` | Valid drop background |
-| `--wtv-drop-valid-border-color` | `= --wtv-success-color` | Valid drop border color |
-| `--wtv-drop-invalid-bg` | `--base-danger-bg-subtle` \| `danger 10%` | Invalid drop background |
-| `--wtv-drop-invalid-border-color` | `= --wtv-danger-color` | Invalid drop border color |
 | `--wtv-drag-over-highlight-bg` | `--base-drop-target-bg-active` \| `--base-success-bg-subtle-hover` \| `success 15%` | Dragover highlight background (the target under the pointer) |
 | `--wtv-drag-over-highlight-border` | `2px dashed` `--base-drop-target-border-color` \| success | Dragover highlight border |
 | `--wtv-touch-ghost-bg` | `accent 90%` | Touch drag ghost background |

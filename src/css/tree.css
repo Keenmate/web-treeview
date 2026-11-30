@@ -713,35 +713,6 @@
   100% { opacity: 1; transform: translateY(-50%) scale(1); }
 }
 
-/* Drag-over content styles */
-.wtv__node-content.wtv__node-content--drag-over {
-  background: var(--wtv-drag-over-bg) !important;
-  border: var(--wtv-drag-over-border);
-  border-radius: var(--wtv-border-radius-sm);
-}
-
-.wtv__node-content.wtv__node-content--drag-over::before {
-  content: '';
-  position: absolute;
-  top: -2px;
-  inset-inline-start: -2px;
-  inset-inline-end: -2px;
-  bottom: -2px;
-  background: var(--wtv-drag-over-glow-bg);
-  pointer-events: none;
-  border-radius: var(--wtv-border-radius-sm);
-}
-
-.wtv__node-content.wtv__node-content--drop-valid {
-  border-color: var(--wtv-drop-valid-border-color) !important;
-  background: var(--wtv-drop-valid-bg) !important;
-}
-
-.wtv__node-content.wtv__node-content--drop-invalid {
-  border-color: var(--wtv-drop-invalid-border-color) !important;
-  background: var(--wtv-drop-invalid-bg) !important;
-}
-
 /* ==============================================================================
    CONTEXT MENU
    Rendered by core `openMenu()` (`km-menu*` classes, styled by core's shared

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [2.0.0-rc07] - 2026-11-03
 
+### Removed — unused drag-over / drop-validity classes (2026-11-30, both libraries)
+
+- `.wtv__node-content--drag-over`, `--drop-valid` and `--drop-invalid` were styled but never applied by the tree, so they did nothing. Removed with the variables only they read: `--wtv-drag-over-border`, `--wtv-drag-over-glow-bg`, `--wtv-drop-valid-border-color`, `--wtv-drop-invalid-bg`, `--wtv-drop-invalid-border-color`. The drop-target look is `dragOverNodeClass` (`--dragover-highlight` / `--dragover-glow`) and the glow / floating drop zones; `--wtv-drop-valid-bg` stays (`--wtv-drag-over-bg` falls back to it).
+
 ### Fixed — a moved row showed its old order value (2026-11-29, both libraries)
 
 - A before / after move or drop with `order-member` writes a new order value into the node's data, but the row was not re-rendered, so a `renderNodeCallback` that shows the value kept the old number until something else touched the row. The node's revision is now bumped with the write. e2e `mutation-api.spec.ts`.

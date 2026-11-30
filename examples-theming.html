@@ -1081,15 +1081,6 @@ web-treeview.my-bigger-tree {
         if (ms > 0) editorTree.style.setProperty('--wtv-node-transition', `background-color ${ms}ms var(--wtv-ease-standard)`);
         else editorTree.style.removeProperty('--wtv-node-transition');
         renderEditorCode();
-        // Log which values actually changed from defaults
-        const changed = changedKeys().map((key) => `${varMap[key]}: ${inputs[key].value}`);
-        console.log('[LiveThemeEditor] changed:', changed.length ? changed.join(', ') : '(none)');
-        // Check resolved --wtv-* values
-        const h = getComputedStyle(editorTree);
-        console.log('[LiveThemeEditor] --wtv-text-color-1:', h.getPropertyValue('--wtv-text-color-1'));
-        console.log('[LiveThemeEditor] --wtv-hover-bg:', h.getPropertyValue('--wtv-hover-bg'));
-        console.log('[LiveThemeEditor] --wtv-accent-color:', h.getPropertyValue('--wtv-accent-color'));
-        console.log('[LiveThemeEditor] --wtv-border-color:', h.getPropertyValue('--wtv-border-color'));
     }
 
     for (const input of Object.values(inputs)) input.addEventListener('input', updateLiveTheme);

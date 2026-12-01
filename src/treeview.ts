@@ -302,7 +302,9 @@ export class TreeViewEngine<T = any> {
 
   /** Memoize an adapter per (source function, kind) so its identity is stable across updates. */
   private wrap<F extends (...args: any[]) => any>(src: F | null | undefined, kind: string, make: (src: F) => unknown): any {
-    if (src == null) return src;
+    // No callback = `null` (the engine's "clear"): an `undefined` reaches setOptions as "unchanged",
+    // so `el.sortCallback = undefined` (reset to the default) kept the old callback.
+    if (src == null) return null;
     let byKind = this.wrapCache.get(src);
     if (!byKind) { byKind = new Map(); this.wrapCache.set(src, byKind); }
     let wrapped = byKind.get(kind);

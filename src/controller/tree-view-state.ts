@@ -4289,8 +4289,10 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
       if (this.tree) this.tree.isSortingEnabled = next;
     }
     const t = this.tree;
+    // `undefined` = not sent; `null` and an unset (undefined) option are the same "none" — else
+    // the element's `null` for "no callback", resent with every batch, would rebuild each time.
     const changed = <V>(next: V | undefined, current: V): boolean =>
-      next !== undefined && next !== current;
+      next !== undefined && (next ?? null) !== (current ?? null);
     const indexChanged = this._updateIndexProps(updates);
     const needsTreeRecreation =
       changed(updates.idMember, t.idMember) ||

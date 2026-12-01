@@ -37,6 +37,24 @@ test.describe('default sort rule', () => {
     }));
     expect(await children(page, '')).toEqual(['Item 10', 'Item 1', 'Item 2']);
   });
+
+  test('a live sortCallback re-sorts; resetting it (undefined or null) goes back to the default rule', async ({ page }) => {
+    // Regression: `el.sortCallback = undefined` reached the engine as "unchanged" and kept the custom sort.
+    await make(page);
+    const set = (value: 'reverse' | 'undefined' | 'null') =>
+      page.evaluate((v) => {
+        const t = (window as any).fixture.tree;
+        t.sortCallback = v === 'reverse' ? ({ nodes }: any) => [...nodes].sort((a: any, b: any) => b.data.id - a.data.id) : v === 'null' ? null : undefined;
+      }, value);
+    await set('reverse');
+    await expect.poll(() => children(page, '')).toEqual(['Item 10', 'Item 1', 'Item 2']);
+    await set('undefined');
+    await expect.poll(() => children(page, '')).toEqual(['Item 1', 'Item 2', 'Item 10']);
+    await set('reverse');
+    await expect.poll(() => children(page, '')).toEqual(['Item 10', 'Item 1', 'Item 2']);
+    await set('null');
+    await expect.poll(() => children(page, '')).toEqual(['Item 1', 'Item 2', 'Item 10']);
+  });
 });
 
 test.describe('isSortingEnabled / enable-sorting', () => {

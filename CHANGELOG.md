@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [2.0.0-rc07] - 2026-11-03
 
+### Fixed — resetting a callback with `undefined` kept the old one (2026-12-01)
+
+- `el.sortCallback = undefined` (reset to the default) left the custom sort in place — only `null` cleared it. The element forwarded an unset callback to the engine as `undefined`, which `setOptions` reads as "unchanged". Every callback the element forwards now goes as `null` when unset, and the tree's rebuild check treats `null` and unset as the same, so re-sending "no callback" doesn't rebuild the tree. e2e `sorting.spec.ts` ("resetting it (undefined or null)").
+
 ### Added — drops from outside the tree: `enable-external-drop` + `external-drop` (2026-11-30, = svelte-treeview)
 
 - The tree's drag is a pointer drag, which never leaves its page — and nothing from outside could be dropped on a tree. `enable-external-drop` (`isExternalDropEnabled`, default off) accepts native browser drops: files from the desktop, text, a link or HTML from another page or app. The `external-drop` event (twin `onExternalDrop`) carries `{ target, position, external: { types, files, data }, event }` (`target` null = the tree root; `data` = every non-file type's string) — the library inserts nothing. The drop lands on the node under the pointer (its allowed positions apply, floating pads too), else the tree root; the usual glow / pads / empty-zone visuals show while dragging over. The `getIsExternalDropAllowedCallback(ctx)` property can refuse by target or type (only `ctx.types` is known before the drop). Off with `drag-drop-mode="none"`, disabled or read-only. New types `ExternalDropData`, `ExternalDragOverContext`, `ExternalDropContext`, `ExternalDropEventDetail`. e2e `external-drop.spec.ts` + `test/external-drop.html`.

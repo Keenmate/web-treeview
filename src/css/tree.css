@@ -643,13 +643,13 @@
   box-shadow: var(--wtv-drop-placeholder-box-shadow-hover);
   transform: scale(var(--wtv-drop-placeholder-scale-hover, 1));
 }
-/* Armed (highlight-on-page-drag): a node is dragged somewhere over the page — the zone
-   tints; the one under the pointer keeps the engaged look (web-dropzone's armed card). */
-:host([armed]) .wtv__empty-zone:not(.wtv__empty-zone--active) {
-  background: var(--wtv-drop-placeholder-bg-armed) !important;
-  border-color: var(--wtv-drop-placeholder-border-color-armed) !important;
+/* Drop-active (highlight-on-page-drag): a node is dragged somewhere over the page — the zone
+   tints; the one under the pointer keeps the engaged look (web-dropzone's drop-active card). */
+:host([drop-active]) .wtv__empty-zone:not(.wtv__empty-zone--active) {
+  background: var(--wtv-drop-placeholder-bg-drop-active) !important;
+  border-color: var(--wtv-drop-placeholder-border-color-drop-active) !important;
 }
-:host([armed]) .wtv__empty-zone-content {
+:host([drop-active]) .wtv__empty-zone-content {
   opacity: 1;
 }
 

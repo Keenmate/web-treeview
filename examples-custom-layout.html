@@ -1,19 +1,181 @@
 <meta name="kmwc:title" content="Custom Layouts">
-<meta name="kmwc:subtitle" content="Custom node templates, badges, empty/loading/header/footer slots, and a headless iOS-Files demo">
+<meta name="kmwc:subtitle" content="Custom node templates, badges, header / footer and empty / loading slots, icon sets, two file-explorer clones and headless layouts on the same tree engine">
 
 <link rel="stylesheet" href="examples-local.css">
 
 <style data-kmwc-fixed-colors>
-/* CL06 — the iOS Files mockup draws Apple's own light-mode palette (system grey
-   #f2f2f7, label #1c1c1e, tint #007aff). It is a picture of a phone, so it keeps
-   those colours when the page goes dark. */
+/* The custom UIs themselves — the point of the page. Generic colours read the kit's --kmwc-*
+   tokens; the two product skins keep their own palettes in light AND dark via light-dark()
+   (color-scheme comes from the kit's theme switch). Same skins as svelte-treeview's page. */
 
-/* ── iOS Phone Frame ── */
+/* ── CL06 Windows File Explorer ──────────────────────────────────────
+   kmwc-fixed-colors: imitation of the Windows 11 File Explorer skin — its own light and dark
+   palettes. The red title bar is the demo's window chrome in both modes. The rows live in the
+   trees' shadow roots: their rules are in WINX_NAV_CSS / WINX_RIGHT_CSS (customStyles). */
+.winx {
+    --winx-accent: light-dark(#0067c0, #4cc2ff);
+    --winx-border: light-dark(#d9d9d9, #3a3a3a);
+    --winx-frame-border: light-dark(#c8c8c8, #454545);
+    --winx-text: light-dark(#1b1b1b, #ffffff);
+    --winx-text-2: light-dark(#444444, #c8c8c8);
+    --winx-text-3: light-dark(#8a8a8a, #9d9d9d);
+    --winx-disabled: light-dark(#b0b0b0, #6e6e6e);
+    --winx-bg: light-dark(#f3f3f3, #202020);
+    --winx-bar-bg: light-dark(#fafafa, #2b2b2b);
+    --winx-field-bg: light-dark(#ffffff, #1f1f1f);
+    --winx-nav-bg: light-dark(#fbfbfb, #1c1c1c);
+    --winx-pane-bg: light-dark(#ffffff, #191919);
+    --winx-hover: light-dark(#eaeaea, #333333);
+    --winx-crumb-hover: light-dark(#eef5fd, #333333);
+    --winx-action-hover-bg: light-dark(#eaf2fb, #2d2d2d);
+    --winx-action-hover-border: light-dark(#cfe3f7, #454545);
+    --winx-danger-hover-bg: light-dark(#fdeaea, #3d2526);
+    --winx-danger-hover-border: light-dark(#f3caca, #6a3335);
+    --winx-col-rule: light-dark(#eeeeee, #2e2e2e);
+    --winx-col-hover: light-dark(#f5f5f5, #262626);
+    --winx-row-hover: light-dark(#f2f7fd, #262626);
+    --winx-sel-bg: light-dark(#cfe5fb, #1d3a55);
+    --winx-sel-ring: light-dark(#a8cef0, #2f6390);
+    --winx-sel-hover: light-dark(#c3ddf8, #234563);
+    --winx-cols: minmax(180px, 2fr) 1.2fr 1.2fr 0.8fr; /* header + row grid tracks */
+    container: winx / inline-size;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    font-size: 13px;
+    color: var(--winx-text);
+    background: var(--winx-bg);
+    border: 1px solid var(--winx-frame-border);
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 12px 40px light-dark(rgba(0, 0, 0, 0.22), rgba(0, 0, 0, 0.6));
+    display: flex;
+    flex-direction: column;
+    height: 620px;
+    user-select: none;
+}
+/* Skin buttons are sized by the skin, not by the kit's control height / button fill. */
+.winx button { min-height: 0; line-height: normal; }
+
+.winx__titlebar {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 32px; flex-shrink: 0; padding: 0 0 0 12px;
+    background: linear-gradient(180deg, #d23b3b 0%, #c42d2d 100%); color: #fff;
+}
+.winx__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; font-weight: 500; }
+.winx__winbtns { display: flex; height: 100%; flex-shrink: 0; }
+.winx__winbtn { display: flex; align-items: center; justify-content: center; width: 46px; height: 100%; font-size: 12px; }
+.winx__winbtn--close { background: rgba(255, 255, 255, 0.08); }
+
+.winx__commandbar {
+    display: flex; align-items: center; gap: 4px;
+    padding: 6px 8px; background: var(--winx-bar-bg); border-bottom: 1px solid var(--winx-border);
+}
+.winx__navbtn {
+    width: 30px; height: 28px; padding: 0; border: none; background: transparent; border-radius: 4px;
+    font-size: 15px; color: var(--winx-text-2); flex-shrink: 0;
+}
+.winx__navbtn:hover { background: transparent; }
+.winx__navbtn:hover:not(:disabled) { background: var(--winx-hover); }
+.winx__navbtn:disabled { color: var(--winx-disabled); cursor: default; opacity: 1; }
+
+.winx__address {
+    flex: 1; display: flex; align-items: center; gap: 1px; min-width: 0;
+    height: 28px; padding: 0 8px; margin: 0 4px;
+    background: var(--winx-field-bg); border: 1px solid var(--winx-border); border-radius: 4px;
+    overflow: hidden; white-space: nowrap;
+}
+.winx__crumb { border: none; background: transparent; padding: 3px 6px; border-radius: 3px; font-size: 13px; color: var(--winx-text); flex-shrink: 0; }
+.winx__crumb:hover { background: var(--winx-crumb-hover); }
+.winx__crumb-sep { color: var(--winx-text-3); font-size: 12px; }
+
+.winx__search {
+    display: flex; align-items: center; gap: 4px; width: 200px; height: 28px; flex-shrink: 0;
+    padding: 0 8px; background: var(--winx-field-bg); border: 1px solid var(--winx-border); border-radius: 4px;
+}
+.winx__search-icon { font-size: 11px; opacity: 0.6; }
+.winx__search input {
+    flex: 1; min-width: 0; height: auto; padding: 0;
+    border: none; outline: none; box-shadow: none; font: inherit; color: var(--winx-text); background: transparent;
+}
+.winx__search input::placeholder { color: var(--winx-text-3); }
+
+.winx__actionbar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 2px;
+    padding: 4px 8px; background: var(--winx-bg); border-bottom: 1px solid var(--winx-border);
+}
+.winx__action {
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid transparent; background: transparent; border-radius: 4px;
+    padding: 4px 10px; font: inherit; color: var(--winx-text);
+}
+.winx__action:hover { background: transparent; }
+.winx__action:hover:not(:disabled) { background: var(--winx-action-hover-bg); border-color: var(--winx-action-hover-border); }
+.winx__action:disabled { color: var(--winx-disabled); cursor: default; opacity: 1; }
+.winx__action--danger:hover:not(:disabled) { background: var(--winx-danger-hover-bg); border-color: var(--winx-danger-hover-border); }
+.winx__sep { width: 1px; height: 20px; background: var(--winx-border); margin: 0 6px; }
+
+.winx__body { flex: 1; display: flex; min-height: 0; }
+.winx__nav {
+    width: 250px; flex-shrink: 0; overflow: auto;
+    background: var(--winx-nav-bg); border-right: 1px solid var(--winx-border); padding: 6px 4px;
+}
+
+/* Right pane: header + the details tree share ONE sticky-header scroll area,
+   so the column tracks line up regardless of the scrollbar. */
+.winx__contents { flex: 1; min-width: 0; overflow: auto; background: var(--winx-pane-bg); }
+.winx__cols {
+    position: sticky; top: 0; z-index: 2;
+    display: grid; grid-template-columns: var(--winx-cols);
+    border-bottom: 1px solid var(--winx-border); background: var(--winx-pane-bg);
+}
+.winx__col {
+    text-align: left; border: none; border-radius: 0; background: transparent;
+    padding: 6px 10px; font: inherit; font-weight: 500; color: var(--winx-text-2);
+    border-right: 1px solid var(--winx-col-rule); white-space: nowrap; overflow: hidden;
+}
+.winx__col:hover { background: var(--winx-col-hover); }
+.winx__col--size { text-align: right; }
+.winx__empty { padding: 24px; text-align: center; color: var(--winx-text-3); }
+
+.winx__status {
+    display: flex; align-items: center; gap: 16px; height: 26px; flex-shrink: 0;
+    padding: 0 12px; background: var(--winx-bg); border-top: 1px solid var(--winx-border);
+    font-size: 12px; color: var(--winx-text-2); white-space: nowrap; overflow: hidden;
+}
+.winx__status-sel { color: var(--winx-text); }
+.winx__status-info { color: var(--winx-accent); margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* A narrow window (a phone): the search drops under the address bar, the nav pane
+   stacks above the details list, and the details keep only Name + Size. */
+@container winx (max-width: 640px) {
+    .winx__commandbar { flex-wrap: wrap; }
+    .winx__search { order: 1; width: 100%; }
+    .winx__body { flex-direction: column; }
+    .winx__nav { width: auto; max-height: 38%; border-right: none; border-bottom: 1px solid var(--winx-border); }
+    .winx__contents { --winx-cols: minmax(0, 1fr) 5.5rem; }
+    .winx__col--date, .winx__col--type { display: none; }
+}
+
+/* ── CL07 iOS Files ──────────────────────────────────────────────────
+   kmwc-fixed-colors: imitation of the iOS Files app — Apple's system palette
+   (systemGroupedBackground, separator, label, systemBlue …) in its light and dark variants. */
 .ios-phone {
+    --ios-bg: light-dark(#fff, #000);
+    --ios-grouped-bg: light-dark(#f2f2f7, #1c1c1e);
+    --ios-fill: light-dark(#e5e5ea, #2c2c2e);
+    --ios-menu-bg: light-dark(#fff, #2c2c2e);
+    --ios-separator: light-dark(#c6c6c8, #38383a);
+    --ios-separator-soft: light-dark(#e5e5ea, #2c2c2e);
+    --ios-label: light-dark(#1c1c1e, #fff);
+    --ios-label-2: light-dark(#8e8e93, #98989f);
+    --ios-label-3: light-dark(#c7c7cc, #48484a);
+    --ios-blue: light-dark(#007aff, #0a84ff);
+    --ios-blue-hover: light-dark(#0066d6, #409cff);
+    --ios-ring: light-dark(#bbb, #3a3a3c);
     width: min(420px, 100%);
-    background: #f2f2f7;
+    margin: 0 auto;
+    background: var(--ios-grouped-bg);
     border-radius: 40px;
-    box-shadow: 0 0 0 2px #bbb, 0 20px 60px rgba(0,0,0,0.18), 0 8px 20px rgba(0,0,0,0.10);
+    box-shadow: 0 0 0 2px var(--ios-ring), 0 20px 60px rgba(0, 0, 0, 0.18), 0 8px 20px rgba(0, 0, 0, 0.1);
     overflow: hidden;
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Helvetica, Arial, sans-serif;
     -webkit-font-smoothing: antialiased;
@@ -22,178 +184,146 @@
     position: relative;
     user-select: none;
 }
+.ios-phone button {
+    min-height: 0; line-height: normal; font-family: inherit;
+    border: none; border-radius: 0; background: none; cursor: pointer;
+}
 
-/* ── Status Bar ── */
 .ios-status-bar {
     display: flex; justify-content: space-between; align-items: center;
     padding: 14px 28px 6px; font-size: 15px; font-weight: 600;
-    letter-spacing: 0.01em; color: #1c1c1e; background: #f2f2f7;
+    letter-spacing: 0.01em; color: var(--ios-label);
 }
 .ios-status-bar .time { font-variant-numeric: tabular-nums; }
-.ios-status-icons { display: flex; gap: 5px; align-items: center; }
+.ios-status-icons { display: flex; gap: 5px; align-items: center; fill: currentColor; }
 .ios-status-icons svg { display: block; }
 
-/* ── Navigation Bar ── */
-.ios-navbar {
-    display: flex; align-items: center; padding: 2px 8px 8px;
-    background: #f2f2f7; min-height: 44px; position: sticky; top: 0; z-index: 10;
-}
-.ios-nav-btn {
-    background: none !important; border: none; color: #007aff;
-    font-size: 17px; font-family: inherit; padding: 6px 8px; cursor: pointer;
-    min-width: 50px; text-align: left; border-radius: 0;
-}
-.ios-nav-btn:hover { background: none !important; }
-.ios-nav-btn:disabled { color: transparent; cursor: default; }
-.ios-nav-btn.right { text-align: right; min-width: 40px; font-size: 20px; }
+.ios-navbar { display: flex; align-items: center; padding: 2px 8px 8px; min-height: 44px; position: sticky; top: 0; z-index: 10; }
+.ios-phone .ios-nav-btn { color: var(--ios-blue); font-size: 17px; padding: 6px 8px; min-width: 50px; text-align: left; }
+.ios-phone .ios-nav-btn:hover { background: none; }
+.ios-phone .ios-nav-btn:disabled { color: transparent; cursor: default; opacity: 1; }
+.ios-phone .ios-nav-btn.right { text-align: right; min-width: 40px; font-size: 20px; }
 .ios-nav-title {
-    flex: 1; text-align: center; font-size: 17px; font-weight: 600;
-    color: #1c1c1e; white-space: nowrap; overflow: hidden;
-    text-overflow: ellipsis; padding: 0 4px;
+    flex: 1; min-width: 0; text-align: center; font-size: 17px; font-weight: 600;
+    color: var(--ios-label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 4px;
 }
 
-/* ── Search Bar ── */
-.ios-search-bar { padding: 0 16px 10px; background: #f2f2f7; }
-.ios-search-field {
-    display: flex; align-items: center; gap: 6px;
-    background: #e5e5ea; border-radius: 10px; padding: 0 10px; height: 36px;
-}
-.ios-search-icon { color: #8e8e93; font-size: 14px; flex-shrink: 0; }
+.ios-search-bar { padding: 0 16px 10px; }
+.ios-search-field { display: flex; align-items: center; gap: 6px; background: var(--ios-fill); border-radius: 10px; padding: 0 10px; height: 36px; }
+.ios-search-icon { color: var(--ios-label-2); font-size: 14px; flex-shrink: 0; }
 .ios-search-input {
-    flex: 1; border: none; background: transparent; font-size: 17px;
-    font-family: inherit; color: #1c1c1e; outline: none;
+    flex: 1; min-width: 0; height: auto; padding: 0; border: none; background: transparent; box-shadow: none;
+    font-size: 17px; font-family: inherit; color: var(--ios-label); outline: none;
 }
-.ios-search-input::placeholder { color: #8e8e93; }
-.ios-search-clear {
-    background: none !important; border: none; color: #8e8e93;
-    font-size: 14px; padding: 2px 4px; cursor: pointer; display: none; border-radius: 0;
-}
-.ios-search-clear.visible { display: block; }
+.ios-search-input::placeholder { color: var(--ios-label-2); }
+.ios-phone .ios-search-clear { color: var(--ios-label-2); font-size: 14px; padding: 2px 4px; display: none; }
+.ios-phone .ios-search-clear.visible { display: block; }
 
-/* ── Breadcrumbs ── */
-.ios-breadcrumbs {
-    display: flex; align-items: center; gap: 2px; padding: 4px 16px 8px;
-    overflow-x: auto; white-space: nowrap; background: #f2f2f7;
-    -webkit-overflow-scrolling: touch;
-}
+.ios-breadcrumbs { display: flex; align-items: center; gap: 2px; padding: 4px 16px 8px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
 .ios-breadcrumbs::-webkit-scrollbar { display: none; }
-.ios-crumb {
-    background: none !important; border: none; color: #007aff;
-    font-size: 13px; font-family: inherit; padding: 3px 6px; cursor: pointer;
-    border-radius: 4px; white-space: nowrap;
-}
-.ios-crumb:hover { background: rgba(0,122,255,0.08) !important; }
-.ios-crumb.current { color: #8e8e93; cursor: default; }
-.ios-crumb.current:hover { background: none !important; }
-.ios-crumb-sep { color: #c7c7cc; font-size: 13px; font-weight: 300; }
+.ios-phone .ios-crumb { color: var(--ios-blue); font-size: 13px; padding: 3px 6px; border-radius: 4px; white-space: nowrap; flex-shrink: 0; }
+.ios-phone .ios-crumb:hover { background: color-mix(in srgb, var(--ios-blue) 8%, transparent); }
+.ios-phone .ios-crumb.current { color: var(--ios-label-2); cursor: default; }
+.ios-phone .ios-crumb.current:hover { background: none; }
+.ios-crumb-sep { color: var(--ios-label-3); font-size: 13px; font-weight: 300; }
 
-/* ── Sort Menu ── */
 .ios-sort-overlay { position: absolute; inset: 0; z-index: 19; display: none; }
 .ios-sort-overlay.open { display: block; }
 .ios-sort-menu {
-    position: absolute; top: 90px; right: 20px; background: white;
-    border-radius: 14px; box-shadow: 0 8px 40px rgba(0,0,0,0.18), 0 2px 8px rgba(0,0,0,0.08);
+    position: absolute; top: 90px; right: 20px; background: var(--ios-menu-bg);
+    border-radius: 14px; box-shadow: 0 8px 40px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(0, 0, 0, 0.08);
     min-width: 180px; z-index: 20; overflow: hidden; display: none;
 }
 .ios-sort-menu.open { display: block; }
-.ios-sort-menu .sort-label {
-    font-size: 13px; font-weight: 600; color: #8e8e93;
-    padding: 12px 16px 4px; text-transform: uppercase; letter-spacing: 0.04em;
+.ios-sort-menu .sort-label { font-size: 13px; font-weight: 600; color: var(--ios-label-2); padding: 12px 16px 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+.ios-phone .ios-sort-option {
+    display: flex; align-items: center; justify-content: space-between;
+    width: 100%; border-bottom: 0.5px solid var(--ios-separator-soft); padding: 12px 16px;
+    font-size: 17px; color: var(--ios-label); text-align: left;
 }
-.ios-sort-option {
-    display: flex !important; align-items: center; justify-content: space-between;
-    width: 100%; background: none !important; border: none;
-    border-bottom: 0.5px solid #e5e5ea; padding: 12px 16px !important;
-    font-size: 17px; font-family: inherit; color: #1c1c1e; cursor: pointer;
-    text-align: left; border-radius: 0 !important;
-}
-.ios-sort-option:last-child { border-bottom: none; }
-.ios-sort-option:hover { background: #f2f2f7 !important; }
-.ios-sort-option.active { color: #007aff; font-weight: 500; }
-.ios-sort-option .sort-check { font-size: 16px; color: #007aff; }
+.ios-phone .ios-sort-option:last-child { border-bottom: none; }
+.ios-phone .ios-sort-option:hover { background: var(--ios-grouped-bg); }
+.ios-sort-option.active { color: var(--ios-blue); font-weight: 500; }
+.ios-sort-option .sort-check { font-size: 16px; color: var(--ios-blue); }
 
-/* ── File List ── */
-.ios-file-list {
-    flex: 1; overflow-y: auto; background: white;
-    height: 460px; min-height: 460px; -webkit-overflow-scrolling: touch;
+.ios-file-list { flex: none; overflow-y: auto; background: var(--ios-bg); height: 460px; min-height: 460px; }
+.ios-phone .ios-file-row {
+    display: flex; align-items: center; width: 100%; min-height: 56px; padding: 0 16px;
+    background: var(--ios-bg); border-bottom: 0.5px solid var(--ios-separator-soft);
+    text-align: left; gap: 12px; transition: background 0.15s;
 }
-.ios-file-row {
-    display: flex !important; align-items: center; width: 100%;
-    min-height: 56px; padding: 0 16px !important; background: white !important;
-    border: none; border-bottom: 0.5px solid #e5e5ea; cursor: pointer;
-    text-align: left; font-family: inherit; gap: 12px; border-radius: 0 !important;
-    transition: background 0.15s;
-}
-.ios-file-row:hover { background: #f2f2f7 !important; }
-.ios-file-row:active { background: #e5e5ea !important; }
-.ios-file-icon {
-    width: 40px; height: 40px; display: flex; align-items: center;
-    justify-content: center; font-size: 28px; flex-shrink: 0;
-}
+.ios-phone .ios-file-row:hover { background: var(--ios-grouped-bg); }
+.ios-phone .ios-file-row:active { background: var(--ios-fill); }
+.ios-file-icon { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 28px; flex-shrink: 0; }
 .ios-file-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.ios-file-name {
-    font-size: 17px; color: #1c1c1e; white-space: nowrap;
-    overflow: hidden; text-overflow: ellipsis;
-}
-.ios-file-meta { font-size: 13px; color: #8e8e93; }
-.ios-file-chevron { color: #c7c7cc; font-size: 20px; font-weight: 300; flex-shrink: 0; }
-.ios-empty {
-    display: flex; flex-direction: column; align-items: center;
-    justify-content: center; padding: 60px 20px; color: #8e8e93; font-size: 17px;
-}
+.ios-file-name { font-size: 17px; color: var(--ios-label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ios-file-meta { font-size: 13px; color: var(--ios-label-2); }
+.ios-file-chevron { color: var(--ios-label-3); font-size: 20px; font-weight: 300; flex-shrink: 0; }
+.ios-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 20px; color: var(--ios-label-2); font-size: 17px; }
 .ios-empty-icon { font-size: 48px; margin-bottom: 12px; opacity: 0.5; }
 
-/* ── Footer ── */
-.ios-footer {
-    padding: 10px 16px 20px; text-align: center; font-size: 13px;
-    color: #8e8e93; background: #f2f2f7; border-top: 0.5px solid #c8c7cc;
-}
+.ios-footer { padding: 10px 16px 20px; text-align: center; font-size: 13px; color: var(--ios-label-2); border-top: 0.5px solid var(--ios-separator); }
 
-/* ── Detail Sheet ── */
 .ios-sheet-overlay {
-    position: absolute; inset: 0; background: rgba(0,0,0,0.3);
+    position: absolute; inset: 0; background: rgba(0, 0, 0, 0.3);
     z-index: 100; border-radius: 40px; display: none; animation: iosFadeIn 0.25s ease;
 }
 .ios-sheet-overlay.open { display: block; }
 .ios-detail-sheet {
     position: absolute; bottom: 0; left: 0; right: 0; max-height: 55%;
-    background: #f2f2f7; border-radius: 14px 14px 0 0; z-index: 101;
-    display: none; animation: iosSlideUp 0.3s cubic-bezier(0.2, 0.8, 0.3, 1); overflow: hidden;
+    background: var(--ios-grouped-bg); border-radius: 14px 14px 0 0; z-index: 101;
+    display: flex; flex-direction: column; overflow: hidden;
+    animation: iosSlideUp 0.3s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
-.ios-detail-sheet.open { display: flex; flex-direction: column; }
-.ios-detail-handle {
-    width: 36px; height: 5px; background: #c7c7cc;
-    border-radius: 3px; margin: 8px auto 0; flex-shrink: 0;
-}
+.ios-detail-handle { width: 36px; height: 5px; background: var(--ios-label-3); border-radius: 3px; margin: 8px auto 0; flex-shrink: 0; }
 .ios-detail-header {
     display: flex; align-items: center; gap: 10px; padding: 12px 20px;
-    font-size: 20px; font-weight: 600; color: #1c1c1e; border-bottom: 0.5px solid #c8c7cc;
+    font-size: 20px; font-weight: 600; color: var(--ios-label); border-bottom: 0.5px solid var(--ios-separator);
 }
 .ios-detail-header-icon { font-size: 32px; }
 .ios-detail-header-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ios-detail-rows {
-    flex: 1; overflow-y: auto; background: white;
-    margin: 12px 16px; border-radius: 10px;
-}
-.ios-detail-row {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 12px 16px; font-size: 15px; border-bottom: 0.5px solid #e5e5ea;
-}
+.ios-detail-rows { flex: 1; overflow-y: auto; background: var(--ios-bg); margin: 12px 16px; border-radius: 10px; }
+.ios-detail-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; font-size: 15px; border-bottom: 0.5px solid var(--ios-separator-soft); }
 .ios-detail-row:last-child { border-bottom: none; }
-.ios-detail-row .label { color: #1c1c1e; }
-.ios-detail-row .value {
-    color: #8e8e93; text-align: right; max-width: 60%;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+.ios-detail-row .label { color: var(--ios-label); }
+.ios-detail-row .value { color: var(--ios-label-2); text-align: right; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ios-phone .ios-detail-done {
+    margin: 0 20px 24px; padding: 14px; background: var(--ios-blue); color: #fff;
+    border-radius: 12px; font-size: 17px; font-weight: 600; text-align: center;
 }
-.ios-detail-done {
-    margin: 0 20px 24px; padding: 14px !important; background: #007aff !important;
-    color: white; border: none; border-radius: 12px !important; font-size: 17px;
-    font-weight: 600; font-family: inherit; cursor: pointer; text-align: center;
-}
-.ios-detail-done:hover { background: #0066d6 !important; }
+.ios-phone .ios-detail-done:hover { background: var(--ios-blue-hover); }
 
 @keyframes iosSlideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @keyframes iosFadeIn { from { opacity: 0; } to { opacity: 1; } }
+</style>
+
+<style>
+/* ── CL08 badge cloud ──────────────────────────────────────────────── */
+.badge-cloud { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 1rem 0; }
+.cloud-badge {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    padding: 0.5rem 0.85rem;
+    background: var(--kmwc-main-bg); color: var(--kmwc-text-color-1);
+    border: 1px solid var(--kmwc-border-color); border-radius: 999px;
+    font-size: 0.9rem; transition: all 0.15s;
+}
+.cloud-badge:hover { background: var(--kmwc-main-bg); border-color: var(--kmwc-accent-color); box-shadow: 0 2px 4px var(--kmwc-accent-shadow-color); }
+.cloud-badge--active, .cloud-badge--active:hover { background: var(--kmwc-accent-color); color: var(--kmwc-text-color-on-accent); border-color: var(--kmwc-accent-color); }
+.cloud-badge__size { font-size: 0.75rem; color: var(--kmwc-text-color-3); }
+.cloud-badge--active .cloud-badge__size { color: inherit; opacity: 0.8; }
+
+/* ── CL09 controller API ───────────────────────────────────────────── */
+.api-grid { --grid-min: 200px; --grid-gap: 1rem; margin-bottom: 1rem; }
+.stat-list { list-style: none; font-size: 0.9rem; }
+.stat-list li { padding: 0.25rem 0; }
+.api-rows { padding: 0.5rem; }
+.api-row {
+    display: flex; align-items: center; gap: 0.4rem; width: 100%;
+    min-height: 0; padding: 0.3rem 0.5rem; border: none; border-radius: var(--kmwc-radius-sm, 4px);
+    background: transparent; color: var(--kmwc-text-color-1); font: inherit; text-align: left; cursor: pointer;
+}
+.api-row:hover { background: var(--kmwc-elevated-bg); }
+.api-row__toggle { width: 1rem; color: var(--kmwc-text-color-3); }
 </style>
 
 <!-- ================================================================ -->
@@ -203,7 +333,7 @@
 <h2>CL01 · Custom Node Template</h2>
 <p>Use <code>renderNodeCallback</code> to render custom HTML for each tree node. The callback receives one <code>ctx</code>: <code>ctx.node</code> (the <code>LTreeNode</code>) and the render state (<code>isExpanded</code>, <code>level</code>, &hellip;), and <em>returns</em> the content of <code>.wtv__node-content</code>: an HTML string, a Node, <code>null</code> for the built-in label or <code>false</code> to hide it. This example shows file-type icons and sizes.</p>
 
-<div class="tree-container" id="tree1-container">
+<div class="tree-container" data-testid="cl01-tree">
     <web-treeview id="tree1" icon-set="plus-minus"></web-treeview>
 </div>
 
@@ -228,7 +358,7 @@
 <h2>CL02 · Status Badges</h2>
 <p>The same <code>renderNodeCallback</code> hook can add dynamic badges that reflect per-node state (new, modified, deleted) &mdash; here a git-style status column.</p>
 
-<div class="tree-container" id="tree2-container">
+<div class="tree-container" data-testid="cl02-tree">
     <web-treeview id="tree2" icon-set="arrow"></web-treeview>
 </div>
 </div>
@@ -238,15 +368,15 @@
 <!-- ================================================================ -->
 <div class="card">
 <h2>CL03 · Header &amp; Footer Slots</h2>
-<p>Add custom chrome above and below the scroll area with <code>renderHeaderCallback</code> and <code>renderFooterCallback</code>. Both return the content (an HTML string, a Node, <code>null</code> = empty, <code>false</code> = hidden).</p>
+<p>Add custom chrome above and below the rows with <code>renderHeaderCallback</code> and <code>renderFooterCallback</code>. Both return the content (an HTML string, a Node, <code>null</code> = empty, <code>false</code> = hidden).</p>
 
-<div class="tree-container" id="tree5-container">
+<div class="tree-container" data-testid="cl03-tree">
     <web-treeview id="tree5" icon-set="triangle"></web-treeview>
 </div>
 
 <div class="code-block" data-language="js">
 <pre><code>tree.renderHeaderCallback = () => `&lt;div class="my-header"&gt;📁 File Browser&lt;/div&gt;`;
-tree.renderFooterCallback = () => `&lt;div class="my-footer"&gt;Right-click for context menu&lt;/div&gt;`;</code></pre>
+tree.renderFooterCallback = () => `&lt;div class="my-footer"&gt;3 folders · 7 files&lt;/div&gt;`;</code></pre>
 </div>
 </div>
 
@@ -263,7 +393,7 @@ tree.renderFooterCallback = () => `&lt;div class="my-footer"&gt;Right-click for 
     <button onclick="showData()" class="btn-outline">Load Data</button>
 </div>
 
-<div class="tree-container" id="tree4-container">
+<div class="tree-container" data-testid="cl04-tree">
     <web-treeview id="tree4"></web-treeview>
 </div>
 
@@ -291,37 +421,98 @@ tree.nodes = someRows;    // populated → the tree</code></pre>
 <div class="grid" style="--grid-min: 260px; --grid-gap: 1.5rem;">
     <div>
         <p class="demo-label">chevron (default, rotate)</p>
-        <div class="tree-container"><web-treeview id="is-chevron" icon-set="chevron"></web-treeview></div>
+        <div class="tree-container" data-testid="cl05-chevron"><web-treeview id="is-chevron" icon-set="chevron"></web-treeview></div>
     </div>
     <div>
         <p class="demo-label">triangle</p>
-        <div class="tree-container"><web-treeview id="is-triangle" icon-set="triangle"></web-treeview></div>
+        <div class="tree-container" data-testid="cl05-triangle"><web-treeview id="is-triangle" icon-set="triangle"></web-treeview></div>
     </div>
     <div>
         <p class="demo-label">plus-minus</p>
-        <div class="tree-container"><web-treeview id="is-plusminus" icon-set="plus-minus"></web-treeview></div>
+        <div class="tree-container" data-testid="cl05-plus-minus"><web-treeview id="is-plusminus" icon-set="plus-minus"></web-treeview></div>
     </div>
     <div>
         <p class="demo-label">arrow</p>
-        <div class="tree-container"><web-treeview id="is-arrow" icon-set="arrow"></web-treeview></div>
+        <div class="tree-container" data-testid="cl05-arrow"><web-treeview id="is-arrow" icon-set="arrow"></web-treeview></div>
     </div>
 </div>
 
 <div class="code-block mt-1" data-language="html">
-<pre><code>// Built-in — no FontAwesome needed
+<pre><code>&lt;!-- Built-in — no FontAwesome needed --&gt;
 &lt;web-treeview icon-set="triangle"&gt;
 
-// Swap mode — the set's expand / collapse glyph pair
+&lt;!-- Swap mode — the set's expand / collapse glyph pair --&gt;
 &lt;web-treeview icon-set="plus-minus" toggle-icon-mode="swap"&gt;</code></pre>
 </div>
 </div>
 
 <!-- ================================================================ -->
-<!-- CL06 · iOS Files Explorer (headless TreeViewState)              -->
+<!-- CL06 · Windows File Explorer                                     -->
 <!-- ================================================================ -->
 <div class="card">
-<h2>CL06 · iOS Files Explorer (headless <code>TreeViewState</code>)</h2>
-<p>This whole UI renders <strong>without</strong> the <code>&lt;web-treeview&gt;</code> element. One headless <code>TreeViewState</code> owns the hierarchy; a custom renderer draws the iOS phone frame, nav, search, sort, breadcrumbs, file list, and detail sheet. The toggle below swaps the render path &mdash; <strong>Vanilla</strong> (imperative <code>createElement</code>) vs <strong>lit-html</strong> (declarative templates) &mdash; both drive the <em>same</em> controller + dataset + state.</p>
+<h2>CL06 · Windows File Explorer</h2>
+<p>A near-complete Windows File Explorer where <strong>both panes are <code>&lt;web-treeview&gt;</code></strong> with custom <code>renderNodeCallback</code> renderers: the left is the folder nav tree, the right is a flat tree rendering the details list as a 4-column grid (the columns line up because each row's content is a CSS grid sharing the header's track template). Selection, keyboard navigation, the right-click context menu (<code>getContextMenuItemsCallback</code>) and double-click-to-open (<code>node-double-click</code>) all come from the library; rows are tagged folder/file via the <code>getNodeClassCallback</code> hook. Click a folder (either pane) to browse, double-click to open, use the breadcrumb / Back / Forward / Up to navigate, sort by any column, search the current folder and its subfolders (results show where each hit lives, with <code>*.dll</code>-style wildcards), and create / rename / delete folders. Panes stay in sync via <code>expandNodes()</code> / <code>focusNode()</code>. It opens on a real <code>C:\Windows</code> tree &mdash; 32 folders with multi-level subfolders and files.</p>
+
+<div class="winx" id="winx" role="application" aria-label="File Explorer">
+    <div class="winx__titlebar">
+        <span class="winx__title" id="winx-title"></span>
+        <div class="winx__winbtns" aria-hidden="true">
+            <span class="winx__winbtn">—</span>
+            <span class="winx__winbtn">▢</span>
+            <span class="winx__winbtn winx__winbtn--close">✕</span>
+        </div>
+    </div>
+
+    <div class="winx__commandbar">
+        <button class="winx__navbtn" id="winx-back" title="Back" aria-label="Back">←</button>
+        <button class="winx__navbtn" id="winx-fwd" title="Forward" aria-label="Forward">→</button>
+        <button class="winx__navbtn" id="winx-up" title="Up" aria-label="Up">↑</button>
+        <div class="winx__address" id="winx-address"></div>
+        <div class="winx__search">
+            <span class="winx__search-icon" aria-hidden="true">🔎</span>
+            <input type="text" id="winx-search" aria-label="Search current folder and subfolders">
+        </div>
+    </div>
+
+    <div class="winx__actionbar">
+        <button class="winx__action" id="winx-new">🗀 New folder</button>
+        <span class="winx__sep"></span>
+        <button class="winx__action" id="winx-rename">✎ Rename</button>
+        <button class="winx__action winx__action--danger" id="winx-delete">🗑 Delete</button>
+    </div>
+
+    <div class="winx__body">
+        <div class="winx__nav">
+            <web-treeview id="winx-nav-tree" click-behavior="select" leaf-icon-class=""></web-treeview>
+        </div>
+        <div class="winx__contents">
+            <div class="winx__cols">
+                <button class="winx__col winx__col--name" data-sort="name">Name</button>
+                <button class="winx__col winx__col--date" data-sort="modified">Date modified</button>
+                <button class="winx__col winx__col--type" data-sort="type">Type</button>
+                <button class="winx__col winx__col--size" data-sort="size">Size</button>
+            </div>
+            <div aria-label="Folder contents">
+                <web-treeview id="winx-right-tree" click-behavior="select" selection-mode="multiple" leaf-icon-class=""></web-treeview>
+                <div class="winx__empty" id="winx-empty" hidden></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="winx__status">
+        <span id="winx-count"></span>
+        <span class="winx__status-sel" id="winx-sel"></span>
+        <span class="winx__status-info" id="winx-info"></span>
+    </div>
+</div>
+</div>
+
+<!-- ================================================================ -->
+<!-- CL07 · iOS Files Explorer (headless TreeViewState)               -->
+<!-- ================================================================ -->
+<div class="card">
+<h2>CL07 · iOS Files Explorer (headless <code>TreeViewState</code>)</h2>
+<p>This whole UI renders <strong>without</strong> the <code>&lt;web-treeview&gt;</code> element. One headless <code>TreeViewState</code> owns the hierarchy (138 real Notepad++ files, paths separated by <code>/</code>); a custom renderer draws the iOS phone frame, nav, search, sort, breadcrumbs, file list and detail sheet. Drill into folders, search the current folder and everything below it, sort, and tap a file for its details. The toggle swaps the render path &mdash; <strong>Vanilla</strong> (imperative <code>createElement</code>) vs <strong>lit-html</strong> (declarative templates), web-treeview only &mdash; both drive the <em>same</em> controller + dataset + state.</p>
 
 <div class="controls" role="group" aria-label="Renderer">
     <button id="rtVanilla" type="button" aria-pressed="true">Vanilla</button>
@@ -329,15 +520,13 @@ tree.nodes = someRows;    // populated → the tree</code></pre>
 </div>
 
 <div class="grid-2" style="align-items: start">
-    <!-- Phone -->
-    <div id="phone" class="ios-phone">
-        <!-- Status bar (static) -->
+    <div id="phone" class="ios-phone" data-testid="ios-phone">
         <div class="ios-status-bar">
             <span class="time">9:41</span>
-            <div class="ios-status-icons">
-                <svg width="17" height="12" viewBox="0 0 17 12"><rect x="0" y="3" width="3" height="9" rx="0.5" fill="#1c1c1e"/><rect x="4.5" y="2" width="3" height="10" rx="0.5" fill="#1c1c1e"/><rect x="9" y="1" width="3" height="11" rx="0.5" fill="#1c1c1e"/><rect x="13.5" y="0" width="3" height="12" rx="0.5" fill="#1c1c1e"/></svg>
-                <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 3.6C9.8 3.6 11.4 4.3 12.6 5.5L14 4.1C12.4 2.5 10.3 1.5 8 1.5C5.7 1.5 3.6 2.5 2 4.1L3.4 5.5C4.6 4.3 6.2 3.6 8 3.6Z" fill="#1c1c1e"/><path d="M8 7.2C9.1 7.2 10.1 7.6 10.8 8.3L12.2 6.9C11.1 5.8 9.6 5.2 8 5.2C6.4 5.2 4.9 5.8 3.8 6.9L5.2 8.3C5.9 7.6 6.9 7.2 8 7.2Z" fill="#1c1c1e"/><circle cx="8" cy="10.5" r="1.5" fill="#1c1c1e"/></svg>
-                <svg width="27" height="12" viewBox="0 0 27 12"><rect x="0" y="1" width="22" height="10" rx="2" stroke="#1c1c1e" stroke-width="1" fill="none"/><rect x="23" y="3.5" width="2" height="5" rx="1" fill="#1c1c1e" opacity="0.4"/><rect x="1.5" y="2.5" width="19" height="7" rx="1" fill="#1c1c1e"/></svg>
+            <div class="ios-status-icons" aria-hidden="true">
+                <svg width="17" height="12" viewBox="0 0 17 12"><rect x="0" y="3" width="3" height="9" rx="0.5"/><rect x="4.5" y="2" width="3" height="10" rx="0.5"/><rect x="9" y="1" width="3" height="11" rx="0.5"/><rect x="13.5" y="0" width="3" height="12" rx="0.5"/></svg>
+                <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 3.6C9.8 3.6 11.4 4.3 12.6 5.5L14 4.1C12.4 2.5 10.3 1.5 8 1.5C5.7 1.5 3.6 2.5 2 4.1L3.4 5.5C4.6 4.3 6.2 3.6 8 3.6Z"/><path d="M8 7.2C9.1 7.2 10.1 7.6 10.8 8.3L12.2 6.9C11.1 5.8 9.6 5.2 8 5.2C6.4 5.2 4.9 5.8 3.8 6.9L5.2 8.3C5.9 7.6 6.9 7.2 8 7.2Z"/><circle cx="8" cy="10.5" r="1.5"/></svg>
+                <svg width="27" height="12" viewBox="0 0 27 12"><rect x="0" y="1" width="22" height="10" rx="2" stroke="currentColor" stroke-width="1" fill="none"/><rect x="23" y="3.5" width="2" height="5" rx="1" opacity="0.4"/><rect x="1.5" y="2.5" width="19" height="7" rx="1"/></svg>
             </div>
         </div>
 
@@ -353,7 +542,6 @@ tree.nodes = someRows;    // populated → the tree</code></pre>
         <div id="iosDetailSheet"></div>
     </div>
 
-    <!-- Sidebar -->
     <div class="card">
         <h3>Two renderers, one controller</h3>
         <p>The controller is created once; a <code>mode</code> flag chooses which render function the shared <code>render()</code> dispatch calls. Switching the toggle just re-renders &mdash; no controller rebuild, state (path, sort, search, open sheet) is preserved.</p>
@@ -366,7 +554,7 @@ tree.nodes = someRows;    // populated → the tree</code></pre>
         <h3>Vanilla render path</h3>
         <ul>
             <li><code>document.createElement</code> + <code>appendChild</code></li>
-            <li>imperative <code>addEventListener</code> per row</li>
+            <li>imperative <code>onclick</code> per row</li>
             <li>full <code>innerHTML = ''</code> + rebuild each tick</li>
         </ul>
 
@@ -383,18 +571,68 @@ tree.nodes = someRows;    // populated → the tree</code></pre>
             <li><code>ctrl.flatNodesToRender</code> &mdash; all nodes (deep search)</li>
             <li><code>node.data</code> &mdash; original user data</li>
             <li><code>node.path</code> &mdash; LTree path</li>
-            <li><code>node.hasChildren</code> &mdash; folder check</li>
         </ul>
     </div>
 </div>
 </div>
 
 <!-- ================================================================ -->
-<!-- CL07 · How it works                                              -->
+<!-- CL08 · Badge Cloud (headless)                                    -->
 <!-- ================================================================ -->
 <div class="card">
-<h2>CL07 · How it works</h2>
-<p>Two complementary patterns power this page: <strong>per-node render callbacks</strong> on the <code>&lt;web-treeview&gt;</code> element (CL01&ndash;CL05), and the <strong>headless <code>TreeViewState</code></strong> for a 100%-custom UI (CL06).</p>
+<h2>CL08 · Badge Cloud (headless)</h2>
+<p>All leaf nodes rendered as badges in a tag cloud; hover shows the path. The controller's <code>flatNodesToRender</code> provides the node list (everything expanded), sorted by name.</p>
+
+<div class="badge-cloud" id="badge-cloud" data-testid="badge-cloud"></div>
+<div class="output" id="badge-output" data-testid="badge-output" hidden></div>
+</div>
+
+<!-- ================================================================ -->
+<!-- CL09 · Controller API (headless)                                 -->
+<!-- ================================================================ -->
+<div class="card">
+<h2>CL09 · Controller API (headless)</h2>
+<p>The controller's methods and state, used directly: <code>expandAll</code>, <code>collapseAll</code>, <code>expandNodes</code>, <code>getChildren</code> and <code>statistics</code>; the rows below are drawn from <code>flatNodesToRender</code> as plain buttons (a click calls <code>toggleNodeExpanded</code>) &mdash; the svelte-treeview page draws them with its <code>&lt;Node&gt;</code> component. Every change re-renders on the controller's <code>state-change</code> event.</p>
+
+<div class="grid api-grid">
+    <div class="demo-card" data-testid="api-stats">
+        <h3>Statistics</h3>
+        <ul class="stat-list" id="api-stats"></ul>
+    </div>
+    <div class="demo-card">
+        <h3>Actions</h3>
+        <div class="controls">
+            <button id="api-expand-all">Expand All</button>
+            <button id="api-collapse-all">Collapse All</button>
+            <button id="api-expand-31">Expand 3.1</button>
+        </div>
+    </div>
+    <div class="demo-card" data-testid="api-children">
+        <h3>getChildren("1")</h3>
+        <ul class="stat-list" id="api-children"></ul>
+    </div>
+</div>
+
+<div class="tree-container api-rows" id="api-rows" data-testid="api-rows"></div>
+</div>
+
+<!-- ================================================================ -->
+<!-- CL10 · Drag-and-Drop Custom Layouts (svelte-treeview only)       -->
+<!-- ================================================================ -->
+<div class="card">
+<h2>CL10 · Drag-and-Drop Custom Layouts</h2>
+<div class="note">
+    <p class="note-title">svelte-treeview only</p>
+    <p>svelte-treeview's controller has <code>attachPointerDrag(container)</code>: any markup becomes draggable (<code>[data-tree-path]</code> elements are the nodes, <code>[data-drop-position]</code> pads fix the position), and its page shows pill tokens and two dendrograms you can rearrange. web-treeview's pointer drag is wired to its own renderer (rows inside <code>.wtv__container</code>), so a headless <code>TreeViewState</code> layout has no drag-and-drop yet.</p>
+</div>
+</div>
+
+<!-- ================================================================ -->
+<!-- CL11 · How it works                                              -->
+<!-- ================================================================ -->
+<div class="card">
+<h2>CL11 · How it works</h2>
+<p>Two complementary patterns power this page: <strong>per-node render callbacks</strong> on the <code>&lt;web-treeview&gt;</code> element (CL01&ndash;CL06), and the <strong>headless <code>TreeViewState</code></strong> for a 100%-custom UI (CL07&ndash;CL09).</p>
 
 <h3>Render callbacks (on the element)</h3>
 <table class="reference-table">
@@ -424,14 +662,15 @@ const ctrl = new TreeViewState({
 
 // Query the engine, render however you like:
 ctrl.getChildren('Notepad++');   // direct children of a path
-ctrl.flatNodesToRender;          // every node (for deep search)
+ctrl.flatNodesToRender;          // every visible node
 ctrl.getNodeByPath(path);        // single node lookup
+ctrl.on('state-change', render); // re-render after expand / collapse / …
 node.data; node.path; node.hasChildren;</code></pre>
 </div>
 
 <div class="note">
     <p class="note-title">Why headless?</p>
-    <p>When the target UI has nothing to do with a tree row &mdash; an iOS Files browser, an org chart, a badge cloud &mdash; skip the renderer entirely. Keep the controller for hierarchy, path math, search, and drag-drop; own every pixel yourself.</p>
+    <p>When the target UI has nothing to do with a tree row &mdash; an iOS Files browser, an org chart, a badge cloud &mdash; skip the renderer entirely. Keep the controller for hierarchy, path math and search; own every pixel yourself.</p>
 </div>
 </div>
 
@@ -479,6 +718,7 @@ const menuTree = [
     { id: 9, path: '3.1', name: 'installer.exe' },
     { id: 10, path: '3.2', name: 'archive.zip' }
 ];
+const menuFolderCount = menuTree.filter((r) => !r.path.includes('.')).length;
 
 // ── Helpers ──────────────────────────────────────────────────────
 const fileIcons = {
@@ -487,12 +727,9 @@ const fileIcons = {
     pdf: '📄', pptx: '📊', txt: '📝',
     jpg: '🖼️', png: '🖼️', exe: '📦', zip: '🗜️'
 };
-function getExt(name) {
-    const parts = name.split('.');
-    return parts.length > 1 ? parts.pop() : null;
-}
 function getIcon(name) {
-    const ext = getExt(name);
+    const parts = name.split('.');
+    const ext = parts.length > 1 ? parts.pop() : null;
     return ext ? (fileIcons[ext] || '📄') : '📁';
 }
 const statusBadge = {
@@ -570,8 +807,6 @@ customElements.whenDefined('web-treeview').then(() => {
     const tree1 = document.getElementById('tree1');
     tree1.getCustomStylesCallback = () => SLOT_CSS;
     tree1.nodes = fileTree;
-    tree1.idMember = 'id';
-    tree1.pathMember = 'path';
     tree1.displayValueMember = 'name';
     tree1.expandLevel = 2;
     tree1.renderNodeCallback = ({ node }) => {
@@ -589,8 +824,6 @@ customElements.whenDefined('web-treeview').then(() => {
     const tree2 = document.getElementById('tree2');
     tree2.getCustomStylesCallback = () => SLOT_CSS;
     tree2.nodes = gitTree;
-    tree2.idMember = 'id';
-    tree2.pathMember = 'path';
     tree2.displayValueMember = 'name';
     tree2.expandLevel = 2;
     tree2.renderNodeCallback = ({ node }) => {
@@ -608,8 +841,6 @@ customElements.whenDefined('web-treeview').then(() => {
     const tree5 = document.getElementById('tree5');
     tree5.getCustomStylesCallback = () => SLOT_CSS;
     tree5.nodes = menuTree;
-    tree5.idMember = 'id';
-    tree5.pathMember = 'path';
     tree5.displayValueMember = 'name';
     tree5.expandLevel = 1;
     tree5.renderHeaderCallback = () => `
@@ -619,16 +850,13 @@ customElements.whenDefined('web-treeview').then(() => {
                 <span class="cl-header__count">${menuTree.length} items</span>
             </div>`;
     tree5.renderFooterCallback = () => `
-            <div class="cl-footer">
-                Right-click for context menu
-            </div>`;
+            <div class="cl-footer">${menuFolderCount} folders · ${menuTree.length - menuFolderCount} files</div>`;
 
     // ── CL04: empty & loading ──
     const tree4 = document.getElementById('tree4');
     tree4.getCustomStylesCallback = () => SLOT_CSS;
-    tree4.idMember = 'id';
-    tree4.pathMember = 'path';
     tree4.displayValueMember = 'name';
+    tree4.expandLevel = 2;
     tree4.nodes = [];
     tree4.renderEmptyStateCallback = () => `
             <div class="empty-state">
@@ -645,20 +873,15 @@ customElements.whenDefined('web-treeview').then(() => {
     };
     window.showEmpty = () => { tree4.isLoading = false; tree4.nodes = []; };
     window.showLoading = () => { tree4.isLoading = true; };
-    window.showData = () => { tree4.isLoading = false; tree4.nodes = menuTree; tree4.expandLevel = 2; };
+    window.showData = () => { tree4.isLoading = false; tree4.nodes = menuTree; };
 
-    // ── CL05: icon sets + FontAwesome ──
-    function initTree(id, extra) {
+    // ── CL05: icon sets ──
+    for (const id of ['is-chevron', 'is-triangle', 'is-plusminus', 'is-arrow']) {
         const el = document.getElementById(id);
         el.nodes = menuTree;
-        el.idMember = 'id';
-        el.pathMember = 'path';
         el.displayValueMember = 'name';
         el.expandLevel = 2;
-        if (extra) extra(el);
-        return el;
     }
-    ['is-chevron', 'is-triangle', 'is-plusminus', 'is-arrow'].forEach(id => initTree(id));
 });
 
 // Persist .controls across reloads (shared helper — parity with web-multiselect).
@@ -666,68 +889,463 @@ attachControlsPersistence('custom-layout');
 </script>
 
 <!-- ==================================================================== -->
-<!-- CL06 · iOS Files Explorer — headless controller + Vanilla/lit toggle -->
+<!-- CL06 · Windows File Explorer — two <web-treeview>s + custom chrome  -->
+<!-- ==================================================================== -->
+<script type="module">
+// A Windows File Explorer clone. BOTH panes are <web-treeview>s with renderNodeCallback:
+//   • LEFT  — the folder navigation tree (hierarchical, folders only).
+//   • RIGHT — the details list (flat: the current folder's children rendered as a 4-column
+//             grid). Selection, keyboard nav, the context menu and double-click-to-open all
+//             come from the library; the columns line up because each row's .wtv__node-content
+//             is a CSS grid and the header shares the same track template inside one
+//             sticky-header scroll area. Same behaviour as svelte-treeview's WindowsExplorer.svelte.
+import explorerData from './examples-data/windows-explorer.json';
+
+const SEP = '.';
+const DEFAULT_PATH = '1.4.6'; // C:\Windows (6th child of Local Disk (C:))
+
+// Mutable filesystem (New folder / Rename / Delete operate on this).
+let fs = explorerData.map((n) => ({ ...n }));
+let currentPath = DEFAULT_PATH;
+let filter = '';
+let sortKey = 'name';      // 'name' | 'modified' | 'type' | 'size'
+let sortDir = 'asc';
+let statusInfo = null;     // transient status-bar message
+let rightSel = new Set();  // the right tree's selected (synthetic) paths
+let history = [DEFAULT_PATH];
+let histIndex = 0;
+let rightTreeData = [];
+
+const $ = (id) => document.getElementById(id);
+const navTree = $('winx-nav-tree');
+const rightTree = $('winx-right-tree');
+const searchInput = $('winx-search');
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// ── path helpers ─────────────────────────────────────────────────────────
+const byPath = (p) => fs.find((n) => n.path === p);
+const parentOf = (p) => { const i = p.lastIndexOf(SEP); return i === -1 ? '' : p.slice(0, i); };
+function ancestorPaths(p) {
+    const segs = p.split(SEP);
+    const out = [];
+    for (let i = 1; i < segs.length; i++) out.push(segs.slice(0, i).join(SEP));
+    return out; // excludes p itself
+}
+function directChildren(parentPath, list) {
+    const prefix = parentPath ? parentPath + SEP : '';
+    return list.filter((n) => {
+        if (!n.path.startsWith(prefix) || n.path === parentPath) return false;
+        const rest = n.path.slice(prefix.length);
+        return rest.length > 0 && !rest.includes(SEP);
+    });
+}
+// Everything nested under parentPath, any depth (used by recursive search).
+const descendantsOf = (parentPath, list) => list.filter((n) => n.path.startsWith(parentPath + SEP));
+// Folder chain from currentPath down to an item's parent, e.g. "System32 \ drivers \ etc".
+function locationOf(p) {
+    const names = [];
+    let cur = parentOf(p);
+    while (cur && cur.length > currentPath.length && cur !== currentPath) {
+        names.unshift(byPath(cur)?.name ?? cur);
+        cur = parentOf(cur);
+    }
+    return names.join(' \\ ');
+}
+
+// ── formatting ─────────────────────────────────────────────────────────────
+function formatSize(b) {
+    if (b == null) return '';
+    if (b < 1024) return `${b} B`;
+    const kb = b / 1024;
+    if (kb < 1024) return `${Math.max(1, Math.round(kb)).toLocaleString('en-US')} KB`;
+    const mb = kb / 1024;
+    if (mb < 1024) return `${mb.toFixed(1)} MB`;
+    return `${(mb / 1024).toFixed(1)} GB`;
+}
+const TYPE_NAMES = {
+    css: 'Cascading Style Sheet', js: 'JavaScript File', md: 'Markdown File',
+    html: 'HTML Document', txt: 'Text Document', ini: 'Configuration settings',
+    yml: 'YAML File', log: 'Text Document', json: 'JSON File', mp3: 'MP3 File',
+    mp4: 'MP4 Video', mov: 'MOV Video', flac: 'FLAC File',
+    jpg: 'JPG File', png: 'PNG File', ico: 'Icon', gif: 'GIF File', bmp: 'BMP File',
+    exe: 'Application', dll: 'Application extension', sys: 'System file',
+    ttf: 'TrueType font file', fon: 'Font file', cur: 'Cursor', ani: 'Animated Cursor',
+    wav: 'Wave Sound', inf: 'Setup Information', admx: 'ADMX File', adml: 'ADML File',
+    nls: 'NLS File', dat: 'DAT File', edb: 'EDB File', sdb: 'Security database',
+    theme: 'Windows Theme File', msstyles: 'Visual Style', rtf: 'Rich Text Document',
+    mui: 'MUI File', bin: 'BIN File', xlsx: 'Microsoft Excel Worksheet', zip: 'Compressed (zipped) Folder'
+};
+function typeLabel(n) {
+    if (n.kind === 'folder') return 'File folder';
+    if (!n.ext) return 'File';
+    return TYPE_NAMES[n.ext] ?? `${n.ext.toUpperCase()} File`;
+}
+function iconFor(n) {
+    if (n.kind === 'folder') return '📁';
+    if (['jpg', 'png', 'ico', 'gif', 'bmp'].includes(n.ext)) return '🖼️';
+    if (['mp3', 'wav', 'flac'].includes(n.ext)) return '🎵';
+    if (['mp4', 'mov', 'avi'].includes(n.ext)) return '🎬';
+    if (['zip', 'rar', '7z'].includes(n.ext)) return '🗜️';
+    if (['exe'].includes(n.ext)) return '⚙️';
+    if (['dll', 'sys', 'mui', 'nls', 'dat', 'bin', 'edb', 'sdb'].includes(n.ext)) return '🧩';
+    if (['ttf', 'fon'].includes(n.ext)) return '🔤';
+    if (['cur', 'ani'].includes(n.ext)) return '🖱️';
+    if (['ini', 'inf', 'admx', 'adml', 'theme', 'msstyles'].includes(n.ext)) return '🛠️';
+    return '📄';
+}
+const previewText = (n) => `${n.name} — ${typeLabel(n)}${n.size != null ? ' · ' + formatSize(n.size) : ''}`;
+
+// ── sorting ──────────────────────────────────────────────────────────────
+const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+function parseDate(s) {
+    const m = s.match(/(\d{2})\.(\d{2})\.(\d{4}) (\d{2}):(\d{2})/);
+    return m ? Number(`${m[3]}${m[2]}${m[1]}${m[4]}${m[5]}`) : 0;
+}
+function sortItems(items) {
+    const sign = sortDir === 'asc' ? 1 : -1;
+    return [...items].sort((a, b) => {
+        if (a.kind !== b.kind) return a.kind === 'folder' ? -1 : 1; // folders first
+        let r = 0;
+        if (sortKey === 'name') r = collator.compare(a.name, b.name);
+        else if (sortKey === 'type') r = collator.compare(typeLabel(a), typeLabel(b));
+        else if (sortKey === 'size') r = (a.size ?? -1) - (b.size ?? -1);
+        else r = parseDate(a.modified) - parseDate(b.modified);
+        return (r || collator.compare(a.name, b.name)) * sign;
+    });
+}
+
+// A query with `*` / `?` is an anchored glob (`*.dll` = names ending in .dll); else a substring.
+function makeMatcher(query) {
+    const q = query.trim().toLowerCase();
+    if (!q) return () => true;
+    if (/[*?]/.test(q)) {
+        const rx = new RegExp('^' + q.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\?/g, '.') + '$');
+        return (name) => rx.test(name.toLowerCase());
+    }
+    return (name) => name.toLowerCase().includes(q);
+}
+const isSearching = () => filter.trim().length > 0;
+function rightItems() {
+    // When searching, recurse into all subfolders (like Explorer); otherwise just the
+    // current folder's direct children.
+    if (isSearching()) {
+        const match = makeMatcher(filter);
+        return sortItems(descendantsOf(currentPath, fs).filter((n) => match(n.name)));
+    }
+    return sortItems(directChildren(currentPath, fs));
+}
+const selectedNodes = () => rightTreeData.filter((n) => rightSel.has(n.treePath));
+const canBack = () => histIndex > 0;
+const canFwd = () => histIndex < history.length - 1;
+const canUp = () => currentPath !== '1' && !!parentOf(currentPath);
+
+// ── render (the chrome; the two trees re-render themselves) ──────────────────
+// The right tree wants a path-keyed dataset: the already-sorted list re-keyed to flat
+// synthetic paths ("1", "2", …) so it renders a flat list (real fs paths would imply a
+// hierarchy). Each row keeps its real fields, plus `treePath` for the tree + selection.
+function renderContents() {
+    rightTreeData = rightItems().map((n, i) => ({ ...n, treePath: String(i + 1) }));
+    rightTree.nodes = rightTreeData;
+    rightTree.selectedPaths = [...rightSel];
+    const empty = $('winx-empty');
+    empty.hidden = rightTreeData.length > 0;
+    empty.textContent = filter ? `No items match "${filter}".` : 'This folder is empty.';
+    renderChrome();
+}
+function renderChrome() {
+    const name = byPath(currentPath)?.name ?? 'Explorer';
+    $('winx-title').textContent = `📁 ${name}`;
+    $('winx-back').disabled = !canBack();
+    $('winx-fwd').disabled = !canFwd();
+    $('winx-up').disabled = !canUp();
+    searchInput.placeholder = `Search ${byPath(currentPath)?.name ?? ''}`;
+    if (searchInput.value !== filter) searchInput.value = filter;
+
+    const address = $('winx-address');
+    address.innerHTML = '';
+    const crumbs = [...ancestorPaths(currentPath), currentPath];
+    crumbs.forEach((p, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'winx__crumb';
+        btn.textContent = byPath(p)?.name ?? p;
+        btn.onclick = () => navigateTo(p);
+        address.appendChild(btn);
+        if (i < crumbs.length - 1) {
+            const sep = document.createElement('span');
+            sep.className = 'winx__crumb-sep';
+            sep.textContent = '›';
+            address.appendChild(sep);
+        }
+    });
+
+    for (const col of document.querySelectorAll('#winx .winx__col')) {
+        const key = col.dataset.sort;
+        const label = { name: 'Name', modified: 'Date modified', type: 'Type', size: 'Size' }[key];
+        col.textContent = `${label} ${sortKey === key ? (sortDir === 'asc' ? '▲' : '▼') : ''}`;
+    }
+
+    const count = selectedNodes().length;
+    $('winx-rename').disabled = count !== 1;
+    $('winx-delete').disabled = count === 0;
+    $('winx-count').textContent = `${rightTreeData.length} item${rightTreeData.length === 1 ? '' : 's'}`;
+    $('winx-sel').textContent = count > 0 ? `${count} item${count === 1 ? '' : 's'} selected` : '';
+    $('winx-info').textContent = statusInfo ?? '';
+}
+
+function sortBy(key) {
+    if (sortKey === key) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+    else { sortKey = key; sortDir = 'asc'; }
+    renderContents();
+}
+
+// ── navigation ─────────────────────────────────────────────────────────────
+function revealInTree(path) {
+    for (const a of ancestorPaths(path)) navTree.expandNodes(a);
+    if (byPath(path)?.kind === 'folder') navTree.expandNodes(path);
+    navTree.focusNode(path);
+}
+function navigateTo(path, { pushHistory = true, syncTree = true } = {}) {
+    if (!byPath(path)) return;
+    statusInfo = null;
+    currentPath = path;
+    filter = ''; // opening / navigating clears the active search (Explorer behaviour)
+    rightSel = new Set();
+    if (pushHistory) {
+        history = [...history.slice(0, histIndex + 1), path];
+        histIndex = history.length - 1;
+    }
+    if (syncTree) revealInTree(path);
+    renderContents();
+}
+const goBack = () => { if (canBack()) { histIndex--; navigateTo(history[histIndex], { pushHistory: false }); } };
+const goForward = () => { if (canFwd()) { histIndex++; navigateTo(history[histIndex], { pushHistory: false }); } };
+const goUp = () => { if (canUp()) navigateTo(parentOf(currentPath)); };
+
+// ── opening (double-click / Enter via the right tree) ────────────────────────
+function open(n) {
+    if (n.kind === 'folder') navigateTo(n.path);
+    else { statusInfo = `Opening “${n.name}”…`; renderChrome(); }
+}
+
+// ── mutations ────────────────────────────────────────────────────────────────
+const nextId = () => Math.max(0, ...fs.map((n) => n.id)) + 1;
+function nextChildPath(parentPath) {
+    const prefix = parentPath ? parentPath + SEP : '';
+    let max = 0;
+    for (const k of directChildren(parentPath, fs)) {
+        const seg = Number(k.path.slice(prefix.length));
+        if (Number.isFinite(seg) && seg > max) max = seg;
+    }
+    return `${prefix}${max + 1}`;
+}
+function uniqueName(base, parentPath) {
+    const taken = new Set(directChildren(parentPath, fs).map((n) => n.name));
+    if (!taken.has(base)) return base;
+    let n = 2;
+    while (taken.has(`${base} (${n})`)) n++;
+    return `${base} (${n})`;
+}
+// A new folder list re-inits the nav tree, so snapshot + restore its expansion.
+function withTreeState(mutate) {
+    const expanded = navTree.expandedPaths;
+    mutate();
+    navTree.nodes = fs.filter((n) => n.kind === 'folder');
+    navTree.expandedPaths = expanded;
+    for (const a of ancestorPaths(currentPath)) navTree.expandNodes(a);
+    navTree.focusNode(currentPath);
+}
+function newFolder() {
+    const path = nextChildPath(currentPath);
+    const name = uniqueName('New folder', currentPath);
+    withTreeState(() => {
+        fs = [...fs, { id: nextId(), path, name, kind: 'folder', ext: '', modified: '28.06.2026 10:00', size: null }];
+    });
+    // Select the freshly created folder in the right pane (find its synthetic path).
+    rightSel = new Set();
+    renderContents();
+    const created = rightTreeData.find((n) => n.path === path);
+    if (created) { rightSel = new Set([created.treePath]); rightTree.selectedPaths = [created.treePath]; renderChrome(); }
+}
+function deleteNodes(targets) {
+    if (!targets.length) return;
+    const doomed = new Set();
+    for (const t of targets) {
+        doomed.add(t.path);
+        for (const n of fs) if (n.path.startsWith(t.path + SEP)) doomed.add(n.path);
+    }
+    withTreeState(() => { fs = fs.filter((n) => !doomed.has(n.path)); });
+    rightSel = new Set();
+    renderContents();
+}
+function renameNode(target) {
+    const next = prompt('Rename', target.name);
+    if (!next || next === target.name) return;
+    withTreeState(() => {
+        fs = fs.map((n) => (n.path === target.path ? { ...n, name: uniqueName(next, parentOf(target.path)) } : n));
+    });
+    renderContents();
+}
+function selectAll() {
+    rightSel = new Set(rightTreeData.map((n) => n.treePath));
+    rightTree.selectedPaths = [...rightSel];
+    renderChrome();
+}
+
+// Full Windows-style path, e.g. C:\Windows\System32\drivers\etc\hosts.
+function fullPathOf(p) {
+    return [...ancestorPaths(p), p]
+        .map((q) => byPath(q)?.name ?? q)
+        .filter((name) => name !== 'This PC')
+        .map((name) => (name.startsWith('Local Disk') ? 'C:' : name))
+        .join('\\');
+}
+async function copyPath(node) {
+    const text = fullPathOf(node.path);
+    try { await navigator.clipboard?.writeText(text); } catch { /* clipboard may be blocked */ }
+    statusInfo = `Path copied: ${text}`;
+    renderChrome();
+}
+
+// Library context menu for the right pane. Acts on the current selection when the
+// right-clicked row is part of it, otherwise on just that row (Explorer behaviour).
+function rightMenu({ node, controller }) {
+    const selected = controller.getSelectedNodes();
+    const data = node.data;
+    const inSel = rightSel.has(data.treePath);
+    const targets = inSel && selected?.length ? selected.map((s) => s.data) : [data];
+    return [
+        { text: 'Open', icon: data.kind === 'folder' ? '📂' : '📄', onClick: () => open(data) },
+        { divider: true },
+        { text: 'Copy path', icon: '📋', onClick: () => copyPath(data) },
+        { text: 'Rename', icon: '✎', isDisabled: targets.length !== 1, onClick: () => renameNode(targets[0]) },
+        { text: `Delete${targets.length > 1 ? ` (${targets.length})` : ''}`, icon: '🗑', isDanger: true, onClick: () => deleteNodes(targets) },
+        { divider: true },
+        { text: 'New folder', icon: '🗀', onClick: () => newFolder() },
+        { text: 'Select all', onClick: () => selectAll() }
+    ];
+}
+
+// The rows render in the trees' shadow roots: their rules go in through customStyles.
+// The library declares its --wtv-* on .wtv__container, so the skin sets them there.
+const WINX_NAV_CSS = `
+    .wtv__container {
+        --wtv-node-padding: 2px 6px;
+        --wtv-font-size: 13px;
+        --wtv-node-border-radius: 4px;
+        --wtv-main-bg: var(--winx-nav-bg);
+        --wtv-text-color-1: var(--winx-text);
+        --wtv-accent-color: var(--winx-accent);
+    }
+    .winx__navrow { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .winx__navicon { font-size: 13px; }
+`;
+const WINX_RIGHT_CSS = `
+    .wtv__container {
+        --wtv-indent-size: 0; /* flat list — no indentation */
+        --wtv-main-bg: var(--winx-pane-bg);
+        --wtv-text-color-1: var(--winx-text);
+        --wtv-accent-color: var(--winx-accent);
+    }
+    .wtv__toggle-icon { display: none; } /* no chevrons in a flat list */
+    .wtv__node { margin-left: 0 !important; }
+    .wtv__node-row { display: block; }
+    .wtv__node-content {
+        display: grid;
+        grid-template-columns: var(--winx-cols);
+        align-items: center;
+        width: 100%;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+    }
+    .wtv__node-content:hover { background: var(--winx-row-hover); }
+    /* library selection = our selection look (background-only so the grid never shifts) */
+    .wtv__node-content--selected { background: var(--winx-sel-bg); box-shadow: inset 0 0 0 1px var(--winx-sel-ring); }
+    .wtv__node-content--selected:hover { background: var(--winx-sel-hover); }
+
+    .winx__cell { padding: 3px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--winx-text); min-width: 0; }
+    .winx__cell--name { display: flex; align-items: center; gap: 8px; }
+    .winx__cell--date, .winx__cell--type { color: var(--winx-text-2); }
+    .winx__cell--size { text-align: right; color: var(--winx-text-2); }
+    .winx__rowicon { font-size: 14px; }
+    .winx__namebox { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+    .winx__rowname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .winx__rowloc { font-size: 11px; color: var(--winx-text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    @container winx (max-width: 640px) {
+        .winx__cell--date, .winx__cell--type { display: none; }
+    }
+`;
+
+customElements.whenDefined('web-treeview').then(() => {
+    // Left: the folder nav tree.
+    navTree.customStyles = WINX_NAV_CSS;
+    navTree.idMember = 'id';
+    navTree.displayValueMember = 'name';
+    navTree.expandLevel = 2;
+    navTree.sortCallback = ({ nodes }) => [...nodes].sort((a, b) => collator.compare(a.data?.name ?? '', b.data?.name ?? ''));
+    navTree.renderNodeCallback = ({ node }) =>
+        `<span class="winx__navrow"><span class="winx__navicon">📁</span>${esc(node.data?.name ?? '')}</span>`;
+    navTree.nodes = fs.filter((n) => n.kind === 'folder');
+    navTree.addEventListener('node-click', (e) => { const node = e.detail?.node; if (node) navigateTo(node.path, { syncTree: false }); });
+    navTree.addEventListener('node-double-click', (e) => { const node = e.detail?.node; if (node) navigateTo(node.path); });
+
+    // Right: the details list (flat, pre-sorted — the sortCallback keeps our order).
+    rightTree.customStyles = WINX_RIGHT_CSS;
+    rightTree.idMember = 'id';
+    rightTree.pathMember = 'treePath';
+    rightTree.displayValueMember = 'name';
+    rightTree.expandLevel = 1;
+    rightTree.sortCallback = ({ nodes }) => [...nodes].sort((a, b) => Number(a.data?.treePath ?? 0) - Number(b.data?.treePath ?? 0));
+    // Per-row class from data — dogfoods the getNodeClassCallback hook.
+    rightTree.getNodeClassCallback = ({ node }) => (node.data?.kind === 'folder' ? 'winx-folder' : 'winx-file');
+    rightTree.getContextMenuItemsCallback = rightMenu;
+    rightTree.renderNodeCallback = ({ node }) => {
+        const item = node.data;
+        const loc = locationOf(item.path);
+        const where = isSearching()
+            ? `<span class="winx__rowloc">in ${esc(byPath(currentPath)?.name ?? '')}${loc ? ' \\ ' + esc(loc) : ''}</span>`
+            : '';
+        return `
+            <span class="winx__cell winx__cell--name">
+                <span class="winx__rowicon">${iconFor(item)}</span>
+                <span class="winx__namebox"><span class="winx__rowname">${esc(item.name)}</span>${where}</span>
+            </span>
+            <span class="winx__cell winx__cell--date">${esc(item.modified)}</span>
+            <span class="winx__cell winx__cell--type">${esc(typeLabel(item))}</span>
+            <span class="winx__cell winx__cell--size">${formatSize(item.size)}</span>`;
+    };
+    rightTree.addEventListener('node-click', (e) => { const d = e.detail?.node?.data; if (d) { statusInfo = previewText(d); renderChrome(); } });
+    rightTree.addEventListener('node-double-click', (e) => { const d = e.detail?.node?.data; if (d) open(d); });
+    rightTree.addEventListener('selection-change', (e) => { rightSel = new Set(e.detail?.paths ?? []); renderChrome(); });
+
+    $('winx-back').onclick = goBack;
+    $('winx-fwd').onclick = goForward;
+    $('winx-up').onclick = goUp;
+    $('winx-new').onclick = newFolder;
+    $('winx-rename').onclick = () => renameNode(selectedNodes()[0]);
+    $('winx-delete').onclick = () => deleteNodes(selectedNodes());
+    for (const col of document.querySelectorAll('#winx .winx__col')) col.onclick = () => sortBy(col.dataset.sort);
+    searchInput.addEventListener('input', () => { filter = searchInput.value; rightSel = new Set(); renderContents(); });
+
+    renderContents();
+    // Reveal C:\Windows in the nav tree on first paint.
+    requestAnimationFrame(() => revealInTree(currentPath));
+});
+</script>
+
+<!-- ==================================================================== -->
+<!-- CL07 · iOS Files Explorer — headless controller + Vanilla/lit toggle -->
 <!-- ==================================================================== -->
 <script type="module">
 import { html, render as litRender } from 'https://esm.run/lit-html@3';
 import { TreeViewState } from '/src/index.ts';
-
-// ── Notepad++ sample data (shared by both renderers) ───────────────
-const notepadppData = [
-  { id: '1', path: 'Notepad++', name: 'Notepad++', size: 0, modified: '2023-09-05T05:50:48', isDirectory: true, extension: '' },
-  { id: '2', path: 'Notepad++/LICENSE', name: 'LICENSE', size: 35500, modified: '2026-01-07T16:04:00', isDirectory: false, extension: '' },
-  { id: '3', path: 'Notepad++/autoCompletion', name: 'autoCompletion', size: 0, modified: '2026-01-22T12:54:21', isDirectory: true, extension: '' },
-  { id: '4', path: 'Notepad++/autoCompletion/BaanC.xml', name: 'BaanC.xml', size: 18483, modified: '2021-02-06T03:57:44', isDirectory: false, extension: '.xml' },
-  { id: '5', path: 'Notepad++/autoCompletion/actionscript.xml', name: 'actionscript.xml', size: 20745, modified: '2021-02-06T03:57:44', isDirectory: false, extension: '.xml' },
-  { id: '6', path: 'Notepad++/autoCompletion/autoit.xml', name: 'autoit.xml', size: 738716, modified: '2021-02-06T03:57:44', isDirectory: false, extension: '.xml' },
-  { id: '7', path: 'Notepad++/autoCompletion/c.xml', name: 'c.xml', size: 44386, modified: '2021-02-06T03:57:44', isDirectory: false, extension: '.xml' },
-  { id: '8', path: 'Notepad++/autoCompletion/cpp.xml', name: 'cpp.xml', size: 61526, modified: '2021-02-06T03:57:44', isDirectory: false, extension: '.xml' },
-  { id: '9', path: 'Notepad++/autoCompletion/css.xml', name: 'css.xml', size: 11515, modified: '2021-02-06T03:57:44', isDirectory: false, extension: '.xml' },
-  { id: '10', path: 'Notepad++/autoCompletion/html.xml', name: 'html.xml', size: 19490, modified: '2021-02-06T03:57:44', isDirectory: false, extension: '.xml' },
-  { id: '11', path: 'Notepad++/autoCompletion/java.xml', name: 'java.xml', size: 205359, modified: '2021-02-06T03:57:44', isDirectory: false, extension: '.xml' },
-  { id: '12', path: 'Notepad++/autoCompletion/javascript.xml', name: 'javascript.xml', size: 27257, modified: '2021-07-15T03:21:30', isDirectory: false, extension: '.xml' },
-  { id: '13', path: 'Notepad++/autoCompletion/php.xml', name: 'php.xml', size: 428366, modified: '2021-12-05T15:43:56', isDirectory: false, extension: '.xml' },
-  { id: '14', path: 'Notepad++/autoCompletion/python.xml', name: 'python.xml', size: 61578, modified: '2021-02-06T03:57:44', isDirectory: false, extension: '.xml' },
-  { id: '15', path: 'Notepad++/autoCompletion/sql.xml', name: 'sql.xml', size: 67945, modified: '2021-02-06T03:57:44', isDirectory: false, extension: '.xml' },
-  { id: '16', path: 'Notepad++/autoCompletion/typescript.xml', name: 'typescript.xml', size: 2417, modified: '2021-08-15T11:46:50', isDirectory: false, extension: '.xml' },
-  { id: '17', path: 'Notepad++/change.log', name: 'change.log', size: 1280, modified: '2026-01-19T02:36:18', isDirectory: false, extension: '.log' },
-  { id: '18', path: 'Notepad++/contextMenu', name: 'contextMenu', size: 0, modified: '2026-02-10T17:18:47', isDirectory: true, extension: '' },
-  { id: '19', path: 'Notepad++/contextMenu.xml', name: 'contextMenu.xml', size: 4928, modified: '2026-01-07T16:04:00', isDirectory: false, extension: '.xml' },
-  { id: '20', path: 'Notepad++/contextMenu/NppShell.dll', name: 'NppShell.dll', size: 387200, modified: '2026-01-19T02:58:32', isDirectory: false, extension: '.dll' },
-  { id: '21', path: 'Notepad++/contextMenu/NppShell.msix', name: 'NppShell.msix', size: 58902, modified: '2026-01-19T02:58:30', isDirectory: false, extension: '.msix' },
-  { id: '22', path: 'Notepad++/functionList', name: 'functionList', size: 0, modified: '2026-02-10T17:18:47', isDirectory: true, extension: '' },
-  { id: '23', path: 'Notepad++/functionList/c.xml', name: 'c.xml', size: 4133, modified: '2026-01-07T16:04:00', isDirectory: false, extension: '.xml' },
-  { id: '24', path: 'Notepad++/functionList/cpp.xml', name: 'cpp.xml', size: 18515, modified: '2026-01-07T16:04:00', isDirectory: false, extension: '.xml' },
-  { id: '25', path: 'Notepad++/functionList/java.xml', name: 'java.xml', size: 9331, modified: '2026-01-07T16:04:00', isDirectory: false, extension: '.xml' },
-  { id: '26', path: 'Notepad++/functionList/php.xml', name: 'php.xml', size: 10085, modified: '2026-01-07T16:04:00', isDirectory: false, extension: '.xml' },
-  { id: '27', path: 'Notepad++/functionList/python.xml', name: 'python.xml', size: 1149, modified: '2026-01-07T16:04:00', isDirectory: false, extension: '.xml' },
-  { id: '28', path: 'Notepad++/langs.model.xml', name: 'langs.model.xml', size: 535908, modified: '2026-01-13T18:46:48', isDirectory: false, extension: '.xml' },
-  { id: '29', path: 'Notepad++/localization', name: 'localization', size: 0, modified: '2022-02-22T18:47:11', isDirectory: true, extension: '' },
-  { id: '30', path: 'Notepad++/localization/english.xml', name: 'english.xml', size: 106271, modified: '2026-01-13T18:46:48', isDirectory: false, extension: '.xml' },
-  { id: '31', path: 'Notepad++/notepad++.exe', name: 'notepad++.exe', size: 8422016, modified: '2026-01-19T02:58:08', isDirectory: false, extension: '.exe' },
-  { id: '32', path: 'Notepad++/plugins', name: 'plugins', size: 0, modified: '2022-02-22T18:47:11', isDirectory: true, extension: '' },
-  { id: '33', path: 'Notepad++/plugins/Config', name: 'Config', size: 0, modified: '2022-02-22T18:47:10', isDirectory: true, extension: '' },
-  { id: '34', path: 'Notepad++/plugins/Config/nppPluginList.dll', name: 'nppPluginList.dll', size: 220288, modified: '2026-01-19T02:58:10', isDirectory: false, extension: '.dll' },
-  { id: '35', path: 'Notepad++/plugins/mimeTools', name: 'mimeTools', size: 0, modified: '2026-02-10T17:18:47', isDirectory: true, extension: '' },
-  { id: '36', path: 'Notepad++/plugins/mimeTools/mimeTools.dll', name: 'mimeTools.dll', size: 148096, modified: '2026-01-19T02:58:24', isDirectory: false, extension: '.dll' },
-  { id: '37', path: 'Notepad++/readme.txt', name: 'readme.txt', size: 1526, modified: '2026-01-07T16:04:00', isDirectory: false, extension: '.txt' },
-  { id: '38', path: 'Notepad++/shortcuts.xml', name: 'shortcuts.xml', size: 965, modified: '2021-04-17T18:47:52', isDirectory: false, extension: '.xml' },
-  { id: '39', path: 'Notepad++/themes', name: 'themes', size: 0, modified: '2022-02-22T18:47:11', isDirectory: true, extension: '' },
-  { id: '40', path: 'Notepad++/themes/Monokai.xml', name: 'Monokai.xml', size: 234545, modified: '2026-01-07T16:04:00', isDirectory: false, extension: '.xml' },
-  { id: '41', path: 'Notepad++/themes/Obsidian.xml', name: 'Obsidian.xml', size: 234044, modified: '2026-01-07T16:04:00', isDirectory: false, extension: '.xml' },
-  { id: '42', path: 'Notepad++/themes/Solarized.xml', name: 'Solarized.xml', size: 236961, modified: '2026-01-07T16:04:00', isDirectory: false, extension: '.xml' },
-  { id: '43', path: 'Notepad++/themes/Zenburn.xml', name: 'Zenburn.xml', size: 232690, modified: '2026-01-07T16:04:00', isDirectory: false, extension: '.xml' },
-  { id: '44', path: 'Notepad++/uninstall.exe', name: 'uninstall.exe', size: 278312, modified: '2026-02-10T17:18:48', isDirectory: false, extension: '.exe' },
-  { id: '45', path: 'Notepad++/updater', name: 'updater', size: 0, modified: '2022-02-22T18:47:10', isDirectory: true, extension: '' },
-  { id: '46', path: 'Notepad++/updater/GUP.exe', name: 'GUP.exe', size: 650880, modified: '2026-01-19T02:58:14', isDirectory: false, extension: '.exe' },
-  { id: '47', path: 'Notepad++/updater/README.md', name: 'README.md', size: 4114, modified: '2026-01-19T02:47:08', isDirectory: false, extension: '.md' },
-  { id: '48', path: 'Notepad++/updater/libcurl.dll', name: 'libcurl.dll', size: 839296, modified: '2026-01-19T02:58:18', isDirectory: false, extension: '.dll' },
-  { id: '49', path: 'Notepad++/updater/updater.ico', name: 'updater.ico', size: 133872, modified: '2026-01-19T02:47:08', isDirectory: false, extension: '.ico' },
-];
+import notepadppData from './examples-data/notepadpp.json';
 
 // ── ONE headless controller ────────────────────────────────────────
 const ctrl = new TreeViewState({
   data: notepadppData,
+  displayValueMember: 'name',
   treePathSeparator: '/',
   expandLevel: 99,
 });
@@ -772,12 +1390,10 @@ function formatSize(bytes) {
 }
 function formatDate(iso) {
   if (!iso) return '';
-  const d = new Date(iso);
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 function sortNodes(nodes) {
-  const sorted = [...nodes];
-  sorted.sort((a, b) => {
+  return [...nodes].sort((a, b) => {
     const aDir = a.data?.isDirectory ? 0 : 1;
     const bDir = b.data?.isDirectory ? 0 : 1;
     if (aDir !== bDir) return aDir - bDir;
@@ -790,34 +1406,24 @@ function sortNodes(nodes) {
     }
     return sortAsc ? cmp : -cmp;
   });
-  return sorted;
 }
 function getMeta(node) {
   if (searchTerm) {
     const relPath = node.path.slice(currentPath.length + 1);
     const parentPath = relPath.includes('/') ? relPath.slice(0, relPath.lastIndexOf('/')) : '';
-    const sizePart = node.data?.size ? formatSize(node.data.size) : '';
-    return [parentPath, sizePart].filter(Boolean).join(' · ');
+    return [parentPath, formatSize(node.data?.size)].filter(Boolean).join(' · ');
   }
   if (node.data?.isDirectory) {
-    const items = ctrl.getChildren(node.path);
-    return items.length + ' item' + (items.length !== 1 ? 's' : '');
+    const count = ctrl.getChildren(node.path).length;
+    return count + ' item' + (count !== 1 ? 's' : '');
   }
-  const parts = [];
-  if (node.data?.size) parts.push(formatSize(node.data.size));
-  if (node.data?.modified) parts.push(formatDate(node.data.modified));
-  return parts.join(' · ');
+  return [formatSize(node.data?.size), formatDate(node.data?.modified)].filter(Boolean).join(' · ');
 }
 
 // ── Shared actions ──────────────────────────────────────────────────
-function navigateTo(path, fromBreadcrumb) {
-  if (fromBreadcrumb) {
-    const idx = history.indexOf(path);
-    if (idx >= 0) history = history.slice(0, idx);
-    else history.push(currentPath);
-  } else {
-    history.push(currentPath);
-  }
+function navigateTo(path) {
+  if (path === currentPath) return;
+  history.push(currentPath);
   currentPath = path;
   searchTerm = '';
   render();
@@ -845,18 +1451,20 @@ const sortOptions = [
   { key: 'kind', label: 'Kind' },
 ];
 
-// Compute the currently-visible, sorted children (shared by both renderers)
+// The current folder's children — or, while searching, every match below it (deep search).
 function currentChildren() {
-  let children;
-  if (searchTerm) {
-    const q = searchTerm.toLowerCase();
-    const prefix = currentPath + '/';
-    children = ctrl.flatNodesToRender
-      .filter(n => n.path.startsWith(prefix) && (n.data?.name || '').toLowerCase().includes(q));
-  } else {
-    children = ctrl.getChildren(currentPath);
-  }
-  return sortNodes(children);
+  if (!searchTerm) return sortNodes(ctrl.getChildren(currentPath));
+  const q = searchTerm.toLowerCase();
+  const prefix = currentPath + '/';
+  return sortNodes(ctrl.flatNodesToRender.filter((n) => n.path.startsWith(prefix) && (n.data?.name || '').toLowerCase().includes(q)));
+}
+function detailFields() {
+  return [
+    ['Kind', detailNode.data?.extension || 'Document'],
+    ['Size', formatSize(detailNode.data?.size) || '0 B'],
+    ['Modified', formatDate(detailNode.data?.modified)],
+    ['Path', detailNode.path],
+  ];
 }
 
 // ── Overlays (shared; outside the per-mode render regions) ──────────
@@ -876,7 +1484,7 @@ function renderVanilla(children) {
   nav.className = 'ios-navbar';
   const back = document.createElement('button');
   back.className = 'ios-nav-btn';
-  back.innerHTML = '‹ Back';
+  back.textContent = '‹ Back';
   back.disabled = history.length === 0;
   back.onclick = goBack;
   const title = document.createElement('span');
@@ -884,6 +1492,7 @@ function renderVanilla(children) {
   title.textContent = segs[segs.length - 1];
   const sortToggle = document.createElement('button');
   sortToggle.className = 'ios-nav-btn right';
+  sortToggle.setAttribute('aria-label', 'Sort');
   sortToggle.innerHTML = '&#8693;';
   sortToggle.onclick = toggleSort;
   nav.append(back, title, sortToggle);
@@ -906,6 +1515,7 @@ function renderVanilla(children) {
   input.oninput = onSearch;
   const clearBtn = document.createElement('button');
   clearBtn.className = 'ios-search-clear' + (searchTerm ? ' visible' : '');
+  clearBtn.setAttribute('aria-label', 'Clear search');
   clearBtn.innerHTML = '&times;';
   clearBtn.onclick = clearSearch;
   field.append(sicon, input, clearBtn);
@@ -917,11 +1527,8 @@ function renderVanilla(children) {
   breadcrumbsEl.innerHTML = '';
   const bc = document.createElement('div');
   bc.className = 'ios-breadcrumbs';
-  let accumulated = '';
   segs.forEach((part, i) => {
-    if (i > 0) accumulated += '/';
-    accumulated += part;
-    const pathCopy = accumulated;
+    const path = segs.slice(0, i + 1).join('/');
     if (i > 0) {
       const sep = document.createElement('span');
       sep.className = 'ios-crumb-sep';
@@ -932,7 +1539,7 @@ function renderVanilla(children) {
     const isLast = i === segs.length - 1;
     btn.className = 'ios-crumb' + (isLast ? ' current' : '');
     btn.textContent = part;
-    if (!isLast) btn.onclick = () => navigateTo(pathCopy, true);
+    if (!isLast) btn.onclick = () => navigateTo(path);
     bc.appendChild(btn);
   });
   breadcrumbsEl.appendChild(bc);
@@ -1001,26 +1608,33 @@ function renderVanilla(children) {
   detailSheetEl.innerHTML = '';
   if (detailNode) {
     const sheet = document.createElement('div');
-    sheet.className = 'ios-detail-sheet open';
-    const fields = [
-      ['Kind', detailNode.data?.extension || 'Document'],
-      ['Size', formatSize(detailNode.data?.size) || '0 B'],
-      ['Modified', formatDate(detailNode.data?.modified)],
-      ['Path', detailNode.path],
-    ];
-    let rowsHtml = '';
-    for (const [l, v] of fields) {
-      rowsHtml += `<div class="ios-detail-row"><span class="label">${l}</span><span class="value">${v}</span></div>`;
+    sheet.className = 'ios-detail-sheet';
+    const handle = document.createElement('div');
+    handle.className = 'ios-detail-handle';
+    const header = document.createElement('div');
+    header.className = 'ios-detail-header';
+    const hIcon = document.createElement('span');
+    hIcon.className = 'ios-detail-header-icon';
+    hIcon.textContent = getFileIcon(detailNode);
+    const hName = document.createElement('span');
+    hName.className = 'ios-detail-header-name';
+    hName.textContent = detailNode.data?.name || '';
+    header.append(hIcon, hName);
+    const rows = document.createElement('div');
+    rows.className = 'ios-detail-rows';
+    for (const [l, v] of detailFields()) {
+      const r = document.createElement('div');
+      r.className = 'ios-detail-row';
+      const ls = document.createElement('span'); ls.className = 'label'; ls.textContent = l;
+      const vs = document.createElement('span'); vs.className = 'value'; vs.textContent = v;
+      r.append(ls, vs);
+      rows.appendChild(r);
     }
-    sheet.innerHTML = `
-      <div class="ios-detail-handle"></div>
-      <div class="ios-detail-header">
-        <span class="ios-detail-header-icon">${getFileIcon(detailNode)}</span>
-        <span class="ios-detail-header-name">${detailNode.data?.name || ''}</span>
-      </div>
-      <div class="ios-detail-rows">${rowsHtml}</div>
-      <button class="ios-detail-done">Done</button>`;
-    sheet.querySelector('.ios-detail-done').onclick = closeDetail;
+    const done = document.createElement('button');
+    done.className = 'ios-detail-done';
+    done.textContent = 'Done';
+    done.onclick = closeDetail;
+    sheet.append(handle, header, rows, done);
     detailSheetEl.appendChild(sheet);
   }
 }
@@ -1032,7 +1646,7 @@ const navbarTemplate = () => {
     <div class="ios-navbar">
       <button class="ios-nav-btn" ?disabled=${history.length === 0} @click=${goBack}>&lsaquo; Back</button>
       <span class="ios-nav-title">${segs[segs.length - 1]}</span>
-      <button class="ios-nav-btn right" @click=${toggleSort}>&#8693;</button>
+      <button class="ios-nav-btn right" aria-label="Sort" @click=${toggleSort}>&#8693;</button>
     </div>`;
 };
 const searchBarTemplate = () => html`
@@ -1040,22 +1654,19 @@ const searchBarTemplate = () => html`
     <div class="ios-search-field">
       <span class="ios-search-icon">&#128269;</span>
       <input type="text" class="ios-search-input" placeholder="Search" .value=${searchTerm} @input=${onSearch}>
-      <button class="ios-search-clear ${searchTerm ? 'visible' : ''}" @click=${clearSearch}>&times;</button>
+      <button class="ios-search-clear ${searchTerm ? 'visible' : ''}" aria-label="Clear search" @click=${clearSearch}>&times;</button>
     </div>
   </div>`;
 const breadcrumbsTemplate = () => {
-  const parts = currentPath.split('/');
-  let accumulated = '';
+  const segs = currentPath.split('/');
   return html`
     <div class="ios-breadcrumbs">
-      ${parts.map((part, i) => {
-        if (i > 0) accumulated += '/';
-        accumulated += part;
-        const pathCopy = accumulated;
-        const isLast = i === parts.length - 1;
+      ${segs.map((part, i) => {
+        const path = segs.slice(0, i + 1).join('/');
+        const isLast = i === segs.length - 1;
         return html`
           ${i > 0 ? html`<span class="ios-crumb-sep">&rsaquo;</span>` : ''}
-          <button class="ios-crumb ${isLast ? 'current' : ''}" @click=${isLast ? null : () => navigateTo(pathCopy, true)}>${part}</button>`;
+          <button class="ios-crumb ${isLast ? 'current' : ''}" @click=${isLast ? null : () => navigateTo(path)}>${part}</button>`;
       })}
     </div>`;
 };
@@ -1083,21 +1694,15 @@ const fileListTemplate = (children) => children.length === 0
 const footerTemplate = (count) => html`<div class="ios-footer">${count} item${count !== 1 ? 's' : ''}</div>`;
 const detailSheetTemplate = () => {
   if (!detailNode) return html``;
-  const fields = [
-    ['Kind', detailNode.data?.extension || 'Document'],
-    ['Size', formatSize(detailNode.data?.size) || '0 B'],
-    ['Modified', formatDate(detailNode.data?.modified)],
-    ['Path', detailNode.path],
-  ];
   return html`
-    <div class="ios-detail-sheet open">
+    <div class="ios-detail-sheet">
       <div class="ios-detail-handle"></div>
       <div class="ios-detail-header">
         <span class="ios-detail-header-icon">${getFileIcon(detailNode)}</span>
         <span class="ios-detail-header-name">${detailNode.data?.name || ''}</span>
       </div>
       <div class="ios-detail-rows">
-        ${fields.map(([l, v]) => html`<div class="ios-detail-row"><span class="label">${l}</span><span class="value">${v}</span></div>`)}
+        ${detailFields().map(([l, v]) => html`<div class="ios-detail-row"><span class="label">${l}</span><span class="value">${v}</span></div>`)}
       </div>
       <button class="ios-detail-done" @click=${closeDetail}>Done</button>
     </div>`;
@@ -1128,6 +1733,7 @@ function render() {
 function clearMounts() {
   [navbarEl, searchBarEl, breadcrumbsEl, sortMenuEl, fileListEl, footerEl, detailSheetEl]
     .forEach(el => { el.innerHTML = ''; });
+  sortMenuEl.className = '';
 }
 
 const rtVanilla = document.getElementById('rtVanilla');
@@ -1147,4 +1753,97 @@ rtLit.onclick = () => setMode('lit');
 
 // ── Init ─────────────────────────────────────────────────────────────
 render();
+</script>
+
+<!-- ==================================================================== -->
+<!-- CL08–CL09 · Badge cloud + controller API — headless TreeViewState     -->
+<!-- ==================================================================== -->
+<script type="module">
+import { TreeViewState } from '/src/index.ts';
+
+const sampleData = [
+    { id: 1, path: '1', name: 'Documents', icon: '📁', size: '2.4 GB', order: 10 },
+    { id: 2, path: '1.1', name: 'Work', icon: '💼', size: '1.1 GB', order: 10 },
+    { id: 3, path: '1.1.1', name: 'Reports', icon: '📊', size: '340 MB', order: 10 },
+    { id: 4, path: '1.1.2', name: 'Presentations', icon: '📽️', size: '780 MB', order: 20 },
+    { id: 5, path: '1.2', name: 'Personal', icon: '🏠', size: '1.3 GB', order: 20 },
+    { id: 6, path: '1.2.1', name: 'Photos', icon: '📷', size: '950 MB', order: 10 },
+    { id: 7, path: '1.2.2', name: 'Music', icon: '🎵', size: '380 MB', order: 20 },
+    { id: 8, path: '2', name: 'Downloads', icon: '⬇️', size: '5.1 GB', order: 20 },
+    { id: 9, path: '2.1', name: 'Software', icon: '💿', size: '3.2 GB', order: 10 },
+    { id: 10, path: '2.2', name: 'Media', icon: '🎬', size: '1.9 GB', order: 20 },
+    { id: 11, path: '3', name: 'Projects', icon: '🚀', size: '890 MB', order: 30 },
+    { id: 12, path: '3.1', name: 'Web App', icon: '🌐', size: '540 MB', order: 10 },
+    { id: 13, path: '3.1.1', name: 'Frontend', icon: '🎨', size: '210 MB', order: 10 },
+    { id: 14, path: '3.1.2', name: 'Backend', icon: '⚙️', size: '330 MB', order: 20 },
+    { id: 15, path: '3.2', name: 'Mobile App', icon: '📱', size: '350 MB', order: 20 }
+];
+
+// ── CL08: badge cloud ──
+const cloud = new TreeViewState({ data: sampleData, displayValueMember: 'name', expandLevel: 99 });
+const cloudEl = document.getElementById('badge-cloud');
+const outputEl = document.getElementById('badge-output');
+let badgeSelected = null;
+
+function renderCloud() {
+    cloudEl.innerHTML = '';
+    for (const node of cloud.flatNodesToRender.filter((n) => !n.hasChildren)) {
+        const btn = document.createElement('button');
+        btn.className = 'cloud-badge' + (badgeSelected === node.path ? ' cloud-badge--active' : '');
+        btn.title = `Path: ${node.path}`;
+        btn.append(`${node.data?.icon} ${node.data?.name} `);
+        const size = document.createElement('span');
+        size.className = 'cloud-badge__size';
+        size.textContent = node.data?.size ?? '';
+        btn.appendChild(size);
+        btn.onclick = () => { badgeSelected = node.path; renderCloud(); };
+        cloudEl.appendChild(btn);
+    }
+    const node = badgeSelected ? cloud.getNodeByPath(badgeSelected) : null;
+    outputEl.hidden = !node;
+    if (node) {
+        outputEl.innerHTML = '<p class="output-label">Selected badge:</p><p></p>';
+        outputEl.lastElementChild.textContent = `${node.data?.icon} ${node.data?.name} — path: ${node.path}, size: ${node.data?.size}`;
+    }
+}
+renderCloud();
+
+// ── CL09: controller API ──
+const api = new TreeViewState({ data: sampleData, displayValueMember: 'name', expandLevel: 1 });
+const statsEl = document.getElementById('api-stats');
+const childrenEl = document.getElementById('api-children');
+const rowsEl = document.getElementById('api-rows');
+
+function li(html) { const el = document.createElement('li'); el.innerHTML = html; return el; }
+function renderApi() {
+    const stats = api.statistics;
+    statsEl.replaceChildren(
+        li(`<strong>Total nodes:</strong> ${stats?.nodeCount ?? 0}`),
+        li(`<strong>Max depth:</strong> ${stats?.maxLevel ?? 0}`),
+        li(`<strong>Root nodes:</strong> ${api.tree.tree.length}`),
+        li(`<strong>Visible rows:</strong> ${api.flatNodesToRender.length}`),
+    );
+    childrenEl.replaceChildren(...api.getChildren('1').map((c) => {
+        const el = document.createElement('li');
+        el.textContent = `${c.data?.icon} ${c.data?.name} (${c.path})`;
+        return el;
+    }));
+    rowsEl.replaceChildren(...api.flatNodesToRender.map((node) => {
+        const row = document.createElement('button');
+        row.className = 'api-row';
+        row.style.paddingLeft = `calc(0.5rem + ${(node.level ?? 1) - 1} * 1.25rem)`;
+        const toggle = document.createElement('span');
+        toggle.className = 'api-row__toggle';
+        toggle.textContent = node.hasChildren ? (node.isExpanded ? '▾' : '▸') : '';
+        row.append(toggle, `${node.data?.icon} ${node.data?.name}`);
+        if (node.hasChildren) row.onclick = () => api.toggleNodeExpanded(node.path);
+        return row;
+    }));
+}
+// Every expand / collapse (buttons or row clicks) re-renders on the controller's notification.
+api.on('state-change', renderApi);
+document.getElementById('api-expand-all').onclick = () => api.expandAll();
+document.getElementById('api-collapse-all').onclick = () => api.collapseAll();
+document.getElementById('api-expand-31').onclick = () => api.expandNodes('3.1');
+renderApi();
 </script>

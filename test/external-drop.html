@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test — enable-external-drop</title>
+    <style>
+        main { max-width: 900px; margin: 0 auto; padding: 1.5rem; font-family: system-ui, sans-serif; }
+        .row { display: flex; gap: 1rem; }
+        .tree { width: 320px; border: 1px solid #ccc; min-height: 120px; }
+        web-treeview { display: block; }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>External drop</h1>
+        <p>Targeted by <code>e2e/external-drop.spec.ts</code> (= svelte-treeview's /test/external-drop): native drops
+           from OUTSIDE the tree. <b>tree</b> has a folder, a file that only takes before / after and a locked node;
+           <b>empty</b> starts empty. <code>window.__ext</code> toggles the gate (Files only), disabled and drag-drop-mode.</p>
+        <pre id="drops">[]</pre>
+        <div class="row">
+            <div class="tree"><web-treeview id="tree" tree-id="ext-tree" drag-drop-mode="both" enable-external-drop enable-sorting="false" expand-level="2"></web-treeview></div>
+            <div class="tree"><web-treeview id="empty" tree-id="ext-empty" drag-drop-mode="both" enable-external-drop></web-treeview></div>
+        </div>
+    </main>
+    <script type="module">
+        import '/src/index.ts';
+        import { markFixtureReady } from '@keenmate/web-components-devkit/fixtures';
+        const drops = [];
+        let isFilesOnly = false;
+        const log = ({ target, position, external }) => {
+            drops.push({
+                target: target?.path ?? null,
+                targetName: target?.node?.data?.name ?? null,
+                position,
+                types: external.types,
+                files: external.files.map((f) => `${f.name}:${f.size}`),
+                data: external.data,
+            });
+            document.getElementById('drops').textContent = JSON.stringify(drops);
+        };
+        customElements.whenDefined('web-treeview').then(() => {
+            const tree = document.getElementById('tree');
+            Object.assign(tree, {
+                displayValueMember: 'name',
+                getIsDropAllowedCallback: ({ node }) => !node.data?.isLocked,
+                getAllowedDropPositionsCallback: ({ node }) => (node.data?.isFile ? ['before', 'after'] : null),
+                getIsExternalDropAllowedCallback: ({ types }) => !isFilesOnly || types.includes('Files'),
+                nodes: [
+                    { id: 1, path: '1', name: 'Folder' },
+                    { id: 2, path: '1.1', name: 'Inner' },
+                    { id: 3, path: '2', name: 'readme.txt', isFile: true },
+                    { id: 4, path: '3', name: 'Locked', isLocked: true },
+                ],
+            });
+            tree.addEventListener('external-drop', (e) => log(e.detail));
+            const empty = document.getElementById('empty');
+            empty.nodes = [];
+            empty.onExternalDrop = log;
+            window.__ext = {
+                setFilesOnly: (v) => { isFilesOnly = v; },
+                setDisabled: (v) => { tree.isDisabled = v; },
+                setMode: (v) => { tree.dragDropMode = v; },
+                setFloating: (v) => { tree.dropZoneMode = v ? 'floating' : 'glow'; },
+            };
+        });
+
+        markFixtureReady();
+    </script>
+</body>
+</html>

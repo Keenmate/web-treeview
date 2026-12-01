@@ -78,6 +78,19 @@ test.describe('A → B', () => {
     expect(await names(page, 'B')).toEqual(['B-Folder', '  B-File']);
   });
 
+  test('cross-tree refs are the SOURCE tree nodes: source + dragged resolve in A, not by path in B', async ({ page }) => {
+    // A-File is 1.1 in A; B also has a 1.1 (B-File) under 1 (B-Folder). A lookup by path in the
+    // target would answer B-File / B-Folder.
+    await load(page);
+    await drag(page, 'A', '1.1', 'B', '1');
+    await expect.poll(() => (page.evaluate(() => (window as any).fixture.lastDrop)), { timeout: 2000 }).toMatchObject({
+      tree: 'B',
+      source: { name: 'A-File', parent: 'A-Folder', siblings: ['A-File'] },
+      dragged: ['A-File'],
+      draggedParents: ['A-Folder'],
+    });
+  });
+
   test('Ctrl-drop copies the subtree into B; A keeps it', async ({ page }) => {
     await load(page);
     await drag(page, 'A', '1', 'B', '1', true);

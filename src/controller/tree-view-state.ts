@@ -59,6 +59,7 @@ import type {
   NodeRef,
   NodeDragContext,
   NodeDropContext,
+  ExternalDropData,
   NodeCopyContext,
   NodeCutContext,
   NodeDeleteContext,
@@ -231,6 +232,9 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
   // Whole populated tree is one drop target — a drop anywhere lands target=null
   // regardless of per-node getIsDropAllowed (svelte-treeview rc13).
   private _shouldEnableTreeDropZone: boolean = false;
+  /** Accept native drops from outside the tree (`enable-external-drop`) — see externalDragOver. */
+  private _isExternalDropEnabled: boolean = false;
+  private externalDropAllowedCb: TreeViewStateOptions<T>['getIsExternalDropAllowedCallback'];
   // Built-in "can't move/drop this" feedback (🚫 badge + haptic). rc14.
   private _shouldIndicateUndraggable: boolean = true;
 
@@ -240,10 +244,10 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
   // re-synced by `_reconcileSelection()` after every write; the nodes' `isSelected` flags follow it.
   private _selectedPaths: Set<string> = new Set();
   private readonly _selection = createSelection<string>({
-    mode: () => (this._selectionMode === 'multiple' ? 'multi' : 'single'),
+    mode: () => (this._selectionMode === 'multiple' ? 'multiple' : 'single'),
     getOrderedKeys: () => this._selectionOrder(),
     isSelectable: (path) => this.tree?.getNodeByPath(path)?.isSelectable === true,
-    onChange: () => this._handleSelectionGesture(),
+    onSelectionChange: () => this._handleSelectionGesture(),
   });
   /** A gesture-path write (`_processSelectionClick`) that must not emit. */
   private _isSelectionSilent = false;
@@ -316,6 +320,7 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
   private beforeDropCallbackCb: TreeViewStateOptions<T>['beforeDropCallback'];
   private beforeDragStartCb: TreeViewStateOptions<T>['beforeDragStartCallback'];
   private nodeDropCb: TreeViewStateOptions<T>['onNodeDrop'];
+  private externalDropCb: TreeViewStateOptions<T>['onExternalDrop'];
   private nodeDragDeniedCb: TreeViewStateOptions<T>['onNodeDragDenied'];
   private nodeDropDeniedCb: TreeViewStateOptions<T>['onNodeDropDenied'];
   private onTreeKeydownCb: TreeViewStateOptions<T>['onTreeKeydown'];
@@ -442,7 +447,7 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
 
   // Drop placeholder
   private _isDropPlaceholderActive: boolean = false;
-  private _isArmed: boolean = false;
+  private _isDropActive: boolean = false;
 
   // Virtual scroll
   private _isVirtualScrollEnabled: boolean = false;
@@ -814,10 +819,10 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
 
   get isRendering() { return this._isRendering; }
   get isLoading() { return this._isLoading; }
-  /** `highlight-on-page-drag` armed state (set by the element from the page drag tracker). */
-  setArmed(isArmed: boolean): void {
-    if (this._isArmed === isArmed) return;
-    this._isArmed = isArmed;
+  /** `highlight-on-page-drag` drop-active state (set by the element from the page drag tracker). */
+  setDropActive(isDropActive: boolean): void {
+    if (this._isDropActive === isDropActive) return;
+    this._isDropActive = isDropActive;
     this._scheduleNotify();
   }
   set isLoading(v: boolean) { this._isLoading = v; this._scheduleNotify(); }
@@ -858,6 +863,7 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
 
   get isTreeDropZoneEnabled() { return this._shouldEnableTreeDropZone; }
   set isTreeDropZoneEnabled(v: boolean) { this._shouldEnableTreeDropZone = v; }
+  get isExternalDropEnabled() { return this._isExternalDropEnabled; }
 
   get clickBehavior() { return this._clickBehavior; }
   set clickBehavior(v: import('./types').ClickBehavior) { this._clickBehavior = v; this._updateNodeConfig(); }
@@ -1164,6 +1170,8 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
     this._touchDragDelay = props.touchDragDelay ?? 300;
     this._shouldIndicateUndraggable = props.shouldIndicateUndraggable ?? true;
     this._shouldEnableTreeDropZone = props.isTreeDropZoneEnabled ?? false;
+    this._isExternalDropEnabled = props.isExternalDropEnabled ?? false;
+    this.externalDropAllowedCb = props.getIsExternalDropAllowedCallback;
 
     this._isVirtualScrollEnabled = props.isVirtualScrollEnabled ?? false;
     this._virtualRowHeight = props.virtualScrollItemHeight;
@@ -1227,6 +1235,7 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
     this.beforeDropCallbackCb = props.beforeDropCallback;
     this.beforeDragStartCb = props.beforeDragStartCallback;
     this.nodeDropCb = props.onNodeDrop;
+    this.externalDropCb = props.onExternalDrop;
     this.nodeDragDeniedCb = props.onNodeDragDenied;
     this.nodeDropDeniedCb = props.onNodeDropDenied;
     this.onTreeKeydownCb = props.onTreeKeydown;
@@ -1661,7 +1670,7 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
       className: 'wtv__node--closing',
       shouldSetInert: true,
       shouldSetHeightVar: true,
-      onDone: () => {
+      afterExitCallback: () => {
         cleanup();
         apply();
       },
@@ -1857,9 +1866,21 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
     const set = getDragSet();
     const paths =
       set && set.sourceTreeId === draggedNode.treeId ? set.paths : [draggedNode.path];
-    const source = getClipboardTree(draggedNode.treeId ?? '');
-    return paths.map((p): NodeRef<T> =>
-      (source?.nodeRef?.(p) as NodeRef<T> | undefined) ?? { path: p, node: null, parent: null, siblings: [] });
+    return paths.map((p) => this._refInOwner(p, draggedNode.treeId));
+  }
+
+  /**
+   * NodeRef of a node that may live in ANOTHER tree (a cross-tree drag): built by the tree
+   * that owns it (registry), so `node`, `parent` and `siblings` are that tree's live ones.
+   * This tree → nodeRef. An owner that can't be reached (unmounted mid-drag) → a path-only
+   * ref (keeping `node` when an object was given) — never a lookup of the path in this tree.
+   */
+  private _refInOwner(nodeOrPath: LTreeNode<T> | string, ownerTreeId: string | null | undefined): NodeRef<T> {
+    if (!ownerTreeId || ownerTreeId === this._treeId) return this.nodeRef(nodeOrPath);
+    const path = typeof nodeOrPath === 'string' ? nodeOrPath : nodeOrPath.path;
+    const ref = getClipboardTree(ownerTreeId)?.nodeRef?.(path) as NodeRef<T> | undefined;
+    if (ref?.node) return ref;
+    return { path, node: typeof nodeOrPath === 'string' ? null : nodeOrPath, parent: null, siblings: [] };
   }
 
   /** Normalize a consumer drag manifest (from beforeDragStartCallback): dedupe and
@@ -4437,6 +4458,8 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
       this._shouldIndicateUndraggable = updates.shouldIndicateUndraggable ?? true;
     if (updates.isTreeDropZoneEnabled !== undefined)
       this._shouldEnableTreeDropZone = updates.isTreeDropZoneEnabled ?? false;
+    if (updates.isExternalDropEnabled !== undefined) this._isExternalDropEnabled = updates.isExternalDropEnabled ?? false;
+    if (updates.getIsExternalDropAllowedCallback !== undefined) this.externalDropAllowedCb = updates.getIsExternalDropAllowedCallback;
     if (updates.dragDropMode !== undefined)
       this._dragDropMode = updates.dragDropMode ?? 'none';
     if (updates.scrollHighlightTimeout !== undefined)
@@ -4523,6 +4546,7 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
     if (updates.beforeDropCallback !== undefined) this.beforeDropCallbackCb = updates.beforeDropCallback;
     if (updates.beforeDragStartCallback !== undefined) this.beforeDragStartCb = updates.beforeDragStartCallback;
     if (updates.onNodeDrop !== undefined) this.nodeDropCb = updates.onNodeDrop;
+    if (updates.onExternalDrop !== undefined) this.externalDropCb = updates.onExternalDrop;
     if (updates.onNodeDragDenied !== undefined) this.nodeDragDeniedCb = updates.onNodeDragDenied;
     if (updates.onNodeDropDenied !== undefined) this.nodeDropDeniedCb = updates.onNodeDropDenied;
     if (updates.onTreeKeydown !== undefined) this.onTreeKeydownCb = updates.onTreeKeydown;
@@ -4657,7 +4681,7 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
       contextMenuYOffset: this._contextMenuYOffset,
       contextMenuNode: this._contextMenuNode,
       isDropPlaceholderActive: this._isDropPlaceholderActive,
-      isArmed: this._isArmed,
+      isDropActive: this._isDropActive,
       isLoading: this._isLoading,
       hasNodes: this._hasAnyNode(),
       isRendering: this._isRendering,
@@ -5370,7 +5394,7 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
     event: PointerEvent
   ): void {
     this.nodeDropCb?.({
-      source: this.nodeRef(draggedNodeRef),
+      source: this._refInOwner(draggedNodeRef, draggedNodeRef.treeId),
       target: dropNode ? this.nodeRef(dropNode) : null,
       dragged: draggedRefs,
       dropped: dropped ? dropped.map((n) => this.nodeRef(n)) : null,
@@ -5582,6 +5606,106 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
     this._preDragSelectionSnapshot = null;
     this._lastPointerEvent = null;
     this._resetDragState();
+  }
+
+  // ── External drops (enable-external-drop) ─────────────────────────────
+  //
+  // Native HTML5 drag events that come from OUTSIDE the tree — the desktop's files, text / links /
+  // HTML from another page or app. The tree's own drag is a pointer drag (no native events), so
+  // everything arriving here is external. The renderer forwards dragover / dragleave / drop from the
+  // container and the floating-pad layer. Same hover visuals as a node drag; the library places nothing.
+
+  /** Where an external drag over `target` would land, or null when this tree takes none: the node
+   *  under the pointer at an allowed position (a floating pad = the hovered row + the pad's position),
+   *  else the root (empty area, an empty tree, or the tree drop zone over a node that refuses drops). */
+  private _externalDropTarget(target: Element | null, x: number, y: number): { node: LTreeNode<T> | null; position: DropPosition } | null {
+    if (!this._isExternalDropEnabled || this._dragDropMode === 'none' || this._isReadonly) return null;
+    if (this.containerElement?.classList.contains('wtv__container--disabled')) return null;
+    const hit = this._resolveDropTarget(target);
+    if (hit.pad && this._hoveredNodeForDrop) {
+      const allowed = this.getNodeAllowedDropPositions(this._hoveredNodeForDrop);
+      return !allowed || allowed.length === 0 || allowed.includes(hit.pad)
+        ? { node: this._hoveredNodeForDrop, position: hit.pad }
+        : null;
+    }
+    if (hit.state !== this || !hit.isInContainer) return null;
+    const node = hit.node as LTreeNode<T> | null;
+    if (node && node.isDropAllowed) {
+      const content = (hit.el?.closest('.wtv__node-content') ??
+        hit.el?.closest('.wtv__node')?.querySelector('.wtv__node-content')) as HTMLElement | null;
+      const position = content
+        ? this.computeDropPositionFromEvent({ clientX: x, clientY: y } as MouseEvent, content, this.getNodeAllowedDropPositions(node))
+        : 'child';
+      if (position) return { node, position };
+    }
+    if (!node || this._shouldEnableTreeDropZone) return { node: null, position: 'child' };
+    return null;
+  }
+
+  /** The consumer gate (`getIsExternalDropAllowedCallback`); absent = accept. A throw refuses. */
+  private _isExternalDropAllowed(hit: { node: LTreeNode<T> | null; position: DropPosition }, types: string[], event: DragEvent): boolean {
+    const cb = this.externalDropAllowedCb;
+    if (!cb) return true;
+    try {
+      return cb({ target: hit.node ? this.nodeRef(hit.node) : null, position: hit.position, types, event }) !== false;
+    } catch (err) {
+      this.log.DRAG.error('getIsExternalDropAllowedCallback threw — the drop is refused', err);
+      return false;
+    }
+  }
+
+  /** Native `dragover` (renderer): accept and show where it lands — returns true when accepted (the
+   *  renderer then calls preventDefault); false lets the browser show "not allowed". */
+  externalDragOver(target: Element | null, x: number, y: number, event: DragEvent): boolean {
+    if (this._draggedNode) return false; // our own pointer drag — never native, but be safe
+    const hit = this._externalDropTarget(target, x, y);
+    const types = [...(event.dataTransfer?.types ?? [])];
+    if (!hit || !this._isExternalDropAllowed(hit, types, event)) {
+      this.externalDragLeave();
+      return false;
+    }
+    const isChanged =
+      !this._isDragInProgress ||
+      this._hoveredNodeForDrop !== hit.node ||
+      this._activeDropPosition !== (hit.node ? hit.position : null) ||
+      this._isDropPlaceholderActive !== !hit.node;
+    this._isDragInProgress = true;
+    this._currentDropOperation = 'copy';
+    this._hoveredNodeForDrop = hit.node;
+    this._activeDropPosition = hit.node ? hit.position : null;
+    this._isDropPlaceholderActive = !hit.node;
+    if (isChanged) this._scheduleNotify();
+    return true;
+  }
+
+  /** The external drag left the tree (or was refused / dropped): clear its visuals. */
+  externalDragLeave(): void {
+    if (this._draggedNode || !this._isDragInProgress) return; // a pointer drag owns the visuals
+    this._isDragInProgress = false;
+    this._hoveredNodeForDrop = null;
+    this._activeDropPosition = null;
+    this._isDropPlaceholderActive = false;
+    this._scheduleNotify();
+  }
+
+  /** Native `drop` (renderer): read what was dropped (only possible now) and fire `onExternalDrop`.
+   *  Returns true when the tree took it (the renderer then calls preventDefault). */
+  externalDrop(target: Element | null, x: number, y: number, event: DragEvent): boolean {
+    if (this._draggedNode) return false;
+    const hit = this._externalDropTarget(target, x, y);
+    const dt = event.dataTransfer;
+    const types = [...(dt?.types ?? [])];
+    this.externalDragLeave();
+    if (!hit || !dt || !this._isExternalDropAllowed(hit, types, event)) return false;
+    const data: Record<string, string> = {};
+    for (const type of types) {
+      if (type === 'Files') continue;
+      try { data[type] = dt.getData(type); } catch { /* a type the browser won't hand out */ }
+    }
+    const external: ExternalDropData = { types, files: [...dt.files], data };
+    this.log.DRAG.info(`External drop: ${types.join(', ')} -> ${hit.node?.path ?? 'root'} (${hit.position})`, { files: external.files.length });
+    this.externalDropCb?.({ target: hit.node ? this.nodeRef(hit.node) : null, position: hit.position, external, event });
+    return true;
   }
 
   /**

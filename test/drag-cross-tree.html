@@ -65,7 +65,7 @@
         for (const [t, label] of [[a, 'A'], [b, 'B']]) {
             t.addEventListener('node-drop', (e) => {
                 const d = e.detail;
-                window.fixture.lastDrop = { tree: label, operation: d.operation, dragged: (d.dragged ?? []).map((r) => r.node?.data?.name), draggedPaths: (d.dragged ?? []).map((r) => r.path), dropped: d.dropped ? d.dropped.map((r) => r.node?.data?.name) : null };
+                window.fixture.lastDrop = { tree: label, operation: d.operation, dragged: (d.dragged ?? []).map((r) => r.node?.data?.name), draggedPaths: (d.dragged ?? []).map((r) => r.path), source: { name: d.source?.node?.data?.name ?? null, parent: d.source?.parent?.data?.name ?? null, siblings: (d.source?.siblings ?? []).map((n) => n.data?.name) }, draggedParents: (d.dragged ?? []).map((r) => r.parent?.data?.name ?? null), dropped: d.dropped ? d.dropped.map((r) => r.node?.data?.name) : null };
                 logTo('xt-log', `${label}:node-drop:${d.operation}:${d.source?.node?.data?.name}:${d.position}:${d.target?.node?.data?.name ?? 'null'}:dropped=${d.dropped ? d.dropped.length : 'null'}`);
             });
         }

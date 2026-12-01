@@ -778,13 +778,13 @@
       "values": []
     },
     {
-      "name": "--wtv-drop-placeholder-bg-armed",
-      "description": "Armed placeholder background (a node is dragged anywhere on the page); = drag-over-bg",
+      "name": "--wtv-drop-placeholder-bg-drop-active",
+      "description": "Drop-active placeholder background (a node is dragged anywhere on the page); = drag-over-bg",
       "values": []
     },
     {
-      "name": "--wtv-drop-placeholder-border-color-armed",
-      "description": "Armed placeholder border color",
+      "name": "--wtv-drop-placeholder-border-color-drop-active",
+      "description": "Drop-active placeholder border color",
       "values": []
     },
     {

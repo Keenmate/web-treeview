@@ -125,7 +125,7 @@ All attributes use kebab-case. Equivalent camelCase property setters exist on th
 | `labels` | JSON object | — | UI strings, partial, merged per key over the English defaults. Keys are flat `<elementType>.<name>` (short `messages.noData`, or the full `web-treeview.messages.noData`): `messages.noData` (`'No data'` — the tree has no nodes), `messages.noResults` (`'No results found'` — the search filter left nothing), `messages.dropHere` (`'Drop here'` — the empty-tree drop zone), `messages.loading` (`'Loading…'` — the loading row of a lazy context submenu), `labels.noDisplayValue` (`'[N/A]'` — a node with no resolvable display value), `labels.dropBefore` / `labels.dropAfter` / `labels.dropChild` (`'Before'` / `'After'` / `'Child'` — the `drop-zone-mode="floating"` pads), `ariaLabels.tree` (`'Tree'` — aria-label of the `role="tree"` body), `ariaLabels.loading` (`'Loading…'` — accessible name of the `loading` overlay), `ariaLabels.showFullLabel` (`'Show full label'` — aria-label of the `node-title-overflow="info"` button), `ariaLabels.closeSheet` (`'Close'` — aria-label of the sheet / drawer close button), `menuItems.copy` / `menuItems.cut` / `menuItems.paste` / `menuItems.delete` / `menuItems.expand` / `menuItems.collapse` / `menuItems.expandSubtree` / `menuItems.collapseSubtree` / `menuItems.expandAll` / `menuItems.collapseAll` / `menuItems.sort` / `menuItems.sortSubtree` / `menuItems.sortAll` (built-in context-menu items), `menuItems.back` (`'Back'` — the row that leaves a submenu when the menu is a sheet / drawer); screen-reader announcements through core `announce()` (the page's one polite live region; `''` silences one): `ariaLabels.searchResults` (`'Results: {ctx.count}'` — a search settled, not while the index is still filling), `ariaLabels.searchNoResults` (`'No results found'`), `ariaLabels.movedInto` / `ariaLabels.movedBefore` / `ariaLabels.movedAfter` / `ariaLabels.copiedInto` / `ariaLabels.copiedBefore` / `ariaLabels.copiedAfter` (`'{ctx.name} moved into {ctx.target}'` … — a drop the tree placed itself; a consumer-owned drop is the consumer's to announce), `ariaLabels.dropItems` (`'Items ({ctx.count})'` — the `ctx.name` of a multi-node drop), `ariaLabels.dropTreeRoot` (`'the tree'` — the `ctx.target` of a drop on the top level), `ariaLabels.dropDenied` (`'Cannot drop here: {ctx.target} does not accept dropped items'`). Selection and expand / collapse are not announced (they carry ARIA state). Dynamic texts read their context — `{ctx.count}`, `{ctx.name}`, `{ctx.target}`, `{ctx.searchTerm}` (`SearchResultsLabelContext`, `DropLabelContext`, `DropItemsLabelContext`, `DropDeniedLabelContext`; a `translateCallback` gets it as `params.ctx`, `ctx.count` = the number the noun agrees with, for the app's plural forms). `''` renders nothing; a missing key is the page-wide label (the flat dictionary `window.components.locale.labels['web-treeview.<key>']`, core `/locale`; a key this instance did not set goes through this tree's `translateCallback`, then the page-wide one — `({ component, key, template, params, locale })`, `key` = the full key — first), then the English default. Inserted as text. Also the `labels` property; changes apply live, and so does assigning `window.components.locale` (texts only, tree state kept) |
 | `locale` | `string` | — (unset) | BCP-47 locale for the numbers in labels — `{ctx.count}` in the `ariaLabels.searchResults` / `ariaLabels.dropItems` announcements (core `formatNumber`) — and the `locale` a `translateCallback` receives. Unset (or `auto`) = the page-wide `window.components.locale.locale`, else the browser language. The tree formats nothing else; UI strings are `labels`. A change re-applies the texts live. Does not reflect. |
 | `show-empty-drop-placeholder` | `boolean` | `false` | Keep the empty drop zone visible + focusable so Ctrl/Cmd+V pastes into an empty tree (config key: `isEmptyDropPlaceholderShown`) |
-| `highlight-on-page-drag` | `boolean` | `false` | Arm the tree while a node is dragged anywhere over the page (any tree): `armed` attribute + `:state(armed)` + read-only `el.isArmed`; an empty tree shows its drop zone at once (`--wtv-drop-placeholder-bg-armed` / `-border-color-armed`), the zone under the pointer keeps the engaged look. Never armed with `drag-drop-mode="none"`. Same option as web-dropzone (config key: `shouldHighlightOnPageDrag`) |
+| `highlight-on-page-drag` | `boolean` | `false` | Mark the tree drop-active while a node is dragged anywhere over the page (any tree): `drop-active` attribute + `:state(drop-active)` + read-only `el.isDropActive`; an empty tree shows its drop zone at once (`--wtv-drop-placeholder-bg-drop-active` / `-border-color-drop-active`), the zone under the pointer keeps the engaged look. Never drop-active with `drag-drop-mode="none"`. Same option as web-dropzone (config key: `shouldHighlightOnPageDrag`) |
 
 **Sibling order.** On insert (`nodes`, `addBranch`) the tree puts parents before their
 children itself and orders each parent's children by one rule: `sortCallback` when set
@@ -159,6 +159,7 @@ a child listed before its parent is dropped as an orphan and reported in
 | `drop-zone-start` | `number\|string` | `33` | Child zone threshold (number = %, string = CSS value) |
 | `drop-zone-max-width` | `string` (CSS length) \| `number` | `120px` | Max floating drop-zone width: `120px`, `8rem`, `30%`; a number means px on both paths (`"90"` / `el.dropZoneMaxWidth = 90` → `90px`) |
 | `allow-copy` | `boolean` | `false` | Enable Ctrl+drag copy (config key: `isCopyAllowed`) |
+| `enable-external-drop` | `boolean` | `false` | Accept native drops from OUTSIDE the tree — files from the desktop, text, a link or HTML from another page or app (config key: `isExternalDropEnabled`). The library inserts nothing: `external-drop` gets the target, the position and the data. Lands on the node under the pointer (its allowed positions apply), else the tree root. Off with `drag-drop-mode="none"`, disabled or read-only. Gate per drag with the `getIsExternalDropAllowedCallback(ctx)` property (`false` = no drop; only `ctx.types` is known before the drop) |
 | `auto-handle-copy` | `boolean` | `true` | Apply copy moves automatically (config key: `shouldAutoHandleCopy`) |
 | `auto-handle-move` | `boolean` | `true` | Apply move drops automatically (config key: `shouldAutoHandleMove`); `false` = the tree isn't mutated — `node-drop` fires and you move the nodes |
 
@@ -522,7 +523,7 @@ All methods are available on the element **and** on `el.controller`.
 | `replaceBranch` | `(parentPath, data[]): ReplaceBranchResult` | Replace all descendants of a node (same rules as `addBranch`); adds `removed` / `added` |
 | `removeBranch` | `(path, options?: RemoveBranchOptions): RemoveBranchResult` | Remove a node and its descendants (or only the descendants with `{ shouldKeepParent: true }`); `{ success, count, error? }` |
 | `getTree` | `(): Ltree<T>` | Access the underlying LTree |
-| `setAttributes` | `(props: Partial<TreeViewConfig<T>>): InputRejection[]` | Core (element only): write many inputs (by config key or attribute name) as one validated batch — one engine update; returns the refused values (each also fires `input-rejected`). Replaces the old public `el.update(props)` (2.0.0-rc07) |
+| `setProperties` | `(props: Partial<TreeViewConfig<T>>): InputRejection[]` | Core (element only): write many inputs (by config key or attribute name) as one validated batch — one engine update; returns the refused values (each also fires `input-rejected`). Replaces the old public `el.update(props)` (2.0.0-rc07) |
 | `release` / `whenReady` | `()` / `(): Promise<void>` | Core lifecycle (element only): build a `defer`-held tree now / await the first build |
 | `destroy` | `()` | Core final teardown (element only): releases the tree engine, renderer and clipboard registration; `isDestroyed` turns `true` |
 
@@ -634,6 +635,7 @@ tree.navigationOverrides = null; // back to the defaults
 | `node-delete` | `{ paths, nodes }` | Nodes deleted (`nodes` are pre-removal snapshots) |
 | `node-drag-start` | `{ path, node, parent, siblings, event, dragged }` | A drag started |
 | `node-drag-over` | `{ path, node, parent, siblings, event, dragged }` | A node is dragged over |
+| `external-drop` | `{ target, position, external: { types, files, data }, event }` | Something from outside the tree was dropped on it (`enable-external-drop`). `target` = the node (null = the tree root); `external.files` = `File[]`, `external.data` = every non-file type's string (`data['text/plain']`, `data['text/uri-list']`, …). The library placed nothing |
 | `node-drop` | `{ source, target, dragged, dropped, position, operation, event }` | Drop completed. `dropped` = the nodes the library placed (a move; a copy — a cross-tree copy too), `null` when the app places them (a cross-tree move, `shouldAutoHandleMove` / `shouldAutoHandleCopy` off). Insert nodes yourself only when `dropped` is `null`, or a cross-tree copy lands twice |
 | `node-drag-reject` | `{ path, node, parent, siblings }` | An undraggable / locked node drag was attempted |
 | `node-drop-reject` | `{ path, node, parent, siblings }` | A drop was rejected by the target |
@@ -650,11 +652,22 @@ tree.navigationOverrides = null; // back to the defaults
 | `index-progress` | `{ processed, total, isComplete }` | The search index filled another batch (once more with `isComplete: true` at the end) — search / filter results are partial until then |
 | `search-status-change` | `{ searchTerm, matchCount, isLimited, limit, isIndexing }` | A filter was applied or cleared (also the automatic re-filter when indexing completes); `isLimited` = more matched than `max-search-result-count` |
 | `container-resize` | `{ size: { width, height }, deviceClass }` | The tree container was resized (also once when observing starts); `size` = `containerSize` |
-| `input-rejected` | `{ configKey, attribute?, value, reason?, kept, source }` | Core (every Keenmate component): an attribute / property write was refused (invalid value, unknown `setAttributes()` key). Synchronous — it has fired when the write returns; the element warns and keeps `kept`. `setAttributes()` also returns the list |
+| `input-rejected` | `{ configKey, attribute?, value, reason?, kept, source }` | Core (every Keenmate component): an attribute / property write was refused (invalid value, unknown `setProperties()` key). Synchronous — it has fired when the write returns; the element warns and keeps `kept`. `setProperties()` also returns the list |
 
 Bulk `expandAll()` / `collapseAll()` (and expand-level seeding) fire **no** per-node `node-expand` / `node-collapse` — only one `expanded-change` (the set). `expandNodes` / `collapseNodes` / `expandAll` / `collapseAll` with `{ isSilent: true }` fire none of them.
 
 Assigning `expandedPaths` / `selectedPaths` / `checkedPaths` (element, before or after the first build) is a silent state restore — no event; the methods (`expandNodes`, `selectNodes`, `checkNodes`, …) and user interaction announce. `isSilent: true` (the `TreeMutationOptions` flag on every select/check/focus mutator) suppresses both the `on*` twin AND the DOM event. The verbs are partitioned: `select*` drives the UI multi-select set, `check*` / `uncheck*` drive the checkbox/data set, `focus*` drives the single cursor.
+
+### Event refs are live
+
+Every node ref an event detail or callback ctx hands you (`node`, `parent`, `siblings`, `source`, `target`, `dragged[]`, `dropped[]`, …) is a **reference to the tree's own node**, not a copy. `node.data` is the very row object you passed in.
+
+- **Read it during the handler.** Everything on it is current: `data`, `path`, `parentPath`, `level`, `hasChildren`, `isExpanded`, `children`.
+- **Don't write to it.** `node.data.name = 'x'` changes the tree's data but nothing re-renders and no `nodes-change` fires. Use `updateNode()` / `moveNode()` / `removeNode()` (on the tree that owns the node).
+- **Don't keep it.** Store the `path` (or your id) and look the node up again later: `updateNode()` replaces `node.data` with a new object, a move changes `node.path`, and assigning new `nodes` rebuilds every node.
+- **Cross-tree drops** get the same live refs: a node dragged in from another tree is that tree's node, with its parent and siblings. Don't insert it as-is — insert a copy (`duplicateNode()`, or let the library's auto-copy place it).
+
+Copies are handed out only where the data outlives the moment: the clipboard snapshot (a copy can be pasted later, many times), the `data` given to `nodeOutputTransformationCallback` / `nodeInputTransformationCallback` (meant to be changed), and `node-delete`'s nodes (taken before removal).
 
 ## Sorting
 
@@ -881,7 +894,7 @@ state.on('state-change', (snapshot) => {
 // later: state.setOptions({ searchTerm: 'proj' }); state.getOptions().searchTerm; … state.destroy();
 ```
 
-`examples-custom-layout.html` CL06 is the full-size version: a whole iOS-style file browser (navigation, search,
+`examples-custom-layout.html` CL07 is the full-size version: a whole iOS-style file browser (navigation, search,
 sort, breadcrumbs, detail sheet) on one bare `TreeViewState`, drawn twice — vanilla DOM and lit-html.
 
 ## Architecture

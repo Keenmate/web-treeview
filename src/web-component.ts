@@ -26,12 +26,12 @@ import {
   adoptStyles,
   createCustomStyles,
   type CustomStylesOptions,
-  applyArmedState,
+  setDropActiveState,
   keepScrollAcrossMove,
   type CustomStylesHandle,
   type EventDef,
 } from '@keenmate/web-components-core';
-import { menuPresentationOptions } from '@keenmate/web-components-core/menu';
+import { getMenuPresentationOptions } from '@keenmate/web-components-core/menu';
 import { INPUTS, STATE_KEYS, UNSET_PATHS, liveReaders } from './inputs';
 import { createLayer, type Layer, type LayerOptions } from '@keenmate/web-components-core/positioning';
 import { TreeViewEngine, createTreeViewController } from './treeview';
@@ -50,6 +50,7 @@ import type {
   NodeEventDetail,
   NodeDragEventDetail,
   NodeDropEventDetail,
+  ExternalDropEventDetail,
   NodeCopyEventDetail,
   NodeCutEventDetail,
   NodeDeleteEventDetail,
@@ -89,6 +90,7 @@ type TreeViewEvents = {
   'node-drag-start': NodeDragEventDetail;
   'node-drag-over': NodeDragEventDetail;
   'node-drop': NodeDropEventDetail;
+  'external-drop': ExternalDropEventDetail;
   'node-drag-reject': NodeEventDetail;
   'node-drop-reject': NodeEventDetail;
   'selection-change': SelectionChangeEventDetail;
@@ -118,6 +120,7 @@ const EVENTS: readonly EventDef[] = [
   { name: 'node-drag-over', description: 'A node was dragged over. `detail`: the drag context. Twin: `onNodeDragOver(detail)`.' },
   { name: 'node-drop', description: 'A drop completed. `detail`: `{ source, target, dragged, dropped, position, operation, event }`. Twin: `onNodeDrop(detail)`.' },
   { name: 'node-drag-reject', description: 'A locked node was long-pressed / an undraggable drag was attempted. `detail`: the node context. Twin: `onNodeDragReject(detail)`.' },
+  { name: 'external-drop', description: 'Something from outside the tree (files, text, a link, another page\'s data) was dropped on it (`enable-external-drop`); the library placed nothing. `detail`: `{ target, position, external: { types, files, data }, event }`. Twin: `onExternalDrop(detail)`.' },
   { name: 'node-drop-reject', description: 'A drop was rejected by the target. `detail`: the node context. Twin: `onNodeDropReject(detail)`.' },
   { name: 'selection-change', description: 'The selected set changed. `detail`: `{ paths, nodes }`. Twin: `onSelectionChange(detail)`.' },
   { name: 'checked-change', description: 'The checked (checkbox) set changed. `detail`: `{ paths, nodes }`. Twin: `onCheckedChange(detail)`.' },
@@ -160,6 +163,7 @@ export class WebTreeViewElement<T = any> extends BlissElement<TreeViewEvents, Tr
   declare onNodeDragStart: ((detail: NodeDragEventDetail<T>) => void) | null;
   declare onNodeDragOver: ((detail: NodeDragEventDetail<T>) => void) | null;
   declare onNodeDrop: ((detail: NodeDropEventDetail<T>) => void) | null;
+  declare onExternalDrop: ((detail: ExternalDropEventDetail<T>) => void) | null;
   declare onNodeDragReject: ((detail: NodeEventDetail<T>) => void) | null;
   declare onNodeDropReject: ((detail: NodeEventDetail<T>) => void) | null;
   declare onSelectionChange: ((detail: SelectionChangeEventDetail<T>) => void) | null;
@@ -192,6 +196,7 @@ export class WebTreeViewElement<T = any> extends BlissElement<TreeViewEvents, Tr
     onNodeDragStart: (d) => this.emit('node-drag-start', d),
     onNodeDragOver: (d) => this.emit('node-drag-over', d),
     onNodeDrop: (d) => this.emit('node-drop', d),
+    onExternalDrop: (d) => this.emit('external-drop', d),
     onNodeDragReject: (d) => this.emit('node-drag-reject', d),
     onNodeDropReject: (d) => this.emit('node-drop-reject', d),
     onSelectionChange: (d) => this.emit('selection-change', d),
@@ -240,7 +245,7 @@ export class WebTreeViewElement<T = any> extends BlissElement<TreeViewEvents, Tr
 
   /**
    * A batch of input changes — patch the live engine in place (core hook; protected, C-CA-14:
-   * the public batch write is core's `el.setAttributes(props)`).
+   * the public batch write is core's `el.setProperties(props)`).
    *
    * Sends the FULL assembled engine config on every call. This matters:
    * `TreeViewState.setOptions` is a merge, and several derived behaviors (e.g.
@@ -299,56 +304,56 @@ export class WebTreeViewElement<T = any> extends BlissElement<TreeViewEvents, Tr
   /** The effective disabled state flipped on the built tree (core SPEC §6.4): apply it in place. */
   protected override disabledChanged(isDisabled: boolean): void {
     this.#treeview?.setDisabled(isDisabled);
-    this.#reconcileArmed();
+    this.#reconcileDropActive();
   }
 
-  // ── armed (highlight-on-page-drag) ───────────────────────────────────────
+  // ── drop-active (highlight-on-page-drag) ───────────────────────────────────────
 
   /** Unsubscribe from the page-wide node-drag watcher (set while `highlight-on-page-drag` is live). */
   #unsubscribePageDrag?: () => void;
   /** A node drag is in progress on the page (`watchNodeDrag`, only while subscribed). */
   #isNodeDragOverPage = false;
-  #isArmed = false;
+  #isDropActive = false;
 
   /**
-   * True while the tree is armed (`highlight-on-page-drag` + a node is dragged over
-   * the page + it accepts drops). Mirrors the `armed` attribute / `:state(armed)`.
+   * True while the tree is drop-active (`highlight-on-page-drag` + a node is dragged over
+   * the page + it accepts drops). Mirrors the `drop-active` attribute / `:state(drop-active)`.
    */
-  get isArmed(): boolean {
-    return this.#isArmed;
+  get isDropActive(): boolean {
+    return this.#isDropActive;
   }
 
   /**
    * Join / leave the page-wide node-drag watcher (`watchNodeDrag` — the shared drag set every
    * tree's pointer drag publishes) per `highlight-on-page-drag` and the connection state, then
-   * re-derive the armed state.
+   * re-derive the drop-active state.
    */
   #reconcilePageDrag(): void {
     const shouldTrack = this.isConnected && !!(this.config as { shouldHighlightOnPageDrag?: boolean }).shouldHighlightOnPageDrag;
     if (shouldTrack && !this.#unsubscribePageDrag) {
       this.#unsubscribePageDrag = watchNodeDrag((isActive) => {
         this.#isNodeDragOverPage = isActive;
-        this.#reconcileArmed();
+        this.#reconcileDropActive();
       });
     } else if (!shouldTrack && this.#unsubscribePageDrag) {
       this.#unsubscribePageDrag();
       this.#unsubscribePageDrag = undefined;
       this.#isNodeDragOverPage = false;
     }
-    this.#reconcileArmed();
+    this.#reconcileDropActive();
   }
 
-  /** Armed = tracking + a node drag over the page + the tree accepts drops. */
-  #reconcileArmed(): void {
-    const isArmed = !!this.#unsubscribePageDrag
+  /** Drop-active = tracking + a node drag over the page + the tree accepts drops. */
+  #reconcileDropActive(): void {
+    const isDropActive = !!this.#unsubscribePageDrag
       && this.#isNodeDragOverPage
       && (this.config as { dragDropMode?: string | null }).dragDropMode !== 'none'
       && !this.isEffectivelyDisabled
       && !(this.config as { isReadonly?: boolean }).isReadonly;
-    if (isArmed === this.#isArmed) return;
-    this.#isArmed = isArmed;
-    applyArmedState(this, this.internals, isArmed);
-    this.#treeview?.setArmed(isArmed);
+    if (isDropActive === this.#isDropActive) return;
+    this.#isDropActive = isDropActive;
+    setDropActiveState(this, this.internals, isDropActive);
+    this.#treeview?.setDropActive(isDropActive);
   }
 
   /**
@@ -416,14 +421,14 @@ export class WebTreeViewElement<T = any> extends BlissElement<TreeViewEvents, Tr
    * controller, so every ctx / detail carries them).
    */
   #assembleConfig(): Partial<TreeViewConfig<T>> {
-    const cfg = this.engineConfig(NON_ENGINE_KEYS) as Partial<TreeViewConfig<T>>;
+    const cfg = this.getEngineConfig(NON_ENGINE_KEYS) as Partial<TreeViewConfig<T>>;
     Object.assign(cfg, this.#bridges);
     // The effective disabled state: the `disabled` input (or a disabled <fieldset>, were it form-associated).
     cfg.isDisabled = this.isEffectivelyDisabled;
     cfg.hostElement = this;
     cfg.controller = this.controller;
     // menu-presentation / menu-side are on:'none' (read at open): hand the tree a live reader of the effective config.
-    cfg.getMenuPresentationOptions = () => menuPresentationOptions(this.config);
+    cfg.getMenuPresentationOptions = () => getMenuPresentationOptions(this.config);
     cfg.openLayer = this.#openLayer;
     return cfg;
   }
@@ -443,7 +448,7 @@ export class WebTreeViewElement<T = any> extends BlissElement<TreeViewEvents, Tr
       element: layer.element,
       layer: layer.layer,
       place: (rect) => layer.place(rect),
-      syncTheme: () => layer.syncTheme(),
+      reconcileTheme: () => layer.reconcileTheme(),
       destroy: () => {
         styles.destroy();
         layer.destroy();

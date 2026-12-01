@@ -173,6 +173,7 @@ export class DomRenderer<T = any> implements TreeViewRenderer<T> {
     this.container.innerHTML = '';
     this.container.classList.add('wtv__container');
     this._setTitleOverflow(config.nodeTitleOverflow);
+    this._attachExternalDrop(this.container);
 
     // Header
     this.headerEl = document.createElement('div');
@@ -460,6 +461,7 @@ export class DomRenderer<T = any> implements TreeViewRenderer<T> {
       this.container.removeAttribute('data-theme');
       this.container.removeAttribute('data-node-title-overflow');
       this.container.classList.remove('wtv__container--disabled', 'wtv__container--readonly');
+      this._detachExternalDrop(this.container);
     }
     this._isDisabled = false;
     this.container = null;
@@ -912,6 +914,51 @@ export class DomRenderer<T = any> implements TreeViewRenderer<T> {
   /** The press that may become a drag (core hands `onStart` no event on a touch long press). */
   private _pressEvent: PointerEvent | null = null;
 
+  // ── External drops (enable-external-drop) ─────────────────────────────
+  //
+  // Native drag events from OUTSIDE the tree (files, text, links) go to the state; it decides and
+  // keeps the hover visuals. Listened on the container and on the floating pads' layer (outside the
+  // shadow root). A dragleave is debounced: moving from a row onto a pad (or between children)
+  // fires leave then over — only a leave with no over right after clears the visuals.
+  private _externalLeaveTimer: ReturnType<typeof setTimeout> | null = null;
+
+  private _onExternalDragOver = (event: DragEvent): void => {
+    if (this._externalLeaveTimer) { clearTimeout(this._externalLeaveTimer); this._externalLeaveTimer = null; }
+    const target = (event.composedPath()[0] as Element | undefined) ?? null;
+    if (this.state?.externalDragOver(target, event.clientX, event.clientY, event)) {
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy';
+    }
+  };
+
+  private _onExternalDragLeave = (): void => {
+    if (this._externalLeaveTimer) clearTimeout(this._externalLeaveTimer);
+    this._externalLeaveTimer = setTimeout(() => {
+      this._externalLeaveTimer = null;
+      this.state?.externalDragLeave();
+    }, 80);
+  };
+
+  private _onExternalDrop = (event: DragEvent): void => {
+    if (this._externalLeaveTimer) { clearTimeout(this._externalLeaveTimer); this._externalLeaveTimer = null; }
+    const target = (event.composedPath()[0] as Element | undefined) ?? null;
+    // preventDefault only when the tree took it: else the browser's default (open the file, …) stays.
+    if (this.state?.externalDrop(target, event.clientX, event.clientY, event)) event.preventDefault();
+  };
+
+  private _attachExternalDrop(el: HTMLElement): void {
+    el.addEventListener('dragover', this._onExternalDragOver);
+    el.addEventListener('dragleave', this._onExternalDragLeave);
+    el.addEventListener('drop', this._onExternalDrop);
+  }
+
+  private _detachExternalDrop(el: HTMLElement): void {
+    el.removeEventListener('dragover', this._onExternalDragOver);
+    el.removeEventListener('dragleave', this._onExternalDragLeave);
+    el.removeEventListener('drop', this._onExternalDrop);
+    if (this._externalLeaveTimer) { clearTimeout(this._externalLeaveTimer); this._externalLeaveTimer = null; }
+  }
+
   private _attachPointerDrag(): void {
     if (!this.bodyEl || this._pointerDrag) return;
     this._pointerDrag = createPointerDrag(this.bodyEl, {
@@ -936,17 +983,17 @@ export class DomRenderer<T = any> implements TreeViewRenderer<T> {
         this._pressEvent = event;
         return row;
       },
-      onStart: ({ source, x, y }) => {
+      beforeStartCallback: ({ source, x, y }) => {
         const node = this.state?.getNodeByPath(source.getAttribute('data-tree-path') ?? '');
         if (!node || !this._pressEvent) return false;
         return this.state!.pointerDragStart(node, x, y, this._pressEvent);
       },
-      onMove: ({ target, x, y, event }) =>
+      onDragMove: ({ target, x, y, event }) =>
         this.state?.pointerDragMove(target, x, y, event instanceof PointerEvent ? event : null),
       onDrop: ({ target, x, y, event }) => {
         void this.state?.pointerDragDrop(target, x, y, event as PointerEvent);
       },
-      onCancel: () => this.state?.pointerDragCancel(),
+      onDragCancel: () => this.state?.pointerDragCancel(),
     });
   }
 
@@ -1383,17 +1430,17 @@ export class DomRenderer<T = any> implements TreeViewRenderer<T> {
     // No nodes at all → `messages.noData`; nodes exist but the search filter hid them all → `messages.noResults`.
     this._emptyLabelKey = snapshot.hasNodes ? 'messages.noResults' : 'messages.noData';
     // Show empty zone (drop target during drag) or empty state (informational)
-    const emptyState = `${snapshot.isDragInProgress}|${snapshot.isDropPlaceholderActive}|${snapshot.isLoading}|${snapshot.isArmed}`;
+    const emptyState = `${snapshot.isDragInProgress}|${snapshot.isDropPlaceholderActive}|${snapshot.isLoading}|${snapshot.isDropActive}`;
     if (this._lastEmptyState !== emptyState) {
       this.log.RENDER.debug('render empty', { isDragInProgress: snapshot.isDragInProgress, isDropPlaceholderActive: snapshot.isDropPlaceholderActive, isLoading: snapshot.isLoading });
       this._lastEmptyState = emptyState;
     }
-    // Show the empty drop zone when a drag is over an empty tree, while armed
+    // Show the empty drop zone when a drag is over an empty tree, while drop-active
     // (highlight-on-page-drag: a node drag anywhere on the page), OR permanently
     // when isEmptyDropPlaceholderShown keeps it up so a Ctrl/Cmd+V can land.
     const showZone =
       (snapshot.isDragInProgress && snapshot.isDropPlaceholderActive) ||
-      snapshot.isArmed ||
+      snapshot.isDropActive ||
       !!this.config.isEmptyDropPlaceholderShown;
 
     if (showZone && !snapshot.isLoading) {
@@ -2023,6 +2070,7 @@ export class DomRenderer<T = any> implements TreeViewRenderer<T> {
     // The pads are hit-tested by the pointer drag (state.pointerDragMove / pointerDragDrop read
     // .wtv__drop-zone + data-drop-position under the pointer) — no listeners of their own.
     this._dropPads = pads;
+    this._attachExternalDrop(zones);
     pads.place(row.getBoundingClientRect());
     this._markActiveDropPad(snapshot.activeDropPosition);
   }

@@ -108,7 +108,7 @@ export function getClipboardTree(id: string): ClipboardSourceTree | undefined {
 // holes) used by a cross-tree AUTO-copy. (svelte-treeview rc13)
 let _dragSet: { sourceTreeId: string; paths: string[]; manifest: string[] } | null = null;
 // Page-wide "a node drag is in progress" (highlight-on-page-drag): the pointer drag has no HTML5
-// drag events for core watchPageDrag to see, so the drag set itself is the signal.
+// drag events for core observePageDrag to see, so the drag set itself is the signal.
 const _dragSetListeners = new Set<(isActive: boolean) => void>();
 
 function dispatchDragSet(isActive: boolean): void {

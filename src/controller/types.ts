@@ -149,9 +149,12 @@ export interface NodeConfig {
  * includes the node itself). Shared shape across the clipboard callbacks (as
  * `NodeTransformContext`'s `source`/`target`) and the on* event contexts.
  *
- * `path` is always present. `node`/`parent`/`siblings` are live when the node is
- * reachable in this tree and null/[] when it isn't (cross-tree source, or a node
- * removed by a cut).
+ * `path` is always present. `node`/`parent`/`siblings` are the tree's OWN live nodes
+ * (references, not copies — `node.data` is the consumer's row): read them during the
+ * handler, change data via updateNode() / moveNode() / removeNode(), keep the path rather
+ * than the node. A node from another tree (a cross-tree drag) is resolved in the tree that
+ * owns it. null/[] only when the node isn't reachable (removed by a cut, or its tree
+ * unmounted mid-drag).
  */
 export interface NodeRef<T> {
   path: string;
@@ -237,6 +240,42 @@ export interface BeforeDropContext<T> {
  * did NOT place them (a cross-tree drop, or shouldAutoHandleMove/Copy=false),
  * because then the consumer owns insertion.
  */
+/**
+ * What a native drop from OUTSIDE the tree carried (`isExternalDropEnabled`) — files from the
+ * desktop, text / a link / HTML from another page or app. Read when the drop happened (the browser
+ * only hands the data out during the `drop` event): `types` = the `dataTransfer` types,
+ * `files` = the dropped files, `data` = every non-file type's string (`data['text/plain']`,
+ * `data['text/uri-list']`, `data['text/html']`, a custom MIME type another page set, …).
+ */
+export interface ExternalDropData {
+  types: string[];
+  files: File[];
+  data: Record<string, string>;
+}
+
+/**
+ * ctx of `getIsExternalDropAllowedCallback` — asked while something from outside the tree is dragged
+ * over it (and once more at the drop). Only the `types` are known before the drop. `target` = the
+ * node under the pointer, null = the tree root; `position` = how it would land.
+ */
+export interface ExternalDragOverContext<T> {
+  target: NodeRef<T> | null;
+  position: DropPosition;
+  types: string[];
+  event: DragEvent;
+}
+
+/**
+ * ctx of `onExternalDrop` — something from outside the tree (a file, text, a link, another page's
+ * data) was dropped on it. The library inserts nothing: turn `external` into rows yourself.
+ */
+export interface ExternalDropContext<T> {
+  target: NodeRef<T> | null;
+  position: DropPosition;
+  external: ExternalDropData;
+  event: DragEvent;
+}
+
 export interface NodeDropContext<T> {
   source: NodeRef<T>;
   target: NodeRef<T> | null;
@@ -477,6 +516,10 @@ export interface TreeViewStateOptions<T> {
   /** Make the whole populated tree ONE drop target (drop lands target=null
    *  regardless of per-node getIsDropAllowed). Default false. */
   isTreeDropZoneEnabled?: boolean | null | undefined;
+  /** Accept native drops from outside the tree (files, text, links, other pages). Default false. */
+  isExternalDropEnabled?: boolean | null | undefined;
+  /** Accept / refuse an external drag over a target (`false` = no drop); absent = accept. */
+  getIsExternalDropAllowedCallback?: ((ctx: ExternalDragOverContext<T>) => boolean) | null;
   initializeIndexCallback?: (() => Index) | null;
   searchTerm?: string | null | undefined;
   isInternalSearchIndexEnabled?: boolean | null | undefined;
@@ -608,6 +651,8 @@ export interface TreeViewStateOptions<T> {
         | void
       >;
   onNodeDrop?: (ctx: NodeDropContext<T>) => void;
+  /** Something from outside the tree was dropped on it (`isExternalDropEnabled`); the library placed nothing. */
+  onExternalDrop?: (ctx: ExternalDropContext<T>) => void;
   /** Source-side blocked-action event — fires when a locked node is long-pressed
    *  (or a drag on a non-draggable node is attempted). ctx = NodeRef of the node. */
   onNodeDragDenied?: (ctx: NodeEventContext<T>) => void;
@@ -689,7 +734,7 @@ export interface TreeViewStateSnapshot<T> {
   contextMenuNode: LTreeNode<T> | null;
   isDropPlaceholderActive: boolean;
   /** `highlight-on-page-drag`: a node is dragged somewhere over the page and this tree accepts drops. */
-  isArmed: boolean;
+  isDropActive: boolean;
   isLoading: boolean;
   /** The tree holds at least one node (an empty `flatNodesToRender` with `hasNodes` = the filter hid everything). */
   hasNodes: boolean;

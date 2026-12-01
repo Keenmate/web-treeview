@@ -644,7 +644,7 @@
             },
             {
               "kind": "method",
-              "name": "setArmed",
+              "name": "setDropActive",
               "return": {
                 "type": {
                   "text": "void"
@@ -652,13 +652,13 @@
               },
               "parameters": [
                 {
-                  "name": "isArmed",
+                  "name": "isDropActive",
                   "type": {
                     "text": "boolean"
                   }
                 }
               ],
-              "description": "`highlight-on-page-drag` armed state (set by the element from the page drag tracker)."
+              "description": "`highlight-on-page-drag` drop-active state (set by the element from the page drag tracker)."
             },
             {
               "kind": "field",
@@ -723,6 +723,11 @@
             {
               "kind": "field",
               "name": "isTreeDropZoneEnabled"
+            },
+            {
+              "kind": "field",
+              "name": "isExternalDropEnabled",
+              "readonly": true
             },
             {
               "kind": "field",
@@ -3176,6 +3181,88 @@
               "description": "Escape / pointercancel / detach / cancelDrag(): abort. Nothing was mutated (commit on drop),\nso only the grab's selection change is undone. Idempotent."
             },
             {
+              "kind": "method",
+              "name": "externalDragOver",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "target",
+                  "type": {
+                    "text": "Element | null"
+                  }
+                },
+                {
+                  "name": "x",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "y",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "event",
+                  "type": {
+                    "text": "DragEvent"
+                  }
+                }
+              ],
+              "description": "Native `dragover` (renderer): accept and show where it lands — returns true when accepted (the\nrenderer then calls preventDefault); false lets the browser show \"not allowed\"."
+            },
+            {
+              "kind": "method",
+              "name": "externalDragLeave",
+              "return": {
+                "type": {
+                  "text": "void"
+                }
+              },
+              "description": "The external drag left the tree (or was refused / dropped): clear its visuals."
+            },
+            {
+              "kind": "method",
+              "name": "externalDrop",
+              "return": {
+                "type": {
+                  "text": "boolean"
+                }
+              },
+              "parameters": [
+                {
+                  "name": "target",
+                  "type": {
+                    "text": "Element | null"
+                  }
+                },
+                {
+                  "name": "x",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "y",
+                  "type": {
+                    "text": "number"
+                  }
+                },
+                {
+                  "name": "event",
+                  "type": {
+                    "text": "DragEvent"
+                  }
+                }
+              ],
+              "description": "Native `drop` (renderer): read what was dropped (only possible now) and fire `onExternalDrop`.\nReturns true when the tree took it (the renderer then calls preventDefault)."
+            },
+            {
               "kind": "field",
               "default": "withEngineDefaults(props)"
             },
@@ -3539,6 +3626,30 @@
           "name": "NodeDropContext",
           "declaration": {
             "name": "NodeDropContext",
+            "module": "./controller/types"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "ExternalDropData",
+          "declaration": {
+            "name": "ExternalDropData",
+            "module": "./controller/types"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "ExternalDragOverContext",
+          "declaration": {
+            "name": "ExternalDragOverContext",
+            "module": "./controller/types"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "ExternalDropContext",
+          "declaration": {
+            "name": "ExternalDropContext",
             "module": "./controller/types"
           }
         },
@@ -4176,9 +4287,9 @@
         },
         {
           "kind": "js",
-          "name": "getMenuChildren",
+          "name": "loadMenuChildren",
           "declaration": {
-            "name": "getMenuChildren",
+            "name": "loadMenuChildren",
             "package": "@keenmate/web-components-core/actions"
           }
         },
@@ -4200,9 +4311,9 @@
         },
         {
           "kind": "js",
-          "name": "RenderLoaderCallback",
+          "name": "RenderLoadingCallback",
           "declaration": {
-            "name": "RenderLoaderCallback",
+            "name": "RenderLoadingCallback",
             "package": "@keenmate/web-components-core"
           }
         },
@@ -6897,7 +7008,7 @@
             },
             {
               "kind": "method",
-              "name": "setArmed",
+              "name": "setDropActive",
               "return": {
                 "type": {
                   "text": "void"
@@ -6905,13 +7016,13 @@
               },
               "parameters": [
                 {
-                  "name": "isArmed",
+                  "name": "isDropActive",
                   "type": {
                     "text": "boolean"
                   }
                 }
               ],
-              "description": "`highlight-on-page-drag` armed state — an armed empty tree shows its drop zone."
+              "description": "`highlight-on-page-drag` drop-active state — a drop-active empty tree shows its drop zone."
             },
             {
               "kind": "method",
@@ -7121,6 +7232,13 @@
             },
             {
               "kind": "field",
+              "name": "onExternalDrop",
+              "type": {
+                "text": "((detail: ExternalDropEventDetail<T>) => void) | null"
+              }
+            },
+            {
+              "kind": "field",
               "name": "onNodeDragReject",
               "type": {
                 "text": "((detail: NodeEventDetail<T>) => void) | null"
@@ -7226,11 +7344,11 @@
             },
             {
               "kind": "field",
-              "name": "isArmed",
+              "name": "isDropActive",
               "type": {
                 "text": "boolean"
               },
-              "description": "True while the tree is armed (`highlight-on-page-drag` + a node is dragged over\nthe page + it accepts drops). Mirrors the `armed` attribute / `:state(armed)`.",
+              "description": "True while the tree is drop-active (`highlight-on-page-drag` + a node is dragged over\nthe page + it accepts drops). Mirrors the `drop-active` attribute / `:state(drop-active)`.",
               "readonly": true
             },
             {
@@ -9458,7 +9576,7 @@
               },
               "default": "false",
               "attribute": "allow-copy",
-              "description": "Allow the copy clipboard operation."
+              "description": "Allow Ctrl+drag to COPY instead of move — the drop places a copy and the source stays. Drag only: clipboard copy (Ctrl+C, the copy menu action) is always available."
             },
             {
               "kind": "field",
@@ -9569,6 +9687,17 @@
             },
             {
               "kind": "field",
+              "name": "isExternalDropEnabled",
+              "privacy": "public",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "attribute": "enable-external-drop",
+              "description": "Accept native drops from OUTSIDE the tree — files from the desktop, text, a link or HTML from another page or app. The library inserts nothing: `external-drop` (twin `onExternalDrop`) gets `{ target, position, external: { types, files, data }, event }`. Lands on the node under the pointer (its allowed positions apply), else the tree root. Off while `drag-drop-mode=\"none\"`, disabled or read-only. Tree nodes never come this way: the tree's own drag is a pointer drag and can't leave its page."
+            },
+            {
+              "kind": "field",
               "name": "isEmptyDropPlaceholderShown",
               "privacy": "public",
               "type": {
@@ -9587,7 +9716,7 @@
               },
               "default": "false",
               "attribute": "highlight-on-page-drag",
-              "description": "Arm the drop target while a tree NODE is dragged anywhere over the page (any tree): the host gets the `armed` attribute + `:state(armed)`, and an empty tree shows its drop zone at once with `--wtv-drop-placeholder-bg-armed` (the zone under the pointer keeps the engaged look). Cleared on drop anywhere, when the drag leaves the window, on Escape / `dragend`, and on disconnect. Never armed while `drag-drop-mode=\"none\"`, disabled or read-only. One shared page listener for all instances (same option as web-dropzone)."
+              "description": "Mark the tree drop-active while a tree NODE is dragged anywhere over the page (any tree): the host gets the `drop-active` attribute + `:state(drop-active)`, and an empty tree shows its drop zone at once with `--wtv-drop-placeholder-bg-drop-active` (the zone under the pointer keeps the engaged look). Cleared on drop anywhere, when the drag leaves the window, on Escape / `dragend`, and on disconnect. Never drop-active while `drag-drop-mode=\"none\"`, disabled or read-only. One shared page listener for all instances (same option as web-dropzone)."
             },
             {
               "kind": "field",
@@ -9897,6 +10026,15 @@
                 "text": "(ctx: NodeContext) => boolean"
               },
               "description": "Whether a node is draggable (overrides isDraggableMember)."
+            },
+            {
+              "kind": "field",
+              "name": "getIsExternalDropAllowedCallback",
+              "privacy": "public",
+              "type": {
+                "text": "(ctx: ExternalDragOverCallbackContext) => boolean"
+              },
+              "description": "Accept or refuse an external drag (`enable-external-drop`) over a target: `false` = no drop here. Asked on every dragover and once more at the drop; only `ctx.types` is known before the drop (e.g. accept `'Files'` only)."
             },
             {
               "kind": "field",
@@ -10299,7 +10437,7 @@
             },
             {
               "kind": "method",
-              "name": "setAttributes",
+              "name": "setProperties",
               "privacy": "public",
               "parameters": [
                 {
@@ -10419,6 +10557,58 @@
                 }
               },
               "description": "Clear this element's own log level: it follows its component type / the page again."
+            },
+            {
+              "kind": "field",
+              "name": "isLoggingEnabled",
+              "privacy": "public",
+              "readonly": true,
+              "type": {
+                "text": "boolean"
+              },
+              "description": "This element has its own log level that prints something (set by `enableLogging()`, not `silent`)."
+            },
+            {
+              "kind": "field",
+              "name": "controller",
+              "privacy": "public",
+              "readonly": true,
+              "type": {
+                "text": "unknown"
+              },
+              "description": "The component's public facade (SPEC §12.34) — the same object every event detail and callback `ctx` carries as `controller`; `undefined` for a component without one."
+            },
+            {
+              "kind": "method",
+              "name": "on",
+              "privacy": "public",
+              "parameters": [
+                {
+                  "name": "name",
+                  "type": {
+                    "text": "string"
+                  }
+                },
+                {
+                  "name": "handler",
+                  "type": {
+                    "text": "(event: CustomEvent) => void"
+                  }
+                },
+                {
+                  "name": "options",
+                  "type": {
+                    "text": "AddEventListenerOptions"
+                  },
+                  "optional": true
+                }
+              ],
+              "return": {
+                "type": {
+                  "text": "() => void"
+                }
+              },
+              "description": "Typed `addEventListener` for a declared event; returns an unsubscribe function (SPEC §12.5)."
             },
             {
               "kind": "field",
@@ -11008,7 +11198,7 @@
                 "text": "boolean"
               },
               "default": "false",
-              "description": "Allow the copy clipboard operation."
+              "description": "Allow Ctrl+drag to COPY instead of move — the drop places a copy and the source stays. Drag only: clipboard copy (Ctrl+C, the copy menu action) is always available."
             },
             {
               "name": "auto-handle-copy",
@@ -11091,6 +11281,15 @@
               "description": "BCP-47 locale for the numbers in labels (`{ctx.count}` in the `ariaLabels.searchResults` / `ariaLabels.dropItems` announcements) and the `locale` a `translateCallback` receives, or unset (the page-wide `window.components.locale`, else the browser language; `auto` = unset). The tree formats nothing else. UI strings are `labels`."
             },
             {
+              "name": "enable-external-drop",
+              "fieldName": "isExternalDropEnabled",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Accept native drops from OUTSIDE the tree — files from the desktop, text, a link or HTML from another page or app. The library inserts nothing: `external-drop` (twin `onExternalDrop`) gets `{ target, position, external: { types, files, data }, event }`. Lands on the node under the pointer (its allowed positions apply), else the tree root. Off while `drag-drop-mode=\"none\"`, disabled or read-only. Tree nodes never come this way: the tree's own drag is a pointer drag and can't leave its page."
+            },
+            {
               "name": "show-empty-drop-placeholder",
               "fieldName": "isEmptyDropPlaceholderShown",
               "type": {
@@ -11106,7 +11305,7 @@
                 "text": "boolean"
               },
               "default": "false",
-              "description": "Arm the drop target while a tree NODE is dragged anywhere over the page (any tree): the host gets the `armed` attribute + `:state(armed)`, and an empty tree shows its drop zone at once with `--wtv-drop-placeholder-bg-armed` (the zone under the pointer keeps the engaged look). Cleared on drop anywhere, when the drag leaves the window, on Escape / `dragend`, and on disconnect. Never armed while `drag-drop-mode=\"none\"`, disabled or read-only. One shared page listener for all instances (same option as web-dropzone)."
+              "description": "Mark the tree drop-active while a tree NODE is dragged anywhere over the page (any tree): the host gets the `drop-active` attribute + `:state(drop-active)`, and an empty tree shows its drop zone at once with `--wtv-drop-placeholder-bg-drop-active` (the zone under the pointer keeps the engaged look). Cleared on drop anywhere, when the drag leaves the window, on Escape / `dragend`, and on disconnect. Never drop-active while `drag-drop-mode=\"none\"`, disabled or read-only. One shared page listener for all instances (same option as web-dropzone)."
             },
             {
               "name": "flat-indent-size",
@@ -11396,6 +11595,10 @@
               "description": "A locked node was long-pressed / an undraggable drag was attempted. `detail`: the node context. Twin: `onNodeDragReject(detail)`."
             },
             {
+              "name": "external-drop",
+              "description": "Something from outside the tree (files, text, a link, another page's data) was dropped on it (`enable-external-drop`); the library placed nothing. `detail`: `{ target, position, external: { types, files, data }, event }`. Twin: `onExternalDrop(detail)`."
+            },
+            {
               "name": "node-drop-reject",
               "description": "A drop was rejected by the target. `detail`: the node context. Twin: `onNodeDropReject(detail)`."
             },
@@ -11457,7 +11660,7 @@
             },
             {
               "name": "input-rejected",
-              "description": "Fired when a written value is refused (core, SPEC §6): an invalid attribute or property value, or an unknown `setAttributes()` key. The element warns and keeps its previous value. Detail `{ configKey, attribute?, value, reason?, kept, source }`. Twin callback `onInputRejected`."
+              "description": "Fired when a written value is refused (core, SPEC §6): an invalid attribute or property value, or an unknown `setProperties()` key. The element warns and keeps its previous value. Detail `{ configKey, attribute?, value, reason?, kept, source }`. Twin callback `onInputRejected`."
             }
           ],
           "customElement": true,
@@ -12084,12 +12287,12 @@
               "description": "One accent driving the empty zone's border, text and icon; reads --base-drop-target-border-color"
             },
             {
-              "name": "--wtv-drop-placeholder-bg-armed",
-              "description": "Armed placeholder background (a node is dragged anywhere on the page); = drag-over-bg"
+              "name": "--wtv-drop-placeholder-bg-drop-active",
+              "description": "Drop-active placeholder background (a node is dragged anywhere on the page); = drag-over-bg"
             },
             {
-              "name": "--wtv-drop-placeholder-border-color-armed",
-              "description": "Armed placeholder border color"
+              "name": "--wtv-drop-placeholder-border-color-drop-active",
+              "description": "Drop-active placeholder border color"
             },
             {
               "name": "--wtv-drop-placeholder-icon",

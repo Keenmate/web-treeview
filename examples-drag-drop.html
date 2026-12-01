@@ -13,7 +13,7 @@
         (not <code>hasChildren</code> &mdash; the callback runs while the data is inserted, before children are linked), so a file
         never lights up and releasing over one shows the 🚫.
         <strong>Target tree (right):</strong> Drag from source to add nodes. Starts empty to demo the drop placeholder;
-        "Highlight on page drag" arms it as soon as a node is dragged anywhere on the page.</p>
+        "Highlight on page drag" makes it drop-active as soon as a node is dragged anywhere on the page.</p>
     <p><strong>Clipboard (cross-tree):</strong> select nodes in either tree and press <strong>Ctrl/Cmd+C</strong> (copy) or <strong>X</strong> (cut), then click the other tree and <strong>Ctrl/Cmd+V</strong> to paste. While the target is empty, "Show drop zone when target empty" keeps the zone focusable so you can copy on the left, hover the zone, and paste without clicking first. <strong>Delete</strong> removes the selected node(s); <strong>Esc</strong> cancels a pending cut. These come from the built-in <code>isKeyboardShortcutsEnabled</code> &mdash; this demo only supplies the paste transform (fresh ids / <em>Copy N</em> names) and a self-paste redirect.</p>
 
     <div class="note">
@@ -77,7 +77,7 @@
             <input type="checkbox" id="ctrl-show-empty-placeholder" checked>
             Show drop zone when target empty
         </label>
-        <label title="highlight-on-page-drag: the target arms (drop zone shown + tinted) as soon as a node is dragged anywhere on the page">
+        <label title="highlight-on-page-drag: the target turns drop-active (drop zone shown + tinted) as soon as a node is dragged anywhere on the page">
             <input type="checkbox" id="ctrl-highlight-on-page-drag" checked>
             Highlight on page drag
         </label>
@@ -555,7 +555,7 @@ tree.renderEmptyZoneCallback = () =&gt; `
             <tr><td><code>wtv__node-content--drag-denied</code> + <code>wtv__drag-denied-badge</code></td><td>Long-press on a node that can't be dragged</td><td>A short "can't move this" flash</td></tr>
             <tr><td><code>wtv__drop-zones</code> / <code>wtv__drop-zone--before</code> / <code>--child</code> / <code>--after</code></td><td>Floating mode: drag over a node</td><td>The popup zone buttons; <code>--active</code> on the one under the pointer</td></tr>
             <tr><td><code>wtv__empty-zone</code> (<code>--active</code>)</td><td>Dragging over an empty tree</td><td>The empty-tree drop zone (svelte: <code>stv__drop-placeholder</code>)</td></tr>
-            <tr><td><code>[armed]</code> on the host (<code>:state(armed)</code>)</td><td><code>highlight-on-page-drag</code> + a node dragged anywhere</td><td>Tints the empty zone (<code>--wtv-drop-placeholder-bg-armed</code>); svelte: <code>stv__container--armed</code></td></tr>
+            <tr><td><code>[drop-active]</code> on the host (<code>:state(drop-active)</code>)</td><td><code>highlight-on-page-drag</code> + a node dragged anywhere</td><td>Tints the empty zone (<code>--wtv-drop-placeholder-bg-drop-active</code>); svelte: <code>stv__container--drop-active</code></td></tr>
             <tr><td><code>wtv__tree-drop-zone--active</code></td><td><code>isTreeDropZoneEnabled</code> + a drag over the tree</td><td>Outlines the whole tree as one drop target (DD08)</td></tr>
             <tr><td><code>wtv__touch-ghost</code></td><td>A drag in progress</td><td>The ghost element following the pointer / finger</td></tr>
         </tbody>
@@ -571,6 +571,40 @@ tree.style.setProperty('--wtv-touch-ghost-bg', 'rgba(102, 126, 234, 0.9)');
 tree.customStyles = `
   .wtv__touch-ghost { color: white; padding: 8px 12px; border-radius: 4px; }
 `;</code></pre>
+    </div>
+</div>
+
+<!-- DD13 · Drops From Outside the Tree -->
+<div class="card">
+    <h2>DD13 · Drops From Outside the Tree</h2>
+    <p>With <code>enable-external-drop</code> the tree accepts native drops from outside it: drag a file from your desktop, or a link / selected text from this or another page or app, and drop it on a folder or on empty space. The <code>external-drop</code> event (twin <code>onExternalDrop</code>) gets <code>{ target, position, external: { types, files, data } }</code>; the library inserts nothing &mdash; this demo turns each file, link or line of text into a row. <code>getIsExternalDropAllowedCallback</code> can refuse by target or type (before the drop only the types are known). A node of another tree never arrives this way: the tree's own drag is a pointer drag and stays on its page.</p>
+
+    <div class="controls">
+        <label><input type="checkbox" id="ext-files-only"> Accept files only</label>
+        <button class="secondary" id="ext-reset">Reset</button>
+    </div>
+
+    <div class="grid-2">
+        <div>
+            <p class="demo-label">Inbox (drop here — files refuse drops)</p>
+            <div class="tree-container"><web-treeview id="ext-tree" defer drag-drop-mode="both" enable-external-drop></web-treeview></div>
+        </div>
+        <div class="output">
+            <p class="output-label">Drop log</p>
+            <div class="log-panel" id="ext-log" data-empty="Drop a file, a link or some text on the tree…"></div>
+        </div>
+    </div>
+
+    <div class="code-block mt-1" data-language="js">
+<pre><code>tree.isExternalDropEnabled = true;   // &lt;web-treeview enable-external-drop&gt;
+tree.getIsExternalDropAllowedCallback = ({ types }) =&gt; !filesOnly || types.includes('Files');
+tree.addEventListener('external-drop', ({ detail: { target, position, external, controller } }) =&gt; {
+  // external = { types, files: File[], data: { 'text/plain': …, 'text/uri-list': …, … } }
+  for (const row of toRows(external)) {
+    if (target) controller.insertNode(target.path, row, position);   // beside / into the target
+    else controller.addNode('', row);                                // the tree root
+  }
+});</code></pre>
     </div>
 </div>
 
@@ -1221,13 +1255,13 @@ tree.customStyles = `
             `${node.data?.icon ?? ''} ${node.data?.name ?? ''}`.trim(),
             node.data?.kind === 'category' ? '(category)' : ''
         ),
-        // SAME-TREE re-sort only: route pantry-resident produce back into its category. Cross-tree
-        // refs have node=null here (the source lives in the basket) — skip them; onNodeDrop
-        // handles those. Returns a DropGroup[] the library auto-executes for the same-tree nodes.
+        // SAME-TREE re-sort only: route pantry-resident produce back into its category. A basket
+        // item (another tree — ref.node is the live basket node) is skipped here; onNodeDrop copies
+        // those. Returns a DropGroup[] the library auto-executes for the same-tree nodes.
         beforeDropCallback: (ctx) => {
             const byTarget = new Map();
             for (const ref of ctx.dragged) {
-                if (!ref.node || ref.node.data?.kind === 'category') continue;
+                if (ref.node?.treeId !== 'produce-pantry' || ref.node.data?.kind === 'category') continue;
                 const targetPath = categoryPathFor(ref.node.data?.kind);
                 byTarget.set(targetPath, [...(byTarget.get(targetPath) ?? []), ref.path]);
             }
@@ -1244,11 +1278,11 @@ tree.customStyles = `
                 produceLog('Re-sorted', 'within pantry → ' + [...counts.entries()].map(([n, c]) => `${c}→${n}`).join(', '), 'success');
                 return;
             }
-            // CROSS-TREE basket arrivals: route each item into its category by kind, copying from
-            // the basket. (kind isn't visible on cross-tree refs, so read it off the source node.)
+            // CROSS-TREE basket arrivals: route each item into its category by kind, copying it. The
+            // refs are the basket's own live nodes (data, parent, siblings), so no lookup is needed.
             const counts = new Map();
             for (const ref of dragged) {
-                const src = basket.getNodeByPath(ref.path);
+                const src = ref.node;
                 if (!src || src.data?.kind === 'category') continue;
                 const targetPath = categoryPathFor(src.data?.kind);
                 const r = pantry.duplicateNode(src, targetPath, ({ data }) => ({ ...data, id: produceNextId++, path: '' }));
@@ -1299,6 +1333,42 @@ tree.customStyles = `
     touchContainer.addEventListener('touchmove', (e) => touchLog('touchmove', at(e.touches[0])), { passive: true });
     touchContainer.addEventListener('touchend', (e) => touchLog('touchend', at(e.changedTouches[0])));
     touchContainer.addEventListener('touchcancel', () => touchLog('touchcancel', undefined, 'warning'));
+
+    // ── DD13 · Drops From Outside the Tree ──────────────────────────────────
+
+    const extSeed = [
+        { id: 1, path: '1', name: 'Inbox', icon: '📥', isFolder: true },
+        { id: 2, path: '2', name: 'Archive', icon: '🗄️', isFolder: true },
+        { id: 3, path: '2.1', name: 'old-notes.txt', icon: '📄' }
+    ];
+    let extNextId = 100;
+    let isExtFilesOnly = false;
+    const extLog = logTo($('ext-log'), 8);
+    const formatBytes = (n) => (n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`);
+    // One row per file; else the first link; else the first line of text.
+    function toRows(external) {
+        if (external.files.length) return external.files.map((f) => ({ name: `${f.name} (${formatBytes(f.size)})`, icon: '📄' }));
+        const uri = (external.data['text/uri-list'] || '').split(/\r?\n/).find((l) => l && !l.startsWith('#'));
+        if (uri) return [{ name: uri, icon: '🔗' }];
+        const text = (external.data['text/plain'] || '').trim().split(/\r?\n/)[0];
+        return text ? [{ name: text.slice(0, 80), icon: '📝' }] : [];
+    }
+    const extTree = setup('ext-tree', extSeed, {
+        renderNodeCallback: iconRow,
+        getIsDropAllowedCallback: isFolderCb,
+        getIsExternalDropAllowedCallback: ({ types }) => !isExtFilesOnly || types.includes('Files'),
+    });
+    extTree.addEventListener('external-drop', ({ detail: { target, position, external, controller } }) => {
+        const rows = toRows(external).map((r) => ({ ...r, id: extNextId++ }));
+        for (const row of rows) {
+            if (target) controller.insertNode(target.path, row, position);
+            else controller.addNode('', row);
+        }
+        const where = target ? `${position} "${target.node?.data?.name}"` : 'the root';
+        extLog('Dropped', `${rows.length} item${rows.length === 1 ? '' : 's'} → ${where} · ${external.types.join(', ')}`, rows.length ? 'success' : 'warning');
+    });
+    $('ext-files-only').addEventListener('change', (e) => { isExtFilesOnly = e.target.checked; });
+    $('ext-reset').addEventListener('click', () => { extTree.nodes = structuredClone(extSeed); });
 
     // ── Build ───────────────────────────────────────────────────────────────
 

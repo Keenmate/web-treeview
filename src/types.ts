@@ -1,6 +1,6 @@
 import type { TreeViewLabels } from './labels';
 import type { TreeViewContext } from './interaction';
-import type { RenderLoaderCallback, ResponsiveMap, ResponsiveCallback, SlotResult } from '@keenmate/web-components-core';
+import type { RenderLoadingCallback, ResponsiveMap, ResponsiveCallback, SlotResult } from '@keenmate/web-components-core';
 import type { MenuDrawerSide, MenuPresentation } from '@keenmate/web-components-core/menu';
 import type { TranslateCallback } from '@keenmate/web-components-core/locale';
 // Re-export core types from LTree engine
@@ -51,6 +51,8 @@ export type {
   NodeEventDetail,
   NodeDragEventDetail,
   NodeDropEventDetail,
+  ExternalDropEventDetail,
+  ExternalDragOverCallbackContext,
   NodeCopyEventDetail,
   NodeCutEventDetail,
   NodeDeleteEventDetail,
@@ -163,6 +165,8 @@ import type {
   NodeEventDetail,
   NodeDragEventDetail,
   NodeDropEventDetail,
+  ExternalDropEventDetail,
+  ExternalDragOverCallbackContext,
   NodeCopyEventDetail,
   NodeCutEventDetail,
   NodeDeleteEventDetail,
@@ -526,6 +530,8 @@ export interface TreeViewConfig<T = any> {
         | void
       >;
   onNodeDrop?: (detail: NodeDropEventDetail<T>) => void;
+  /** Twin of `external-drop` — something from outside the tree was dropped on it. */
+  onExternalDrop?: (detail: ExternalDropEventDetail<T>) => void;
   /** Twin of `node-drag-reject` — source side: a locked node was long-pressed / an
    *  undraggable drag was attempted. */
   onNodeDragReject?: (detail: NodeEventDetail<T>) => void;
@@ -574,6 +580,15 @@ export interface TreeViewConfig<T = any> {
   /** Make the whole populated tree ONE drop target: a drop anywhere lands with
    *  `target = null` regardless of per-node `getIsDropAllowedCallback`. Default `false`. */
   isTreeDropZoneEnabled?: boolean | null;
+  /** Accept native drops from OUTSIDE the tree (`enable-external-drop`): files from the desktop, text,
+   *  a link or HTML from another page or app. The library inserts nothing — `onExternalDrop` /
+   *  `external-drop` gets the target, the position and the data. Lands on the node under the pointer
+   *  (its allowed positions apply), else the tree root. Off while `drag-drop-mode="none"`, disabled or
+   *  read-only. Default `false`. */
+  isExternalDropEnabled?: boolean | null;
+  /** Accept or refuse an external drag over a target: `false` = no drop here. Asked on every
+   *  `dragover` and once more at the drop; only `ctx.types` is known before the drop. Absent = accept all. */
+  getIsExternalDropAllowedCallback?: ((ctx: ExternalDragOverCallbackContext<T>) => boolean) | null;
 
   // Render callbacks (for DomRenderer) — one ctx each
   /** Return the content of `ctx.node`'s `.wtv__node-content` (render state on the ctx: device, container,
@@ -599,14 +614,14 @@ export interface TreeViewConfig<T = any> {
   /** Keep the empty drop zone visible whenever the tree is empty (not only during a
    *  drag), and focus it on hover/pointerdown so a Ctrl/Cmd+V pastes into an empty tree. */
   isEmptyDropPlaceholderShown?: boolean | null;
-  /** Arm the drop target while a tree node is dragged anywhere over the page (`highlight-on-page-drag`):
-   *  `armed` attribute + `:state(armed)` on the host; an empty tree shows its drop zone at once.
+  /** Mark the tree drop-active while a tree node is dragged anywhere over the page (`highlight-on-page-drag`):
+   *  `drop-active` attribute + `:state(drop-active)` on the host; an empty tree shows its drop zone at once.
    *  Element-level (same option as web-dropzone). */
   shouldHighlightOnPageDrag?: boolean | null;
   /** Draw the loading state (`isLoading` overlay) into `ctx.containerElement` — core's shared
    *  loader hook (SPEC §12.14): beats the page-wide `window.components.renderLoadingCallback`;
    *  `ctx.context` is `'overlay'`; may return a cleanup. */
-  renderLoadingCallback?: RenderLoaderCallback | null;
+  renderLoadingCallback?: RenderLoadingCallback | null;
   /** Return the header above the tree body — core `renderSlot`: a string = HTML, a Node = mounted, `null` / `undefined` = empty (no built-in header), `false` = hidden (the slot is emptied + `hidden`). */
   renderHeaderCallback?: (ctx: ContainerRenderContext<T>) => SlotResult;
   /** Return the footer below the tree body — core `renderSlot`: a string = HTML, a Node = mounted, `null` / `undefined` = empty (no built-in footer), `false` = hidden (the slot is emptied + `hidden`). */
@@ -765,6 +780,7 @@ export interface TreeEventMap<T = any> {
   'node-drag-start': CustomEvent<NodeDragEventDetail<T>>;
   'node-drag-over': CustomEvent<NodeDragEventDetail<T>>;
   'node-drop': CustomEvent<NodeDropEventDetail<T>>;
+  'external-drop': CustomEvent<ExternalDropEventDetail<T>>;
   'node-drag-reject': CustomEvent<NodeEventDetail<T>>;
   'node-drop-reject': CustomEvent<NodeEventDetail<T>>;
   'selection-change': CustomEvent<SelectionChangeEventDetail<T>>;

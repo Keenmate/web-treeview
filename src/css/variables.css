@@ -492,10 +492,10 @@
   --wtv-drop-placeholder-color: var(--wtv-drop-placeholder-accent);
   --wtv-drop-placeholder-min-height: var(--wtv-tree-min-height);
   --wtv-drop-placeholder-bg: color-mix(in srgb, var(--wtv-drag-over-bg) 45%, transparent);
-  /* Armed (highlight-on-page-drag): a node is dragged somewhere over the page — same
-     role as web-dropzone's --dz-dropzone-bg-armed. */
-  --wtv-drop-placeholder-bg-armed: var(--wtv-drag-over-bg);
-  --wtv-drop-placeholder-border-color-armed: color-mix(in srgb, var(--wtv-drop-placeholder-accent) 75%, transparent);
+  /* Drop-active (highlight-on-page-drag): a node is dragged somewhere over the page — same
+     role as web-dropzone's --dz-dropzone-bg-drop-active. */
+  --wtv-drop-placeholder-bg-drop-active: var(--wtv-drag-over-bg);
+  --wtv-drop-placeholder-border-color-drop-active: color-mix(in srgb, var(--wtv-drop-placeholder-accent) 75%, transparent);
   --wtv-drop-placeholder-border-radius: var(--wtv-border-radius-lg);               /* 8px — matches svelte-treeview's 0.8rem */
   /* Icon above the label (a mask filled with the accent); set to none to drop it. */
   --wtv-drop-placeholder-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3v12'/%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3Cpath d='M5 21h14'/%3E%3C/svg%3E");

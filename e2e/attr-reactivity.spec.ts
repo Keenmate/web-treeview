@@ -100,11 +100,11 @@ test.describe('removing an attribute resets the input to its default', () => {
   });
 });
 
-test('setAttributes applies a batch at once (settled on return)', async ({ page }) => {
+test('setProperties applies a batch at once (settled on return)', async ({ page }) => {
   await load(page);
   const props = await page.evaluate(() => {
     const t = (window as any).fixture.tree;
-    t.setAttributes({ 'checkbox-mode': 'independent', 'selected-node-class': 'chosen' });
+    t.setProperties({ 'checkbox-mode': 'independent', 'selected-node-class': 'chosen' });
     return { mode: t.checkboxMode, cls: t.selectedNodeClass };
   });
   expect(props).toEqual({ mode: 'independent', cls: 'chosen' });
@@ -113,12 +113,12 @@ test('setAttributes applies a batch at once (settled on return)', async ({ page 
   await expect(nodeByPath(page, '1.1').locator('.wtv__checkbox').first()).not.toBeChecked();
 });
 
-test('setAttributes({ nodes }) goes through the inputs: a later write keeps the new nodes (the old public update() lost them)', async ({ page }) => {
+test('setProperties({ nodes }) goes through the inputs: a later write keeps the new nodes (the old public update() lost them)', async ({ page }) => {
   await load(page);
-  expect(await page.evaluate(() => typeof (window as any).fixture.tree.setAttributes)).toBe('function');
+  expect(await page.evaluate(() => typeof (window as any).fixture.tree.setProperties)).toBe('function');
   await page.evaluate(() => {
     const t = (window as any).fixture.tree;
-    t.setAttributes({ nodes: [{ id: 9, path: '9', name: 'Nine' }] });
+    t.setProperties({ nodes: [{ id: 9, path: '9', name: 'Nine' }] });
   });
   await expect(nodeByPath(page, '9')).toBeVisible();
   await page.evaluate(() => { (window as any).fixture.tree.searchTerm = ''; });
@@ -127,7 +127,7 @@ test('setAttributes({ nodes }) goes through the inputs: a later write keeps the 
   await expect(nodeByPath(page, '1')).toHaveCount(0);
 });
 
-test('core hooks stay protected in the published manifest (C-CA-14: the public batch write is setAttributes())', () => {
+test('core hooks stay protected in the published manifest (C-CA-14: the public batch write is setProperties())', () => {
   const manifest = JSON.parse(readFileSync(new URL('../custom-elements.json', import.meta.url), 'utf8'));
   const element = manifest.modules
     .flatMap((m: { declarations?: { name: string; members?: { name: string; privacy?: string }[] }[] }) => m.declarations ?? [])
@@ -136,8 +136,8 @@ test('core hooks stay protected in the published manifest (C-CA-14: the public b
   const member = (name: string) => element.members.find((m: { name: string }) => m.name === name);
   expect(['update', 'reinit', 'connect', 'disconnect', 'destroyCallback', 'createController']
     .filter((n) => member(n) && member(n).privacy !== 'protected')).toEqual([]);
-  expect(member('setAttributes')?.privacy ?? 'public').toBe('public');
-  expect(member('setAttributes')).toBeDefined();
+  expect(member('setProperties')?.privacy ?? 'public').toBe('public');
+  expect(member('setProperties')).toBeDefined();
 });
 
 test.describe('enum inputs', () => {

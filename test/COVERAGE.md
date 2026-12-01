@@ -208,7 +208,7 @@ drag is core `createPointerDrag`, driven by pointer events), so they run in Chro
 | Attribute removal resets to default (`show-checkboxes`, `selected-node-class`) | ✓ | `attr-reactivity.spec.ts` | `attr-reactivity.html` |
 | Removing `expand-level` resets to roots only (NOTES #14) | ✓ | `attr-reactivity.spec.ts` | `attr-reactivity.html` |
 | Removing number / boolean attributes resets to the engine default (loading, virtual-scroll, virtual-scroll-overscan, context-menu-x-offset; NOTES #14 follow-up) | ✓ | `attr-reactivity.spec.ts` | `attr-reactivity.html` |
-| `setAttributes` batch; `setAttributes({ nodes })` survives a later write (the old public `update()` lost it) | ✓ | `attr-reactivity.spec.ts` | `attr-reactivity.html` |
+| `setProperties` batch; `setProperties({ nodes })` survives a later write (the old public `update()` lost it) | ✓ | `attr-reactivity.spec.ts` | `attr-reactivity.html` |
 | Enum getters read the engine default when unset; `drag-drop-mode` refuses an unknown mode (`input-rejected`) | ✓ | `attr-reactivity.spec.ts` | `attr-reactivity.html` |
 | Treeview converters: `tooltip-delay` (integer attr / `{ show, hide }` prop, invalid refused), `drop-zone-start` (bare number = %, string as-is) | ✓ | `attr-reactivity.spec.ts` | `attr-reactivity.html` |
 | `el.prop = x; el.method()` sees x (NOTES #13; element methods flush first) | ✓ | `attr-reactivity.spec.ts` | `attr-reactivity.html` |

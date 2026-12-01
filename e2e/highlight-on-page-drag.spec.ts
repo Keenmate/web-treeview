@@ -44,7 +44,7 @@ const zoneCenter = (page: Page, id: string): Promise<Pt | null> =>
 const zone = (page: Page, id: string) =>
   page.locator('#' + id).evaluate((el: any) => {
     const z = el.shadowRoot.querySelector('.wtv__empty-zone');
-    return { armed: el.hasAttribute('armed'), isArmed: el.isArmed, state: el.matches(':state(armed)'), zone: !!z, active: !!z?.classList.contains('wtv__empty-zone--active') };
+    return { attr: el.hasAttribute('drop-active'), isDropActive: el.isDropActive, state: el.matches(':state(drop-active)'), zone: !!z, active: !!z?.classList.contains('wtv__empty-zone--active') };
   });
 
 async function startDrag(page: Page) {
@@ -54,36 +54,36 @@ async function startDrag(page: Page) {
   await moveTo(page, leaf, 1);
   await page.mouse.down();
   await moveTo(page, { x: leaf.x + 40, y: leaf.y + 40 });
-  await pollWhileHolding(page, async () => (await zone(page, 'armed')).armed).toBe(true);
+  await pollWhileHolding(page, async () => (await zone(page, 'armed')).attr).toBe(true);
 }
 
-test('a node drag anywhere arms the opted-in empty tree: armed attr + :state(armed) + its drop zone', async ({ page }) => {
+test('a node drag anywhere makes the opted-in empty tree drop-active: drop-active attr + :state(drop-active) + its drop zone', async ({ page }) => {
   await loadFixture(page, PAGE);
-  expect(await zone(page, 'armed')).toMatchObject({ armed: false, isArmed: false, zone: false });
+  expect(await zone(page, 'armed')).toMatchObject({ attr: false, isDropActive: false, zone: false });
   await startDrag(page);
-  await pollWhileHolding(page, () => zone(page, 'armed')).toEqual({ armed: true, isArmed: true, state: true, zone: true, active: false });
-  // not opted in → nothing; drag-drop-mode="none" → never armed
-  expect(await zone(page, 'plain')).toMatchObject({ armed: false, zone: false });
-  expect(await zone(page, 'locked')).toMatchObject({ armed: false, zone: false });
+  await pollWhileHolding(page, () => zone(page, 'armed')).toEqual({ attr: true, isDropActive: true, state: true, zone: true, active: false });
+  // not opted in → nothing; drag-drop-mode="none" → never drop-active
+  expect(await zone(page, 'plain')).toMatchObject({ attr: false, zone: false });
+  expect(await zone(page, 'locked')).toMatchObject({ attr: false, zone: false });
   await page.mouse.up();
 });
 
-test('over the zone it is engaged; back on the page it stays armed; the drop / release disarms', async ({ page }) => {
+test('over the zone it is engaged; back on the page it stays drop-active; the drop / release clears it', async ({ page }) => {
   await startDrag(page);
   await moveTo(page, (await zoneCenter(page, 'armed'))!, 10);
-  await pollWhileHolding(page, () => zone(page, 'armed')).toMatchObject({ armed: true, zone: true, active: true });
+  await pollWhileHolding(page, () => zone(page, 'armed')).toMatchObject({ attr: true, zone: true, active: true });
   await moveTo(page, await center(page, '#gutter'));
-  await pollWhileHolding(page, () => zone(page, 'armed')).toMatchObject({ armed: true, zone: true, active: false });
+  await pollWhileHolding(page, () => zone(page, 'armed')).toMatchObject({ attr: true, zone: true, active: false });
   await page.mouse.up();
-  await expect.poll(async () => (await zone(page, 'armed')).armed).toBe(false);
-  expect(await zone(page, 'armed')).toMatchObject({ isArmed: false, zone: false });
+  await expect.poll(async () => (await zone(page, 'armed')).attr).toBe(false);
+  expect(await zone(page, 'armed')).toMatchObject({ isDropActive: false, zone: false });
 });
 
-test('switching highlight-on-page-drag off mid-drag disarms at once', async ({ page }) => {
+test('switching highlight-on-page-drag off mid-drag clears drop-active at once', async ({ page }) => {
   await startDrag(page);
-  expect((await zone(page, 'armed')).armed).toBe(true);
+  expect((await zone(page, 'armed')).attr).toBe(true);
   await page.locator('#armed').evaluate((el: any) => { el.shouldHighlightOnPageDrag = false; });
-  await expect.poll(async () => (await zone(page, 'armed')).armed).toBe(false);
+  await expect.poll(async () => (await zone(page, 'armed')).attr).toBe(false);
   await page.mouse.up();
 });
 

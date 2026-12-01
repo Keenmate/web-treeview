@@ -2,7 +2,7 @@ import { createLabels, createLabelsView, type Labels, type LabelsView } from '@k
 import { DEFAULT_LABELS, type TreeViewLabels } from './labels';
 import { TreeViewState } from './controller/tree-view-state';
 import type { TreeLoggers } from './logger';
-import type { TreeViewStateOptions, NodeRef, NodeDropContext, NodeRenderContext, NodeTransformContext } from './controller/types';
+import type { TreeViewStateOptions, NodeRef, NodeDropContext, ExternalDragOverContext, NodeRenderContext, NodeTransformContext } from './controller/types';
 import type { TreeViewRenderer, RendererConfig, ContainerSize } from './renderer/types';
 import type { RenderStats } from './renderer/render-coordinator';
 import { DomRenderer } from './renderer/dom-renderer';
@@ -30,9 +30,9 @@ import type {
   DropDeniedLabelContext,
 } from './interaction';
 import type { SearchOptions } from 'flexsearch';
-import { adoptStyles, ICON_CSS, renderIcon, type RenderIconCallback, announce, withComponentContext, createControllerFacade, renderLoader, type RenderLoaderCallback, type SlotResult, runBeforeCallback, runBeforeCallbackEager, runBeforeCallbackSync, type BeforeCallbackResult } from '@keenmate/web-components-core';
+import { adoptStyles, ICON_CSS, renderIcon, type RenderIconCallback, announce, withComponentContext, createControllerFacade, renderLoader, type RenderLoadingCallback, type SlotResult, runBeforeCallback, runBeforeCallbackEager, runBeforeCallbackSync, type BeforeCallbackResult } from '@keenmate/web-components-core';
 import { resolveMenuEntries, runAction, type ResolvedActionItem } from '@keenmate/web-components-core/actions';
-import { menuPresentationOptions } from '@keenmate/web-components-core/menu';
+import { getMenuPresentationOptions } from '@keenmate/web-components-core/menu';
 import { withEngineDefaults } from './inputs';
 
 /** Built-in menu actions that change the data — greyed out and inert while `isReadonly`. */
@@ -313,9 +313,16 @@ export class TreeViewEngine<T = any> {
   /** The overlay loader drawer: core `renderLoader` with the instance hook (else the page
    *  hook, else the default `.wtv__loader`). Stable identity per hook (the renderer redraws on change). */
   private defaultLoaderDrawer: ((container: HTMLElement, label: string) => () => void) | null = null;
-  private loaderDrawer(src: RenderLoaderCallback | null | undefined): (container: HTMLElement, label: string) => () => void {
-    const make = (hook: RenderLoaderCallback | null) => (container: HTMLElement, label: string) =>
-      renderLoader(this.hostElement(), container, 'overlay', { prefix: 'wtv', label, renderLoadingCallback: hook });
+  private loaderDrawer(src: RenderLoadingCallback | null | undefined): (container: HTMLElement, label: string) => () => void {
+    const make = (hook: RenderLoadingCallback | null) => (container: HTMLElement, label: string) =>
+      renderLoader(this.hostElement(), container, 'overlay', {
+        prefix: 'wtv',
+        label,
+        renderLoadingCallback: hook,
+        labels: (this.labelsView ??= createLabelsView(this.labels)),
+        isReadonly: this.isReadonly(),
+        isDisabled: !!this.options.isDisabled,
+      });
     if (typeof src !== 'function') return (this.defaultLoaderDrawer ??= make(null));
     return this.wrap(src, 'loader', make);
   }
@@ -390,7 +397,7 @@ export class TreeViewEngine<T = any> {
     return runAction({
       detail,
       beforeActionCallback: this.options.beforeActionCallback,
-      emitAction: (d) => this.options.onAction?.(d),
+      dispatchAction: (d) => this.options.onAction?.(d),
       runBuiltIn: (d) => this.runBuiltInAction(d.action, ctx.node),
     });
   }
@@ -938,9 +945,9 @@ export class TreeViewEngine<T = any> {
     this.renderer.updateConfig(isChanged ? { isDisabled, renderContextVersion: ++this.renderContextVersion } : { isDisabled });
   }
 
-  /** `highlight-on-page-drag` armed state — an armed empty tree shows its drop zone. */
-  setArmed(isArmed: boolean): void {
-    this.engine.setArmed(isArmed);
+  /** `highlight-on-page-drag` drop-active state — a drop-active empty tree shows its drop zone. */
+  setDropActive(isDropActive: boolean): void {
+    this.engine.setDropActive(isDropActive);
   }
 
   /** The host was re-attached: restart what {@link deactivate} stopped. Idempotent. */
@@ -1041,6 +1048,8 @@ export class TreeViewEngine<T = any> {
       touchDragDelay: o.touchDragDelay,
       shouldIndicateUndraggable: o.shouldIndicateUndraggable,
       isTreeDropZoneEnabled: o.isTreeDropZoneEnabled,
+      isExternalDropEnabled: o.isExternalDropEnabled,
+      getIsExternalDropAllowedCallback: this.wrap(o.getIsExternalDropAllowedCallback, 'externalDrop', (f) => (engineCtx: ExternalDragOverContext<T>) => f(this.ctx(engineCtx))),
 
       onRenderStart: this.wrap(o.onRenderStart, 'renderStart', (f) => () => f(this.ctx({}))),
       onRenderProgress: this.wrap(o.onRenderProgress, 'renderStats', (f) => (stats: RenderStats) =>
@@ -1076,6 +1085,7 @@ export class TreeViewEngine<T = any> {
         internalGate(await runBeforeCallback(f, this.ctx(engineCtx), 'beforeDropCallback'))),
       beforeDragStartCallback: this.eagerGate(o.beforeDragStartCallback, 'beforeDragStartCallback'),
       onNodeDrop: this.nodeDropBridge,
+      onExternalDrop: this.event(o.onExternalDrop),
       onNodeDragDenied: this.event(o.onNodeDragReject),
       onNodeDropDenied: this.nodeDropDeniedBridge,
       // Keydown: the public hook vetoes with `false`; the engine's internal one suppresses with `true`.
@@ -1162,7 +1172,7 @@ export class TreeViewEngine<T = any> {
       contextMenuItemDefaults: (item, ctx) => this.menuItemDefaults(item, ctx),
       activateContextMenuItem: (item, ctx, trigger, event) => this.activateMenuItem(item, ctx, trigger, event),
       // Read at every open: <web-treeview> supplies its live effective config; standalone = these options.
-      menuPresentationOptions: () => this.options.getMenuPresentationOptions?.() ?? menuPresentationOptions(this.options),
+      menuPresentationOptions: () => this.options.getMenuPresentationOptions?.() ?? getMenuPresentationOptions(this.options),
       openLayer: o.openLayer,
       onContainerResize: (size, deviceClass) => {
         this.lastContainerSize = { width: size.width, height: size.height };

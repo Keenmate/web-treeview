@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [2.0.0-rc07] - 2026-11-03
 
+### Added — drops from outside the tree: `enable-external-drop` + `external-drop` (2026-11-30, = svelte-treeview)
+
+- The tree's drag is a pointer drag, which never leaves its page — and nothing from outside could be dropped on a tree. `enable-external-drop` (`isExternalDropEnabled`, default off) accepts native browser drops: files from the desktop, text, a link or HTML from another page or app. The `external-drop` event (twin `onExternalDrop`) carries `{ target, position, external: { types, files, data }, event }` (`target` null = the tree root; `data` = every non-file type's string) — the library inserts nothing. The drop lands on the node under the pointer (its allowed positions apply, floating pads too), else the tree root; the usual glow / pads / empty-zone visuals show while dragging over. The `getIsExternalDropAllowedCallback(ctx)` property can refuse by target or type (only `ctx.types` is known before the drop). Off with `drag-drop-mode="none"`, disabled or read-only. New types `ExternalDropData`, `ExternalDragOverContext`, `ExternalDropContext`, `ExternalDropEventDetail`. e2e `external-drop.spec.ts` + `test/external-drop.html`.
+
+### Changed — core `^1.0.0-rc28` (was rc25) (2026-11-30)
+
+- `el.setAttributes(props)` → **`el.setProperties(props)`** (core rc26; same batch, same return value).
+- The `highlight-on-page-drag` state is **`drop-active`** (core rc26, = web-dropzone): the `drop-active` attribute + `:state(drop-active)` (was `armed`), `el.isArmed` → **`el.isDropActive`**, tokens `--wtv-drop-placeholder-bg-armed` / `-border-color-armed` → **`--wtv-drop-placeholder-bg-drop-active`** / **`-border-color-drop-active`**. svelte-treeview renamed its mirror the same way.
+- Re-exports: `getMenuChildren` → **`loadMenuChildren`**, type `RenderLoaderCallback` → **`RenderLoadingCallback`**.
+- The loader hook's ctx (`renderLoadingCallback`, instance or page-wide) carries `labels`, `isReadonly` and `isDisabled`, like the other render callbacks.
+- From core, no code change here: a hovered node tooltip hides when a scroll moves its row; the phone context-menu sheet is modal; a label key with no text anywhere shows the key instead of nothing.
+- Internal: the core renames adopted — `KeyChord.is*Pressed` (key-bindings.ts), `createSelection` mode `'multiple'` + `onSelectionChange`, `animateOut` `afterExitCallback`, `createPointerDrag` `beforeStartCallback` / `onDragMove` / `onDragCancel`, `runAction` `dispatchAction`, `renderLoader` state options, `getEngineConfig()`, `layer.reconcileTheme()`, `createMenuPresentationInputs()` / `getMenuPresentationOptions()`, `setDropActiveState()`. Manifests regenerated (they now also list `controller`, `on()` and `isLoggingEnabled`).
+
+### Changed — the package ships only this version's release notes (2026-11-30, rulebook C-RN-8)
+
+- `package.json` `files` lists `release-notes/2.0.0-rc07.md` instead of the whole `release-notes` folder. `/publish` step 2 now says to point that entry at the version being published (`.claude/commands/publish.md`, copied from the canonical publish-command spec — rulebook C-PC-12).
+
+### Fixed — a cross-tree drop's `source.parent` / `source.siblings` came from the wrong tree (2026-11-30, both libraries)
+
+- For a node dragged in from another tree, `node-drop`'s `source.parent` and `source.siblings` were looked up by path in the **target** tree — `null` / `[]`, or the target's own nodes when it has the same paths. They are now built by the tree that owns the node (through the tree registry), like `dragged[]` already was. svelte-treeview's `ctx.dragged[]` had the same problem and is fixed the same way. Guarded by e2e `drag-cross-tree.spec.ts` (A-File and B-File share path 1.1).
+- How event refs behave is now documented (usage.md → "Event refs are live"): they are the tree's own nodes, not copies — read them during the callback, change data through `updateNode()` / `moveNode()` / `removeNode()`, and keep the `path` (or your id) rather than the node.
+- examples-drag-drop.html DD08: the pantry demo no longer says a cross-tree ref has `node = null`; it reads the basket node from the ref.
+
+### Docs — `allow-copy` describes what it does (2026-11-30)
+
+- The attribute was described as "Allow the copy clipboard operation", but it only turns on Ctrl+drag copying; the clipboard copy (Ctrl+C, the `copy` menu action) never depended on it. The description now says so (inputs.ts → custom-elements.json, web-types.json, vscode.html-custom-data.json).
+
 ### Removed — unused drag-over / drop-validity classes (2026-11-30, both libraries)
 
 - `.wtv__node-content--drag-over`, `--drop-valid` and `--drop-invalid` were styled but never applied by the tree, so they did nothing. Removed with the variables only they read: `--wtv-drag-over-border`, `--wtv-drag-over-glow-bg`, `--wtv-drop-valid-border-color`, `--wtv-drop-invalid-bg`, `--wtv-drop-invalid-border-color`. The drop-target look is `dragOverNodeClass` (`--dragover-highlight` / `--dragover-glow`) and the glow / floating drop zones; `--wtv-drop-valid-bg` stays (`--wtv-drag-over-bg` falls back to it).

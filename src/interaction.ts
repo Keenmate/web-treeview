@@ -19,6 +19,8 @@ import type {
   NodeRenderContext,
   NodeDragContext,
   NodeDropContext,
+  ExternalDragOverContext,
+  ExternalDropContext,
   NodeCopyContext,
   NodeCutContext,
   NodeDeleteContext,
@@ -328,6 +330,10 @@ export type NodeEventDetail<T = any> = NodeRef<T> & TreeViewContext<T>;
 export type NodeDragEventDetail<T = any> = NodeDragContext<T> & TreeViewContext<T>;
 /** `node-drop`. */
 export type NodeDropEventDetail<T = any> = NodeDropContext<T> & TreeViewContext<T>;
+/** `external-drop` — something from outside the tree was dropped on it (`enable-external-drop`). */
+export type ExternalDropEventDetail<T = any> = ExternalDropContext<T> & TreeViewContext<T>;
+/** ctx of `getIsExternalDropAllowedCallback`. */
+export type ExternalDragOverCallbackContext<T = any> = ExternalDragOverContext<T> & TreeViewContext<T>;
 /** `node-copy`. */
 export type NodeCopyEventDetail<T = any> = NodeCopyContext<T> & TreeViewContext<T>;
 /** `node-cut`. */

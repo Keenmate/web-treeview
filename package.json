@@ -32,7 +32,7 @@
     "dist",
     "src/css",
     "component-variables.manifest.json",
-    "release-notes",
+    "release-notes/2.0.0-rc07.md",
     "custom-elements.json",
     "web-types.json",
     "vscode.html-custom-data.json",
@@ -119,7 +119,7 @@
     "url": "https://github.com/KeenMate/web-treeview/issues"
   },
   "dependencies": {
-    "@keenmate/web-components-core": "^1.0.0-rc25",
+    "@keenmate/web-components-core": "^1.0.0-rc28",
     "flexsearch": "^0.8.212"
   },
   "devDependencies": {

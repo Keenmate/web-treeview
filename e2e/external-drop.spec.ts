@@ -1,9 +1,10 @@
-import { test, expect, type Page, type Locator, loadFixture } from './fixtures';
+import { test, expect, type Page, type Locator, loadFixture, getRecordedTimeline, setProperty } from './fixtures';
 
 /**
  * enable-external-drop (/test/external-drop.html; svelte-treeview has the same spec): native drops
  * from OUTSIDE the tree. Chromium builds a real DataTransfer (text, a link, a File) and the test
  * dispatches dragover / drop at a point of a row — what a drag from the desktop or another page does.
+ * The page records `#tree`'s `external-drop` events and `#empty`'s `onExternalDrop` calls.
  */
 
 const PAGE = 'external-drop';
@@ -11,7 +12,11 @@ const PAGE = 'external-drop';
 const tree = (page: Page) => page.locator('#tree');
 const row = (page: Page, path: string) =>
   tree(page).locator(`.wtv__node[data-tree-path="${path}"] > .wtv__node-row .wtv__node-content`).first();
-const drops = async (page: Page) => JSON.parse((await page.locator('#drops').textContent()) || '[]');
+/** Every drop the page recorded, in order: the event's detail or the twin call's argument. */
+const drops = async (page: Page) =>
+  (await getRecordedTimeline(page)).map((entry: any) => (entry.kind === 'event' ? entry.detail : entry.args[0]));
+const setFilesOnly = (page: Page, isFilesOnly: boolean) =>
+  page.evaluate((v) => { (window as any).fixture.isFilesOnly = v; }, isFilesOnly);
 
 type Payload = { text?: string; uri?: string; file?: { name: string; body: string } };
 
@@ -46,7 +51,6 @@ async function nativeDrag(target: Locator, fx: number, fy: number, payload: Payl
 
 test.beforeEach(async ({ page }) => {
   await loadFixture(page, PAGE);
-  await expect(row(page, '1.1')).toBeVisible();
 });
 
 test('a text + link drop on a folder lands as its child: external-drop gets target, position and the data', async ({ page }) => {
@@ -86,7 +90,7 @@ test("a node's allowed positions apply: a file row takes only before / after", a
   expect(d.map((x: any) => `${x.target}:${x.position}`)).toEqual(['2:after', '2:before']);
 });
 
-test('a node that refuses drops is not a target; an empty tree / empty area lands at the root', async ({ page }) => {
+test('a node that refuses drops is not a target; an empty tree / empty area lands at the root (the onExternalDrop twin)', async ({ page }) => {
   expect(await nativeDrag(row(page, '3'), 0.5, 0.5, { text: 'no' }, true)).toBe(false);
   expect(await nativeDrag(page.locator('#empty'), 0.5, 0.5, { text: 'root' }, true)).toBe(true);
   expect(await drops(page)).toEqual([
@@ -95,24 +99,24 @@ test('a node that refuses drops is not a target; an empty tree / empty area land
 });
 
 test('getIsExternalDropAllowedCallback gates by type; disabled and drag-drop-mode="none" refuse', async ({ page }) => {
-  await page.evaluate(() => (window as any).__ext.setFilesOnly(true));
+  await setFilesOnly(page, true);
   expect(await nativeDrag(row(page, '1'), 0.8, 0.5, { text: 'text only' }, true)).toBe(false);
   expect(await nativeDrag(row(page, '1'), 0.8, 0.5, { file: { name: 'a.txt', body: 'a' } }, true)).toBe(true);
-  await page.evaluate(() => (window as any).__ext.setFilesOnly(false));
+  await setFilesOnly(page, false);
 
-  await page.evaluate(() => (window as any).__ext.setDisabled(true));
+  await setProperty(tree(page), 'isDisabled', true);
   await expect(tree(page).locator('.wtv__container')).toHaveClass(/wtv__container--disabled/);
   expect(await nativeDrag(row(page, '1'), 0.8, 0.5, { text: 'x' }, true)).toBe(false);
-  await page.evaluate(() => (window as any).__ext.setDisabled(false));
+  await setProperty(tree(page), 'isDisabled', false);
 
-  await page.evaluate(() => (window as any).__ext.setMode('none'));
+  await setProperty(tree(page), 'dragDropMode', 'none');
   expect(await nativeDrag(row(page, '1'), 0.8, 0.5, { text: 'x' }, true)).toBe(false);
 
   expect((await drops(page)).map((x: any) => x.files)).toEqual([['a.txt:1']]);
 });
 
 test('floating drop zones: the pads show over the hovered row and a drop on a pad takes its position', async ({ page }) => {
-  await page.evaluate(() => (window as any).__ext.setFloating(true));
+  await setProperty(tree(page), 'dropZoneMode', 'floating');
   expect(await nativeDrag(row(page, '1'), 0.8, 0.5, { text: 'pad' }, false)).toBe(true);
   const pad = page.locator('.wtv__drop-zone--after').first();
   await expect(pad).toBeVisible();

@@ -154,6 +154,8 @@ drag is core `createPointerDrag`, driven by pointer events), so they run in Chro
 | Multi-drag top-level absorption — child + after drop (NOTES #5, closed) | ✓ | `drag-drop.spec.ts` | `drag-drop.html` |
 | Cross-tree absorption: move carries top-level paths only, Ctrl copy-drop no duplicates (NOTES #5) | ✓ | `drag-cross-tree.spec.ts` | `drag-cross-tree.html?multi` |
 | Cross-tree `dragged` refs resolve to the source nodes (NOTES #26) | ✓ | `drag-cross-tree.spec.ts` | `drag-cross-tree.html?multi` |
+| Cross-tree `source.parent` / `siblings` come from the source tree (paths shared with the target) | ✓ | `drag-cross-tree.spec.ts` | `drag-cross-tree.html` |
+| `enable-external-drop`: native drops from outside (text, links, files) → `external-drop` / `onExternalDrop`; allowed positions, refusing nodes, root drop, `getIsExternalDropAllowedCallback`, disabled, `drag-drop-mode="none"`, floating pads | ✓ | `external-drop.spec.ts` | `external-drop.html` |
 | `isDropAllowed=false`, `drag-drop-mode` self/cross | ✓ | `drag-drop.spec.ts` | `drag-drop.html` |
 | Esc during drag restores selection | ✓ | `drag-esc-cancel.spec.ts` | `drag-esc-cancel.html` |
 | Touch drag via core `createPointerDrag` (ghost in a core `.km-layer`, `pointer-events: none`, highlight, drop; a move before the long press = no drag; Escape cancels; `touchDragDelay` set live) | ✓ | `touch-drag.spec.ts` | `drag-drop.html` |

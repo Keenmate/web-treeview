@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [2.0.0-rc07] - 2026-11-03
 
+### Internal (2026-12-01)
+
+- core ^1.0.0-rc29
+
 ### Fixed — resetting a callback with `undefined` kept the old one (2026-12-01)
 
 - `el.sortCallback = undefined` (reset to the default) left the custom sort in place — only `null` cleared it. The element forwarded an unset callback to the engine as `undefined`, which `setOptions` reads as "unchanged". Every callback the element forwards now goes as `null` when unset, and the tree's rebuild check treats `null` and unset as the same, so re-sending "no callback" doesn't rebuild the tree. e2e `sorting.spec.ts` ("resetting it (undefined or null)").

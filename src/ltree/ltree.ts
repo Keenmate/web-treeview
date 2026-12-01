@@ -1862,11 +1862,6 @@ export function createLTree<T>(
 		 * @returns Object with success status and count of removed nodes
 		 */
 		removeBranch(path: string, options?: RemoveBranchOptions): RemoveBranchResult<T> {
-			// The pre-rc07 boolean `keepParent` still works — a JS caller passing `true` must not lose the node too.
-			if (typeof options === 'boolean') {
-				dataLog().warn('removeBranch(path, boolean) is deprecated — use removeBranch(path, { shouldKeepParent })');
-				options = { shouldKeepParent: options };
-			}
 			const shouldKeepParent = !!options?.shouldKeepParent;
 			this._scheduleRefilter();
 			const node = index.get(path);

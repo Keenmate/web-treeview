@@ -123,7 +123,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed — `removeNode(path)`, `removeBranch(path, { shouldKeepParent })` (2026-11-24)
 
-- `removeNode(path)` — its second parameter `includeDescendants` is gone: it never did anything (the node always left with its whole subtree). `removeBranch(path, options?)` takes `RemoveBranchOptions` `{ shouldKeepParent? }` instead of a bare boolean `keepParent` (no positional booleans — svelte-treeview REVIEW-2026-11-19 §2b); a boolean still works and logs a deprecation warning, so a JS caller passing `true` keeps the node instead of losing it. Same in svelte-treeview.
+- `removeNode(path)` — its second parameter `includeDescendants` is gone: it never did anything (the node always left with its whole subtree). `removeBranch(path, options?)` takes `RemoveBranchOptions` `{ shouldKeepParent? }` instead of a bare boolean `keepParent` (no positional booleans — svelte-treeview REVIEW-2026-11-19 §2b). A boolean is not accepted (no deprecated aliases in a major): `removeBranch(path, true)` → `removeBranch(path, { shouldKeepParent: true })`. Same in svelte-treeview.
 
 ### Internal — handler names (2026-11-24)
 

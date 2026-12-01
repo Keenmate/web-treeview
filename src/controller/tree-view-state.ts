@@ -46,7 +46,7 @@ import { withEngineDefaults } from '../inputs';
 import { isTypingTarget, matchesShortcut } from '@keenmate/web-components-core/actions';
 import { openTreeLayer, type TreeLayerOpener } from '../renderer/layers';
 import type { Layer } from '@keenmate/web-components-core/positioning';
-import { animateOut, computeVirtualRange, createSelection, findScrollContainer, isRtl, readAnimationMs, scrollContainerToBox, scrollIntoContainer, type AnimateOutHandle, type VirtualRange } from '@keenmate/web-components-core';
+import { animateOut, computeVirtualRange, createSelection, findScrollContainer, getEnvironment, isRtl, readAnimationMs, scrollContainerToBox, scrollIntoContainer, type AnimateOutHandle, type VirtualRange } from '@keenmate/web-components-core';
 import type {
   NodeCallbacks,
   NodeConfig,
@@ -115,17 +115,25 @@ const NAV_PAGE_SIZE = 10;
 
 /**
  * The built-in clipboard / delete shortcuts, in core `/actions` syntax (`matchesShortcut`).
- * Ctrl AND Cmd (Meta) on every platform, plus the classic CUA aliases
- * (Ctrl+Insert copy · Shift+Delete cut · Shift+Insert paste).
+ * `Mod` = ⌘ on Apple platforms, Ctrl elsewhere, plus the classic CUA aliases
+ * (Ctrl+Insert copy · Shift+Delete cut · Shift+Insert paste). A Mac keyboard's "delete" key
+ * sends Backspace, hence Mod+Backspace (⌘⌫, = Finder) next to Delete.
  */
 const TREE_SHORTCUTS = {
-  copy: ['Ctrl+C', 'Meta+C', 'Ctrl+Insert'],
-  cut: ['Ctrl+X', 'Meta+X', 'Shift+Delete'],
-  paste: ['Ctrl+V', 'Meta+V', 'Shift+Insert'],
-  delete: ['Delete'],
+  copy: ['Mod+C', 'Ctrl+Insert'],
+  cut: ['Mod+X', 'Shift+Delete'],
+  paste: ['Mod+V', 'Shift+Insert'],
+  delete: ['Delete', 'Mod+Backspace'],
   cancelCut: ['Escape']
 } as const satisfies Record<string, readonly string[]>;
 type TreeShortcutCommand = keyof typeof TREE_SHORTCUTS;
+
+/** A copy-drag's modifier: Option on Apple platforms (Finder; Ctrl+press there is the secondary
+ *  click), Ctrl elsewhere. = svelte-treeview. */
+function isCopyModifierPressed(event: { ctrlKey: boolean; altKey: boolean } | null | undefined): boolean {
+  if (!event) return false;
+  return getEnvironment().isApple ? event.altKey : event.ctrlKey;
+}
 
 export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
   // ── LTree instance ──────────────────────────────────────────────────
@@ -5225,7 +5233,7 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
     event: PointerEvent
   ): Promise<boolean> {
     let operation: DropOperation = 'move';
-    if (this._isCopyAllowed && event?.ctrlKey) {
+    if (this._isCopyAllowed && isCopyModifierPressed(event)) {
       operation = 'copy';
     }
 
@@ -5466,7 +5474,7 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
     this._draggedPaths = placementManifest;
     setDragSet(this._treeId, draggedRefs.map((r) => r.path), placementManifest);
     this._pointerDragState.isDragging = true;
-    this._pointerOperation = this._isCopyAllowed && event.ctrlKey ? 'copy' : 'move';
+    this._pointerOperation = this._isCopyAllowed && isCopyModifierPressed(event) ? 'copy' : 'move';
     this.createGhostElement(node, x, y);
     this.nodeDragStartCb?.({ ...this.nodeRef(node), event, dragged: draggedRefs });
 
@@ -5502,7 +5510,7 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
     if (!this._pointerDragState.isDragging || !this._draggedNode) return; // a denied hold: nothing moves
     if (event) {
       this._lastPointerEvent = event;
-      this._pointerOperation = this._isCopyAllowed && event.ctrlKey ? 'copy' : 'move';
+      this._pointerOperation = this._isCopyAllowed && isCopyModifierPressed(event) ? 'copy' : 'move';
     }
     this._placeGhost(x, y);
     const hit = this._resolveDropTarget(target);
@@ -5555,7 +5563,7 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
       this._endPointerDrag();
       return;
     }
-    this._pointerOperation = this._isCopyAllowed && event.ctrlKey ? 'copy' : 'move';
+    this._pointerOperation = this._isCopyAllowed && isCopyModifierPressed(event) ? 'copy' : 'move';
     this.removeGhostElement();
     const hit = this._resolveDropTarget(target);
     const hover = this._hoverState;

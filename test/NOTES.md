@@ -698,3 +698,18 @@ drag A onto B-Folder → `window.lastDrop.dragged` = `['B-Folder', undefined]`.
 
 **Test status:** `drag-cross-tree.spec.ts` "the cross-tree dragged refs carry
 the SOURCE nodes" — passing (was `test.fail`).
+
+## 27. Playwright WebKit on Windows is taken for macOS — open (fixed in core, arrives with core 1.0.0)
+
+**Where:** core rc29 `/environment` `detectOS()` reads the user agent first; Playwright's WebKit
+on Windows reports a Mac UA (`Macintosh … Safari`) with `navigator.platform` `Win32`.
+
+**Symptom:** since the shortcuts use core `Mod` and a copy-drag reads Option on Apple
+(2026-12-01), WebKit on Windows expects ⌘ / Option: `Ctrl+A`, `Ctrl+C`, the
+`ControlOrMeta+Backspace` delete and the Ctrl copy-drags fail on WebKit only.
+
+**Where it bites users:** a browser whose UA claims Mac on another OS (WebKit builds, UA
+spoofing) gets the Mac modifiers.
+
+**Fix:** core 388aa47 checks `navigator.platform` before the UA (+ the page setting
+`window.components.os`, 2aa5627) — in core 1.0.0. Re-run the WebKit suite after the bump.

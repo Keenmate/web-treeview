@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [2.0.0-rc07] - 2026-11-03
 
+### Changed — shortcuts use the platform's modifier: Ctrl, or ⌘ / Option on macOS (2026-12-01, = svelte-treeview)
+
+- Copy / cut / paste and select-all are core `Mod` shortcuts: `Mod+C` / `Mod+X` / `Mod+V` / `Mod+A` = ⌘ on Apple platforms, Ctrl elsewhere. Before, Ctrl **and** Meta worked everywhere — Ctrl+C copied on a Mac and Win+C was claimed on Windows. The CUA aliases (Ctrl+Insert, Shift+Insert, Shift+Delete) stay.
+- Delete also answers to `Mod+Backspace` (⌘⌫, like Finder): a Mac keyboard's "delete" key sends Backspace, so the tree's Delete needed Fn.
+- A copy-drag (`allow-copy`) reads Option on Apple platforms (Finder's copy modifier; Ctrl+press there is the secondary click), Ctrl elsewhere.
+
 ### Internal (2026-12-01)
 
 - core ^1.0.0-rc29

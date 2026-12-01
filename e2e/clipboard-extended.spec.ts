@@ -43,6 +43,15 @@ test.describe('Built-in Delete', () => {
     await expect(page.getByTestId('del-log')).toContainText('deleted Notes.txt');
   });
 
+  test('Mod+Backspace deletes too (⌘⌫ — a Mac keyboard\'s "delete" key sends Backspace)', async ({ page }) => {
+    await goto(page);
+    await nodeContent(nodeAt(page, '1.2')).click();
+    await page.keyboard.press('ControlOrMeta+Backspace');
+
+    await expect(nodeAt(page, '1.2')).toHaveCount(0);
+    await expect(page.getByTestId('del-log')).toContainText('deleted Notes.txt');
+  });
+
   test('removeNodes() API removes a subtree silently (no beforeDeleteCallback, no node-delete)', async ({ page }) => {
     await goto(page);
     await page.getByText('beforeDelete → block').click();

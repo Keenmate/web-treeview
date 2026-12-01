@@ -847,8 +847,8 @@ export class DomRenderer<T = any> implements TreeViewRenderer<T> {
       return;
     }
 
-    // Ctrl/Cmd+A selects every node.
-    if (matchesShortcut(event, 'Ctrl+A') || matchesShortcut(event, 'Meta+A')) {
+    // Mod+A (Ctrl+A, ⌘A on Apple) selects every node.
+    if (matchesShortcut(event, 'Mod+A')) {
       event.preventDefault();
       this.state.selectAll();
       return;

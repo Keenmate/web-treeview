@@ -6,7 +6,7 @@
 <!-- DD01 · Drag Between Trees -->
 <div class="card">
     <h2>DD01 · Drag Between Trees</h2>
-    <p><strong>Source tree (left):</strong> Drag to reorganize nodes (move). Enable "Allow Ctrl+drag to copy" then hold Ctrl while dragging to copy nodes.
+    <p><strong>Source tree (left):</strong> Drag to reorganize nodes (move). Enable "Allow Ctrl+drag to copy" then hold Ctrl (Option on macOS) while dragging to copy nodes.
         With <code>selection-mode="multiple"</code> (default below), Ctrl/Shift+click multiple nodes and drag any one of them &mdash; the whole selected set moves together.
         <strong>🔒 File C (pinned)</strong> has <code>isDraggable:false</code> &mdash; it shows no grab cursor and won't start a drag.
         Folders accept drops, files don't: <code>getIsDropAllowedCallback</code> reads an <code>isFolder</code> flag on the data
@@ -71,7 +71,7 @@
         </span>
         <label>
             <input type="checkbox" id="ctrl-allow-copy">
-            Allow Ctrl+drag to copy
+            Allow Ctrl+drag (Option on macOS) to copy
         </label>
         <label>
             <input type="checkbox" id="ctrl-show-empty-placeholder" checked>
@@ -550,7 +550,7 @@ tree.renderEmptyZoneCallback = () =&gt; `
             <tr><td><code>wtv__node-content--dragover-highlight</code></td><td>Dragging over a node</td><td>Highlights the drop target with a background color</td></tr>
             <tr><td><code>wtv__node-content--dragover-glow</code></td><td>Dragging over a node</td><td>Alternative glow effect for the drop target</td></tr>
             <tr><td><code>wtv__node-content--glow-before</code> / <code>-after</code> / <code>-child</code></td><td>Glow mode: the resolved drop position</td><td>Top / bottom border glow with an arrow, or a tinted background for a child drop</td></tr>
-            <tr><td><code>wtv__node-content--drop-copy</code></td><td>The drop will copy (Ctrl+drag)</td><td>Copy cursor on the target</td></tr>
+            <tr><td><code>wtv__node-content--drop-copy</code></td><td>The drop will copy (Ctrl+drag, Option+drag on macOS)</td><td>Copy cursor on the target</td></tr>
             <tr><td><code>wtv__node-content--dragged</code></td><td>The dragged source rows (left in place)</td><td>Default: <code>--wtv-dragged-opacity</code> + left-anchored <code>--wtv-dragged-scale</code>. Replace via <code>draggedNodeClass</code> (DD01)</td></tr>
             <tr><td><code>wtv__node-content--drag-denied</code> + <code>wtv__drag-denied-badge</code></td><td>Long-press on a node that can't be dragged</td><td>A short "can't move this" flash</td></tr>
             <tr><td><code>wtv__drop-zones</code> / <code>wtv__drop-zone--before</code> / <code>--child</code> / <code>--after</code></td><td>Floating mode: drag over a node</td><td>The popup zone buttons; <code>--active</code> on the one under the pointer</td></tr>

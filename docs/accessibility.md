@@ -17,9 +17,10 @@ When the tree body has focus (click any node first), keyboard navigation is acti
 | `Shift+ArrowDown` / `Shift+ArrowUp` | Extend the selected range to the next / previous sibling (multi selection mode; no-op in single) |
 | `Shift+Home` / `Shift+End` | Extend the selected range to the first / last visible node (multi mode) |
 | `Shift+PageDown` / `Shift+PageUp` | Extend the selected range ~10 visible rows down / up (multi mode) |
-| `Ctrl+A` | Add every visible node to the selected set |
+| `Ctrl+A` (`⌘A` on macOS) | Add every visible node to the selected set |
 | `Ctrl/Cmd+C` / `Ctrl/Cmd+X` / `Ctrl/Cmd+V` | Copy / cut / paste |
-| `Delete` / `Shift+Delete` | Delete selected node(s) |
+| `Delete` / `Ctrl+Backspace` (`⌘⌫` on macOS) | Delete selected node(s) |
+| `Shift+Delete` | Cut selected node(s) |
 | `Escape` | Cancel pending cut, or clear the selection |
 
 ### Arrow-key presets (`navigation-preset`)
@@ -72,7 +73,7 @@ Merged per chord, so you list only what changes:
 Layers: ``navigation-preset`` + `key-bindings` pick the action for a key → `navigationOverrides` decide what
 the action does → `beforeKeydownCallback` runs first and can take any key over. Same in svelte-treeview (`keyBindings`).
 
-The clipboard and delete shortcuts (Ctrl/Cmd+C/X/V, Delete/Shift+Delete, Escape) are built-in and gated by `isKeyboardShortcutsEnabled` (default `true`) — set it `false` to opt out entirely. The `beforeKeydownCallback` interceptor (`ctx = { event, focusedNode, selectedNodes, controller, element }`, `controller` = the public `el.controller` facade) runs **first** on every keydown; returning `false` suppresses both the default navigation and the built-in shortcuts for that key. Individual navigation methods can be replaced via the `navigationOverrides` property (see [usage.md](./usage.md#keyboard-navigation-overrides)). Built-in delete honors `beforeDeleteCallback` and fires the `node-delete` event (+ `onNodeDelete`).
+The clipboard and delete shortcuts (Ctrl/Cmd+C/X/V, Delete or Ctrl/Cmd+Backspace, Shift+Delete, Escape; Cmd = macOS) are built-in and gated by `isKeyboardShortcutsEnabled` (default `true`) — set it `false` to opt out entirely. The `beforeKeydownCallback` interceptor (`ctx = { event, focusedNode, selectedNodes, controller, element }`, `controller` = the public `el.controller` facade) runs **first** on every keydown; returning `false` suppresses both the default navigation and the built-in shortcuts for that key. Individual navigation methods can be replaced via the `navigationOverrides` property (see [usage.md](./usage.md#keyboard-navigation-overrides)). Built-in delete honors `beforeDeleteCallback` and fires the `node-delete` event (+ `onNodeDelete`).
 
 The Shift range runs from an anchor: the clicked node (or the focused node on the first Shift move) stays fixed while repeated Shift moves grow or shrink the range; any plain move (or click) resets it.
 

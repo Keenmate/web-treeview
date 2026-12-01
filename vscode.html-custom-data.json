@@ -351,7 +351,7 @@
         },
         {
           "name": "allow-copy",
-          "description": "Allow Ctrl+drag to COPY instead of move — the drop places a copy and the source stays. Drag only: clipboard copy (Ctrl+C, the copy menu action) is always available.",
+          "description": "Allow Ctrl+drag (Option+drag on macOS) to COPY instead of move — the drop places a copy and the source stays. Drag only: clipboard copy (Ctrl+C, the copy menu action) is always available.",
           "values": []
         },
         {

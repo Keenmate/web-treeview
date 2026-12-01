@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [2.0.0-rc07] - 2026-11-03
 
+### Changed — one focus color for every focus mark (2026-12-01, = svelte-treeview)
+
+- New `--wtv-focus-color`: the contract's `--base-focused-outline-color` (base-css-variables 2.3.0), else web-multiselect's 3:1 formula on the accent. The row ring (`--wtv-focused-outline`), the checkbox ring (`--wtv-checkbox-focus-ring-color`, was a 25 % accent tint) and the ⓘ button (new `:focus-visible` ring; it had the browser default) draw with it. The `--base-outline-width` fallback is the contract's 2px (was 1px).
+
 ### Fixed — the PERF logger and an engine container's `data-theme` (2026-12-01, final audit)
 
 - `TREEVIEW:PERF` was forced to `silent` when the module loaded, overriding a level persisted in localStorage and the page-wide `window.components.logging` switch. It now starts at its category's default like every other logger; `enablePerfLogging()` / `disablePerfLogging()` are unchanged.

@@ -121,7 +121,7 @@ Every color fallback in `variables.css` uses `light-dark(<light>, <dark>)`. The 
 | `--wtv-focused-bg` | `--base-focused-bg` \| `transparent` | Focused row background (only when not selected) |
 | `--wtv-focused-text-color` | `--base-focused-text-color` \| `currentColor` | Focused row text color |
 | `--wtv-focused-outline` | `--base-focused-outline` \| `1px solid --wtv-accent-color` | Default `.wtv__node-content--focused-default` ring — outline shorthand drawn inset (`none` to suppress) |
-| `--wtv-focused-outline-offset` | `calc(-1 * var(--base-outline-width, 1px))` | Outline offset for the focus ring / selected ring (negative = inset; follows `--base-outline-width`) |
+| `--wtv-focused-outline-offset` | `calc(-1 * var(--base-outline-width, 2px))` | Outline offset for the focus ring / selected ring (negative = inset; follows `--base-outline-width`) |
 
 ### Border
 

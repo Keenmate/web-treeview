@@ -313,6 +313,11 @@
   user-select: none;
 }
 
+.wtv__node-info:focus-visible {
+  outline: var(--wtv-focused-outline);
+  outline-offset: 1px;
+}
+
 .wtv__node-info::before {
   content: '';
   display: block;

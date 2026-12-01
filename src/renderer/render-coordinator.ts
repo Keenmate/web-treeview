@@ -4,7 +4,7 @@
  * instead of each node having its own RAF loop.
  */
 
-import { createFrameScheduler } from '@keenmate/web-components-core';
+import { createFrameScheduler, type Logger } from '@keenmate/web-components-core';
 import { renderLogger } from '../logger';
 
 type RenderCallback = () => boolean; // Returns true if more rendering needed
@@ -15,6 +15,9 @@ export interface RenderStats {
 }
 
 export interface RenderCoordinatorCallbacks {
+  /** The logger for frame traces + slow-callback warnings — the tree's instance `RENDER` logger
+   *  (default: the type-level TREEVIEW:RENDER). */
+  log?: Pick<Logger, 'trace' | 'warn'>;
   onStart?: () => void;
   onProgress?: (stats: RenderStats) => void;
   onComplete?: (stats: RenderStats) => void;
@@ -37,6 +40,7 @@ export function createRenderCoordinator(
   batchSize: number = 100,
   callbacks?: RenderCoordinatorCallbacks
 ): RenderCoordinator {
+  const log = callbacks?.log ?? renderLogger;
   const pendingNodes = new Map<string, RenderCallback>();
   const completedNodes = new Set<string>(); // Track nodes that finished rendering
   const frame = createFrameScheduler(processFrame);
@@ -72,7 +76,7 @@ export function createRenderCoordinator(
     let budget = batchSize;
     const toRemove: string[] = [];
 
-    renderLogger.trace(`Frame start: pending=${pendingNodes.size}, budget=${budget}`);
+    log.trace(`Frame start: pending=${pendingNodes.size}, budget=${budget}`);
 
     // Process nodes until budget is exhausted
     for (const [id, callback] of pendingNodes) {
@@ -83,7 +87,7 @@ export function createRenderCoordinator(
       const callbackTime = performance.now() - callbackStart;
 
       if (callbackTime > 10) {
-        renderLogger.warn(`Slow callback: ${id} took ${callbackTime.toFixed(2)}ms`);
+        log.warn(`Slow callback: ${id} took ${callbackTime.toFixed(2)}ms`);
       }
 
       budget--;
@@ -101,7 +105,7 @@ export function createRenderCoordinator(
     }
 
     const frameTime = performance.now() - frameStart;
-    renderLogger.trace(`Frame end: processed ${batchSize - budget} nodes in ${frameTime.toFixed(2)}ms`);
+    log.trace(`Frame end: processed ${batchSize - budget} nodes in ${frameTime.toFixed(2)}ms`);
 
     // Notify progress
     callbacks?.onProgress?.({ pending: pendingNodes.size, processed: processedCount });

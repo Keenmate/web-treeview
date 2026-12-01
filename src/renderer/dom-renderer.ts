@@ -26,6 +26,7 @@ import {
   observeElementSize,
   getEnvironment,
   deepActiveElement,
+  isDeepInside,
   createFrameScheduler,
   createElementSizeObserver,
   isRtl,
@@ -458,7 +459,6 @@ export class DomRenderer<T = any> implements TreeViewRenderer<T> {
     if (this.container) {
       this.container.innerHTML = '';
       this.container.classList.remove('wtv__container');
-      this.container.removeAttribute('data-theme');
       this.container.removeAttribute('data-node-title-overflow');
       this.container.classList.remove('wtv__container--disabled', 'wtv__container--readonly');
       this._detachExternalDrop(this.container);
@@ -657,15 +657,9 @@ export class DomRenderer<T = any> implements TreeViewRenderer<T> {
     if (isDisabled) {
       body.removeAttribute('tabindex');
       body.setAttribute('aria-disabled', 'true');
-      // The focused element, even inside a nested shadow root (a node template's custom element):
-      // climb its hosts to find whether it lives in the body, then blur the element itself.
+      // The focused element, even inside a nested shadow root (a node template's custom element).
       const active = deepActiveElement() as HTMLElement | null;
-      let inside: Element | null = active;
-      while (inside && inside !== body && !body.contains(inside)) {
-        const r = inside.getRootNode();
-        inside = r instanceof ShadowRoot ? r.host : null;
-      }
-      if (active && inside) active.blur();
+      if (active && isDeepInside(active, body)) active.blur();
     } else {
       body.setAttribute('tabindex', '0');
       body.removeAttribute('aria-disabled');
@@ -893,11 +887,8 @@ export class DomRenderer<T = any> implements TreeViewRenderer<T> {
       if (node) {
         this.state.nodeCallbacks.handleNodeContextMenu(node, event);
       }
-    } else if (this.state.isContextMenuOpen) {
-      // The browser's keyboard-initiated `contextmenu` (Shift+F10 / ContextMenu key)
-      // targets the focused body — ours is already open, don't show the native one too.
-      event.preventDefault();
     }
+    // A keyboard-initiated native `contextmenu` while our menu is open: core openMenu swallows it.
   };
 
   /**

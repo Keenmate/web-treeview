@@ -386,24 +386,13 @@ export class WebTreeViewElement<T = any> extends BlissElement<TreeViewEvents, Tr
     });
 
     this.#isRendering = false;
-    this.#treeview = new TreeViewEngine<T>(this.#container!, config, this.#renderer, this.#treeLoggers());
+    this.#treeview = new TreeViewEngine<T>(this.#container!, config, this.#renderer, this.log as TreeLoggers);
     this.#reconcileCustomStyles();
     // State sets assigned before the build (property or attribute); a set never assigned leaves the tree's own.
     for (const key of STATE_KEYS) {
       const paths = this.config[key];
       if (paths !== UNSET_PATHS) this.#treeview[key] = paths as string[];
     }
-  }
-
-  /** The element's instance loggers for the engine / LTree / renderer, resolved
-   *  per access: `this.log` changes when the tag's logging bundle is registered
-   *  after the element was built (it is the CORE fallback before that). */
-  #treeLoggers(): TreeLoggers {
-    const out = {} as TreeLoggers;
-    for (const category of ['INIT', 'DATA', 'INDEX', 'UI', 'DRAG', 'RENDER'] as const) {
-      Object.defineProperty(out, category, { get: () => this.log[category] ?? this.log.INIT, enumerable: true });
-    }
-    return out;
   }
 
   #ensureContainer(): void {

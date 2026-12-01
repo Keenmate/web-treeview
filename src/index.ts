@@ -174,7 +174,7 @@ declare const __HOMEPAGE__: string;
 //
 //   window.components['web-treeview'].getInstances()
 //   window.components['web-treeview'].logging.enableLogging()
-registerComponent('web-treeview', WebTreeViewElement as unknown as CustomElementConstructor, {
+registerComponent('web-treeview', WebTreeViewElement, {
   config: {
     name: typeof __PACKAGE_NAME__ !== 'undefined' ? __PACKAGE_NAME__ : '@keenmate/web-treeview',
     version: typeof __VERSION__ !== 'undefined' ? __VERSION__ : '0.0.0',

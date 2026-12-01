@@ -46,7 +46,7 @@ import { withEngineDefaults } from '../inputs';
 import { isTypingTarget, matchesShortcut } from '@keenmate/web-components-core/actions';
 import { openTreeLayer, type TreeLayerOpener } from '../renderer/layers';
 import type { Layer } from '@keenmate/web-components-core/positioning';
-import { animateOut, computeVirtualRange, createSelection, findScrollContainer, getEnvironment, isRtl, readAnimationMs, scrollContainerToBox, scrollIntoContainer, type AnimateOutHandle, type VirtualRange } from '@keenmate/web-components-core';
+import { animateOut, computeVirtualRange, createId, createSelection, findScrollContainer, getEnvironment, isRtl, readScrollBehavior, readAnimationMs, scrollContainerToBox, scrollIntoContainer, type AnimateOutHandle, type VirtualRange } from '@keenmate/web-components-core';
 import type {
   NodeCallbacks,
   NodeConfig,
@@ -1312,6 +1312,7 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
     // ── Create render coordinator ───────────────────────────────────
     this.renderCoordinator = this._isProgressiveRenderEnabled
       ? createRenderCoordinator(2, {
+          log: this.log.RENDER,
           onStart: () => {
             this._isRendering = true;
             this.renderStartCb?.();
@@ -3464,8 +3465,7 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
    *  Keyboard moves never read it — they always scroll instantly. */
   private resolveScrollBehavior(): ScrollBehavior {
     const el = this.containerElement;
-    if (!el || typeof getComputedStyle === 'undefined') return 'smooth';
-    return (getComputedStyle(el).getPropertyValue('--wtv-scroll-behavior').trim() || 'smooth') as ScrollBehavior;
+    return el ? readScrollBehavior(el, '--wtv-scroll-behavior') : 'smooth';
   }
 
   /**
@@ -5927,6 +5927,6 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
   // ── Helpers ──────────────────────────────────────────────────────────
 
   private generateTreeId(): string {
-    return `${Date.now()}${Math.floor(Math.random() * 10000)}`;
+    return createId('wtv');
   }
 }

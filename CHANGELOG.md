@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [2.0.0-rc07] - 2026-11-03
 
+### Fixed — the PERF logger and an engine container's `data-theme` (2026-12-01, final audit)
+
+- `TREEVIEW:PERF` was forced to `silent` when the module loaded, overriding a level persisted in localStorage and the page-wide `window.components.logging` switch. It now starts at its category's default like every other logger; `enablePerfLogging()` / `disablePerfLogging()` are unchanged.
+- Destroying a programmatic `TreeViewEngine` removed `data-theme` from YOUR container (the tree never sets it there).
+
+### Internal (2026-12-01, final audit)
+
+- Core helpers instead of own copies: `readScrollBehavior` (programmatic scroll behaviour), `createId` (the auto tree id, now `wtv-…`), `isDeepInside` (blur on disable), the element's `this.log` for the engine (no getter wrapper), the instance RENDER logger in the render coordinator (`createRenderCoordinator(n, { log })`). Dropped: the registerComponent cast, a native-contextmenu swallow core's menu already does, two dead `10000` z-index fallbacks.
+
 ### Changed — shortcuts use the platform's modifier: Ctrl, or ⌘ / Option on macOS (2026-12-01, = svelte-treeview)
 
 - Copy / cut / paste and select-all are core `Mod` shortcuts: `Mod+C` / `Mod+X` / `Mod+V` / `Mod+A` = ⌘ on Apple platforms, Ctrl elsewhere. Before, Ctrl **and** Meta worked everywhere — Ctrl+C copied on a Mac and Win+C was claimed on Windows. The CUA aliases (Ctrl+Insert, Shift+Insert, Shift+Delete) stay.

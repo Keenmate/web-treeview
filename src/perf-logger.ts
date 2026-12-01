@@ -20,8 +20,8 @@ export const perf = createPerfLogger('TREEVIEW');
 // registered by name), so its level stays independent of the TREEVIEW:* category loggers.
 const perfLogger: Logger = createLoggers('TREEVIEW', ['PERF'] as const).loggers.PERF;
 
-// Disabled by default.
-perfLogger.setLevel('silent');
+// Quiet by default through the category's own default level (perf lines log at `debug`); never
+// forced at import — that overrode a persisted level and the page-wide window.components.logging.
 
 /** Enable performance logging (core's perf lines log at `debug`). */
 export function enablePerfLogging(): void {

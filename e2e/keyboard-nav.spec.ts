@@ -597,9 +597,20 @@ test.describe('keyBindings — key chord → navigation action name, merged over
     await page.keyboard.press('ArrowDown'); // the preset's binding still applies
     await expect(page.getByTestId('focused-path')).toHaveText('1.2');
 
+    // An unbound key reaches the page un-prevented. WebKit's default for Backspace is "history back",
+    // so the page records the key and prevents it itself.
+    await page.evaluate(() => {
+      (window as any).backspaceReachedPage = null;
+      window.addEventListener('keydown', (e) => {
+        if (e.key !== 'Backspace') return;
+        (window as any).backspaceReachedPage = !e.defaultPrevented;
+        e.preventDefault();
+      });
+    });
     await page.keyboard.press('Backspace'); // unbound: Root-A stays open
     const state = async () => ({ focused: (await page.getByTestId('focused-path').textContent())?.trim(), visible: await visibleCount(page) });
     expect(await expectUnchanged(state)).toEqual({ focused: '1.2', visible: 16 });
+    expect(await page.evaluate(() => (window as any).backspaceReachedPage)).toBe(true);
   });
 
   test('a binding replaces the preset entry for the same chord (alias spelling too)', async ({ page }) => {

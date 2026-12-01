@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Internal (2026-12-01, final audit)
 
+- Core options instead of own wrappers: the drop pads' / touch ghost's layer takes `customStylesOptions` (custom CSS now also follows a page write while a layer is open), the pointer drag reads `ctx.pressEvent` and a per-press `threshold(event)` (no stashed press), `ENGINE_DEFAULTS` = core `getInputDefaults`. The state inputs (`expandedPaths` / `selectedPaths` / `checkedPaths`) mean "never set" with `null` instead of a shared frozen `[]` sentinel — read before the build and before any assignment, they return `null`.
 - Core helpers instead of own copies: `readScrollBehavior` (programmatic scroll behaviour), `createId` (the auto tree id, now `wtv-…`), `isDeepInside` (blur on disable), the element's `this.log` for the engine (no getter wrapper), the instance RENDER logger in the render coordinator (`createRenderCoordinator(n, { log })`). Dropped: the registerComponent cast, a native-contextmenu swallow core's menu already does, two dead `10000` z-index fallbacks.
 
 ### Changed — shortcuts use the platform's modifier: Ctrl, or ⌘ / Option on macOS (2026-12-01, = svelte-treeview)

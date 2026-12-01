@@ -1,8 +1,8 @@
 /**
  * The `<web-treeview>` input table (core `static inputs`), in its own module so the public
  * `TreeViewEngine` reads the SAME defaults the element seeds — C-CA-37: every engine option has the
- * element's default, from one source (this table). `ENGINE_DEFAULTS` is derived from the rows with the
- * resolution core's element uses (`resolveFromAttribute(def, null)`, "absent == default").
+ * element's default, from one source (this table). `ENGINE_DEFAULTS` is core `getInputDefaults` over the
+ * rows — the resolution core's element uses ("absent == default").
  */
 import {
   toBool,
@@ -16,8 +16,7 @@ import {
   toObject,
   toCustom,
   toFunction,
-  resolveFromAttribute,
-  type AttrReader,
+  getInputDefaults,
   type InputDef,
   type Converter,
 } from '@keenmate/web-components-core';
@@ -94,22 +93,17 @@ export type StateKey = 'expandedPaths' | 'selectedPaths' | 'checkedPaths';
 export const STATE_KEYS: readonly StateKey[] = ['expandedPaths', 'selectedPaths', 'checkedPaths'];
 
 /**
- * "Never set" for a state input — its default and its absent-attribute value. One shared frozen `[]`, so it
- * reads as an empty set and the first build can still tell it from an assigned `[]` (which it applies: an empty
- * set overrides `expandLevel` / the data's `selected` flags). After the build it clears the set (attribute
+ * A path set: a JSON array or a comma-separated list on the attribute (core `toList`), any iterable of strings
+ * on the property (a `Set` is copied to an array; `null` = the empty set). `null` as the VALUE = never set —
+ * the row default and an absent / empty attribute: the first build keeps the tree's own set (an assigned `[]`
+ * applies: it overrides `expandLevel` / the data's flags); after the build it clears the set (attribute
  * removed, `el.x = undefined`).
  */
-export const UNSET_PATHS = Object.freeze([]) as unknown as string[];
-
-/**
- * A path set: a JSON array or a comma-separated list on the attribute (core `toList`), any iterable of strings
- * on the property (a `Set` is copied to an array; `null` = the empty set).
- */
-function toPathSet(): Converter<string[]> {
+function toPathSet(): Converter<string[] | null> {
   const list = toList({ itemType: 'string' });
   return {
     fromAttribute(raw, el, attr, reportInvalid) {
-      return raw === null || raw.trim() === '' ? UNSET_PATHS : list.fromAttribute!(raw, el, attr, reportInvalid);
+      return raw === null || raw.trim() === '' ? null : list.fromAttribute!(raw, el, attr, reportInvalid);
     },
     normalize(value) {
       if (value === null) return [];
@@ -256,9 +250,9 @@ export const INPUTS: readonly InputDef[] = [
 
   // ── Complex property (nodes; too large for an attribute) ───────────────────
   // ── Tree state (applied on the built tree; reading returns the live set) ──
-  { configKey: 'expandedPaths', attribute: 'expanded-paths', converter: toPathSet(), default: UNSET_PATHS, on: 'update', getLiveValue: (el) => liveReaders.state(el, 'expandedPaths'), type: 'string[]', description: 'The expanded set. Assigning (any iterable of paths) replaces it — branches not listed collapse — silently: no `expanded-change` / `nodes-change` (use `expandNodes` / `collapseNodes` to announce). Attribute: a JSON array (`["1","1.2"]`) or a comma-separated list. Reading returns the live set once built. Set before the first build it replaces the `expand-level` expansion; never set, the tree keeps its own; removing the attribute (or `el.expandedPaths = undefined`) after the build collapses all.' },
-  { configKey: 'selectedPaths', attribute: 'selected-paths', converter: toPathSet(), default: UNSET_PATHS, on: 'update', getLiveValue: (el) => liveReaders.state(el, 'selectedPaths'), type: 'string[]', description: 'The selected set. Assigning (any iterable of paths) replaces it silently: no `selection-change` / `checked-change` / `focus-change` (use `selectNodes` / `clearSelection` to announce). Attribute: a JSON array or a comma-separated list. Reading returns the live set once built. Never set, the data\'s `selected` flags apply; removing the attribute (or `el.selectedPaths = undefined`) after the build clears it.' },
-  { configKey: 'checkedPaths', attribute: 'checked-paths', converter: toPathSet(), default: UNSET_PATHS, on: 'update', getLiveValue: (el) => liveReaders.state(el, 'checkedPaths'), type: 'string[]', description: 'The checked set (checkbox data state). Reading returns it as emitted (projected through `cascade-check-policy`) once built. Assigning (any iterable of paths) replaces it silently: no `checked-change` (use `checkNodes` / `uncheckAll` to announce). Attribute: a JSON array or a comma-separated list. Never set, the data\'s checked flags apply; removing the attribute (or `el.checkedPaths = undefined`) after the build clears it.' },
+  { configKey: 'expandedPaths', attribute: 'expanded-paths', converter: toPathSet(), default: null, on: 'update', getLiveValue: (el) => liveReaders.state(el, 'expandedPaths'), type: 'string[]', description: 'The expanded set. Assigning (any iterable of paths) replaces it — branches not listed collapse — silently: no `expanded-change` / `nodes-change` (use `expandNodes` / `collapseNodes` to announce). Attribute: a JSON array (`["1","1.2"]`) or a comma-separated list. Reading returns the live set once built. Set before the first build it replaces the `expand-level` expansion; never set, the tree keeps its own; removing the attribute (or `el.expandedPaths = undefined`) after the build collapses all.' },
+  { configKey: 'selectedPaths', attribute: 'selected-paths', converter: toPathSet(), default: null, on: 'update', getLiveValue: (el) => liveReaders.state(el, 'selectedPaths'), type: 'string[]', description: 'The selected set. Assigning (any iterable of paths) replaces it silently: no `selection-change` / `checked-change` / `focus-change` (use `selectNodes` / `clearSelection` to announce). Attribute: a JSON array or a comma-separated list. Reading returns the live set once built. Never set, the data\'s `selected` flags apply; removing the attribute (or `el.selectedPaths = undefined`) after the build clears it.' },
+  { configKey: 'checkedPaths', attribute: 'checked-paths', converter: toPathSet(), default: null, on: 'update', getLiveValue: (el) => liveReaders.state(el, 'checkedPaths'), type: 'string[]', description: 'The checked set (checkbox data state). Reading returns it as emitted (projected through `cascade-check-policy`) once built. Assigning (any iterable of paths) replaces it silently: no `checked-change` (use `checkNodes` / `uncheckAll` to announce). Attribute: a JSON array or a comma-separated list. Never set, the data\'s checked flags apply; removing the attribute (or `el.checkedPaths = undefined`) after the build clears it.' },
 
   { configKey: 'nodes', converter: toValue({ validate: (v): v is unknown[] => Array.isArray(v) }), on: 'update', getLiveValue: (el) => liveReaders.nodes(el), type: 'ReadonlyArray<Record<string, unknown>>', description: 'The node objects. Assigning replaces the tree (JS API); reading returns the current state once built — every node data object in tree order, mutations included (also `el.controller.nodes`).' },
 
@@ -322,9 +316,6 @@ export const INPUTS: readonly InputDef[] = [
   ...createMenuPresentationInputs(),
 ];
 
-/** An element with no attributes — what the table's defaults resolve against. */
-const NO_ATTRIBUTES: AttrReader = { getAttribute: () => null, hasAttribute: () => false };
-
 /**
  * Every option's default as `<web-treeview>` seeds it (`configKey` → value; a row whose absent value is
  * `undefined` is left out — the engine's own handling, as for the element). The state sets
@@ -333,11 +324,7 @@ const NO_ATTRIBUTES: AttrReader = { getAttribute: () => null, hasAttribute: () =
  * from it, so a standalone engine renders exactly like the element.
  */
 export const ENGINE_DEFAULTS: Readonly<Record<string, unknown>> = Object.freeze(
-  Object.fromEntries(
-    INPUTS.filter((def) => !(STATE_KEYS as readonly string[]).includes(def.configKey))
-      .map((def) => [def.configKey, resolveFromAttribute(def, null, NO_ATTRIBUTES).value] as const)
-      .filter(([, value]) => value !== undefined),
-  ),
+  getInputDefaults(INPUTS, INPUTS.map((def) => def.configKey).filter((key) => !(STATE_KEYS as readonly string[]).includes(key))),
 );
 
 /**

@@ -902,8 +902,6 @@ export class DomRenderer<T = any> implements TreeViewRenderer<T> {
    * and the drop. `touchDragDelay` is read on every press, so a change needs no rebuild.
    */
   private _pointerDrag: PointerDrag | null = null;
-  /** The press that may become a drag (core hands `onStart` no event on a touch long press). */
-  private _pressEvent: PointerEvent | null = null;
 
   // ── External drops (enable-external-drop) ─────────────────────────────
   //
@@ -955,10 +953,9 @@ export class DomRenderer<T = any> implements TreeViewRenderer<T> {
     this._pointerDrag = createPointerDrag(this.bodyEl, {
       longPressMs: () => this.state?.touchDragDelay ?? 300,
       // A finger moving > 10px before the long press = a scroll; a mouse / pen drags after 5px.
-      threshold: () => (this._pressEvent?.pointerType === 'touch' ? 10 : 5),
+      threshold: (event) => (event.pointerType === 'touch' ? 10 : 5),
       autoScroll: { isEnabled: () => !this.state?.isPointerDragDenied },
       getSource: (target, event) => {
-        this._pressEvent = null;
         const state = this.state;
         if (!state || this._isDisabled || this._isReadonly || state.dragDropMode === 'none') return null;
         // Controls inside a row keep their own press (checkbox, toggle, info button, an input).
@@ -971,13 +968,12 @@ export class DomRenderer<T = any> implements TreeViewRenderer<T> {
           // gutter doesn't drag). A locked node simply doesn't drag — no reaction.
           if (!target.closest('.wtv__node-content') || !state.getNodeIsDraggable(node)) return null;
         }
-        this._pressEvent = event;
         return row;
       },
-      beforeStartCallback: ({ source, x, y }) => {
+      beforeStartCallback: ({ source, x, y, pressEvent }) => {
         const node = this.state?.getNodeByPath(source.getAttribute('data-tree-path') ?? '');
-        if (!node || !this._pressEvent) return false;
-        return this.state!.pointerDragStart(node, x, y, this._pressEvent);
+        if (!node) return false;
+        return this.state!.pointerDragStart(node, x, y, pressEvent);
       },
       onDragMove: ({ target, x, y, event }) =>
         this.state?.pointerDragMove(target, x, y, event instanceof PointerEvent ? event : null),

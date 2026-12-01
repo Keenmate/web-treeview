@@ -500,17 +500,17 @@
             {
               "name": "expanded-paths",
               "description": "The expanded set. Assigning (any iterable of paths) replaces it — branches not listed collapse — silently: no `expanded-change` / `nodes-change` (use `expandNodes` / `collapseNodes` to announce). Attribute: a JSON array (`[\"1\",\"1.2\"]`) or a comma-separated list. Reading returns the live set once built. Set before the first build it replaces the `expand-level` expansion; never set, the tree keeps its own; removing the attribute (or `el.expandedPaths = undefined`) after the build collapses all.",
-              "value": { "type": "string[]", "default": "UNSET_PATHS" }
+              "value": { "type": "string[]", "default": "null" }
             },
             {
               "name": "selected-paths",
               "description": "The selected set. Assigning (any iterable of paths) replaces it silently: no `selection-change` / `checked-change` / `focus-change` (use `selectNodes` / `clearSelection` to announce). Attribute: a JSON array or a comma-separated list. Reading returns the live set once built. Never set, the data's `selected` flags apply; removing the attribute (or `el.selectedPaths = undefined`) after the build clears it.",
-              "value": { "type": "string[]", "default": "UNSET_PATHS" }
+              "value": { "type": "string[]", "default": "null" }
             },
             {
               "name": "checked-paths",
               "description": "The checked set (checkbox data state). Reading returns it as emitted (projected through `cascade-check-policy`) once built. Assigning (any iterable of paths) replaces it silently: no `checked-change` (use `checkNodes` / `uncheckAll` to announce). Attribute: a JSON array or a comma-separated list. Never set, the data's checked flags apply; removing the attribute (or `el.checkedPaths = undefined`) after the build clears it.",
-              "value": { "type": "string[]", "default": "UNSET_PATHS" }
+              "value": { "type": "string[]", "default": "null" }
             },
             {
               "name": "custom-styles",

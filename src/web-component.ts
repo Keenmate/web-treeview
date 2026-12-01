@@ -32,7 +32,7 @@ import {
   type EventDef,
 } from '@keenmate/web-components-core';
 import { getMenuPresentationOptions } from '@keenmate/web-components-core/menu';
-import { INPUTS, STATE_KEYS, UNSET_PATHS, liveReaders } from './inputs';
+import { INPUTS, STATE_KEYS, liveReaders } from './inputs';
 import { createLayer, type Layer, type LayerOptions } from '@keenmate/web-components-core/positioning';
 import { TreeViewEngine, createTreeViewController } from './treeview';
 import type { TreeViewConfig, TreeViewElementConfig, ScrollToPathOptions } from './types';
@@ -263,7 +263,7 @@ export class WebTreeViewElement<T = any> extends BlissElement<TreeViewEvents, Tr
     const keys = Object.keys(partial);
     if (!(keys.length > 0 && keys.every((key) => NON_ENGINE_KEYS.has(key)))) this.#treeview.setOptions(this.#assembleConfig());
     for (const key of STATE_KEYS) {
-      if (key in partial) this.#treeview[key] = partial[key] === UNSET_PATHS ? [] : (partial[key] as string[]);
+      if (key in partial) this.#treeview[key] = (partial[key] as string[] | null) ?? [];
     }
   }
 
@@ -391,7 +391,7 @@ export class WebTreeViewElement<T = any> extends BlissElement<TreeViewEvents, Tr
     // State sets assigned before the build (property or attribute); a set never assigned leaves the tree's own.
     for (const key of STATE_KEYS) {
       const paths = this.config[key];
-      if (paths !== UNSET_PATHS) this.#treeview[key] = paths as string[];
+      if (paths != null) this.#treeview[key] = paths as string[];
     }
   }
 
@@ -424,26 +424,10 @@ export class WebTreeViewElement<T = any> extends BlissElement<TreeViewEvents, Tr
 
   /**
    * The drop pads' / touch ghost's core layer (SPEC §12.29), with this element's custom CSS adopted into
-   * the layer root too — a second `createCustomStyles` on it (`shouldShareLayers: false`: it isn't one of
-   * the host's managed layers), destroyed with the layer.
+   * the layer root too (core `customStylesOptions`: page writes and this element's refreshes follow it).
    */
-  #openLayer = (_host: HTMLElement, options: LayerOptions): Layer => {
-    const layer = createLayer(this, options);
-    const styles = createCustomStyles<TreeViewContext<T>>(this, layer.layer.shadowRoot!, {
-      ...this.#customStylesOptions(),
-      shouldShareLayers: false,
-    });
-    return {
-      element: layer.element,
-      layer: layer.layer,
-      place: (rect) => layer.place(rect),
-      reconcileTheme: () => layer.reconcileTheme(),
-      destroy: () => {
-        styles.destroy();
-        layer.destroy();
-      },
-    };
-  };
+  #openLayer = (_host: HTMLElement, options: LayerOptions): Layer =>
+    createLayer(this, { ...options, customStylesOptions: this.#customStylesOptions() as unknown as CustomStylesOptions });
 
   // ── custom styles (core createCustomStyles, SPEC §12.8) ─────────────────
 

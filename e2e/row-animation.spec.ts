@@ -101,12 +101,14 @@ test('collapse: the hidden rows animate out (inert), then the node collapses and
 });
 
 test('collapse: toggling again mid-animation cancels it — the node stays open, no event', async ({ page }) => {
+  // 3s (the fixture's 1s): under a loaded run the second click can land after a 1s animation ended
+  await page.locator('#on').evaluate((el) => (el as HTMLElement).style.setProperty('--wtv-row-animation-duration', '3s'));
   await toggle(page, 'on', '3');
   await expect.poll(() => closing(page, 'on')).toEqual(['3.1']);
   await toggle(page, 'on', '3');
   expect(await closing(page, 'on')).toEqual([]);
   // the cancelled collapse never completes: rows, inert and the log stay put past the animation time
-  await expectUnchanged(() => collapseState(page, 'on', '3.1', 'collapse-log'), { duration: 1300 });
+  await expectUnchanged(() => collapseState(page, 'on', '3.1', 'collapse-log'), { duration: 3300 });
   await expect(row(page, 'on', '3.1')).toBeVisible();
   await expect(row(page, 'on', '3.1')).not.toHaveAttribute('inert', '');
   await expect(page.getByTestId('collapse-log')).toHaveText('');

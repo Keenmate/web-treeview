@@ -71,9 +71,8 @@ Every color fallback in `variables.css` uses `light-dark(<light>, <dark>)`. The 
 
 1. **Page signal**: `data-theme`, `data-bs-theme` or `.dark` / `.light` on `<html>` (then `<body>`) — Bootstrap 5.3+, Tailwind, Pure Admin. `@keenmate/web-components-core` detects it once per page, shares it with every Keenmate component and mirrors it onto the host as `data-context-theme`; `dark-mode.css` reads `:host([data-context-theme="dark|light"])`. No `:host-context()`, so it works in Firefox and Safari.
    - **A themed section** (signal on a wrapper, not `<html>` / `<body>`): add `theme-source="closest"` (nearest ancestor with a signal) or `theme-source="<selector>"` to the tree.
-   - **Force every component**: `import { setThemeMode } from '@keenmate/web-components-core'; setThemeMode('dark')` (`'light' | 'dark' | 'auto'`).
+   - **Force every component**: the page setting `window.components.theme = 'dark'` (`'light' | 'dark' | 'auto'`; core 1.0.0 — was `setThemeMode()`).
 2. **Per-instance attribute**: `:host([data-theme="dark"])` and `.wtv__container[data-theme="dark"]` — set `<web-treeview data-theme="dark">` to force a single tree against the page default.
-3. **`theme` prop forwarding**: setting `tree.theme = 'dark'` is equivalent to `data-theme="dark"` (forwarded on the inner container).
 
 
 ## Cascade layers

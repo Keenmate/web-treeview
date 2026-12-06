@@ -352,8 +352,8 @@ export interface TreeViewConfig<T = any> {
   focusedNode?: LTreeNode<T> | null;
   /** Multi-select selected set (Ctrl/Shift+click). */
   selectedPaths?: string[];
-  /** Checkbox / data-state checked set. When `isCheckboxesShown` is false,
-   *  the controller mirrors `selectedPaths` into this set. */
+  /** Checkbox / data-state checked set. Independent of `selectedPaths`, with or
+   *  without visible checkboxes (changed only by checks). */
   checkedPaths?: string[];
 
   // Loading

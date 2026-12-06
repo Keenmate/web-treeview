@@ -10,7 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed — BREAKING: `checkboxMode` defaults to `cascade` (2026-12-06, = svelte-treeview)
 
 - `checkboxMode` defaults to `cascade` (was `independent`), matching web-multiselect; set `checkbox-mode="independent"` to keep per-node checks.
-- Without checkboxes the checked set (the selection mirror) is reported as-is, not folded by `cascadeCheckPolicy` — under the new default the fold read per-node check flags the mirror never sets and reported an empty `checkedPaths`. e2e `lifecycle.spec.ts` ("checkbox-mode defaults to cascade").
+- e2e `lifecycle.spec.ts` ("checkbox-mode defaults to cascade").
+
+### Changed — BREAKING: hidden checkboxes no longer turn the selection into the checked set (2026-12-06, = svelte-treeview)
+
+- With checkboxes hidden, the checked set no longer copies the selection: row clicks change only `selectedPaths` (`selection-change`), `checkedPaths` / `checked-change` change only through checks (`checkNode(s)`, `checkedPaths`, data), with the same cascade rules as with visible checkboxes. A tree without checkboxes that read `checkedPaths` / listened to `checked-change` reads `selectedPaths` / `selection-change`. e2e `events.spec.ts` ("checkboxes hidden: selected and checked stay independent").
 
 ### Changed — one focus color for every focus mark (2026-12-01, = svelte-treeview)
 

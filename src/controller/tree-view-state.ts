@@ -565,9 +565,7 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
 
     const prevChecked = this._allCheckedPaths;
     const checked = new Set([...prevChecked].filter(isLive));
-    // No checkboxes = the checked set is the selection mirror (_reconcileCheckedFromSelection),
-    // which has no cascade.
-    const isCascade = this._checkboxMode === 'cascade' && this._shouldShowCheckboxes;
+    const isCascade = this._checkboxMode === 'cascade';
     if (isCascade && prevChecked.size > 0) this._rederiveCascadeStates(checked);
     const isCheckedChanged =
       checked.size !== prevChecked.size || [...checked].some((p) => !prevChecked.has(p));
@@ -576,10 +574,7 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
       this._reconcileFilteredCheckState();
     }
 
-    if (isSelectionChanged) {
-      this._dispatchSelectionChange();
-      this._reconcileCheckedFromSelection();
-    }
+    if (isSelectionChanged) this._dispatchSelectionChange();
     if (isCheckedChanged) this._dispatchCheckedChange();
     if (isSelectionChanged || isCheckedChanged || isFocusRemoved) {
       this.tree.refresh();
@@ -2412,16 +2407,14 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
   //   - selectedPaths = multi-select set built by Ctrl/Shift+click
   //   - checkedPaths    = checkbox data state (touched by check/uncheck)
   //
-  // When `isCheckboxesShown` is false, every change to `selectedPaths` is
-  // mirrored into `checkedPaths` so the form-style checked set still reflects
-  // what the user picked via the mouse. With checkboxes visible the two sets
-  // stay independent.
+  // The two sets are independent whether or not checkboxes are shown: a row
+  // click changes only the selection; the checked set changes only by checks.
 
   /** Programmatically update the selected set.
    *  - `mode='replace'`: replaces the set with `path`
    *  - `mode='toggle'`: toggles `path` in/out of the set
    *  - `mode='range'`: range-selects from focused node to `path`
-   *  Pass `{ isSilent: true }` to skip the `selectionChangeCallback` / mirror callbacks. */
+   *  Pass `{ isSilent: true }` to skip the `selectionChangeCallback`. */
   selectNode(
     path: string,
     mode: SelectMode = 'replace',
@@ -2468,10 +2461,7 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
         this._focusedNode = this.tree.getNodeByPath(last) ?? this._focusedNode;
       }
     }
-    if (!options?.isSilent) {
-      this._dispatchSelectionChange();
-      this._reconcileCheckedFromSelection();
-    }
+    if (!options?.isSilent) this._dispatchSelectionChange();
     this._markSilentFocus(options);
     this.tree.refresh();
     this._scheduleNotify();
@@ -2486,7 +2476,6 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
     this.selectNodes(paths, { isSilent: true });
     this._reconcileSelection();
     if (!options?.isSilent) this._dispatchSelectionChange();
-    this._reconcileCheckedFromSelection(options?.isSilent);
     this._markSilentFocus(options);
     this.tree.refresh();
     this._scheduleNotify();
@@ -2506,10 +2495,7 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
       this._focusedNode = null;
     }
     this._reconcileSelection();
-    if (!options?.isSilent) {
-      this._dispatchSelectionChange();
-      this._reconcileCheckedFromSelection();
-    }
+    if (!options?.isSilent) this._dispatchSelectionChange();
     this._markSilentFocus(options);
     this.tree.refresh();
     this._scheduleNotify();
@@ -2547,10 +2533,7 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
       this._selection.setAnchor(visible[visible.length - 1].path);
       this._focusedNode = visible[visible.length - 1];
     }
-    if (!options?.isSilent) {
-      this._dispatchSelectionChange();
-      this._reconcileCheckedFromSelection();
-    }
+    if (!options?.isSilent) this._dispatchSelectionChange();
     this._markSilentFocus(options);
     this.tree.refresh();
     this._scheduleNotify();
@@ -2602,13 +2585,11 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
     if (this._isClickNotifyDeferred) {
       // A UI click: the state now, the events after `node-click` (_handleNodeSelectClick).
       this._isSelectionChangePending = true;
-      this._reconcileCheckedFromSelection(true);
       return;
     }
     this._dispatchSelectionChange();
-    this._reconcileCheckedFromSelection();
   }
-  /** Set while a UI click runs: selection-change / checked-change wait for `node-click`. */
+  /** Set while a UI click runs: selection-change waits for `node-click`. */
   private _isClickNotifyDeferred = false;
   private _isSelectionChangePending = false;
 
@@ -2669,12 +2650,10 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
    * tree, never mutates. Independent mode OR 'all' → the canonical set as-is;
    * 'leaves' → only checked leaf nodes; 'rolled-up' → a fully-checked selectable
    * branch collapses to its root (stop descending), indeterminate branches descend
-   * to emit their checked bits. (svelte-treeview rc14) No checkboxes → as-is too: the
-   * checked set is then the selection mirror (_reconcileCheckedFromSelection), which has
-   * no cascade (and no per-node isChecked to fold by).
+   * to emit their checked bits. (svelte-treeview rc14) Checkbox visibility doesn't matter.
    */
   private _computeEmittedCheckedPaths(canonical: Set<string>): Set<string> {
-    if (this._checkboxMode !== 'cascade' || !this._shouldShowCheckboxes || this._cascadeCheckPolicy === 'all' || !this.tree) {
+    if (this._checkboxMode !== 'cascade' || this._cascadeCheckPolicy === 'all' || !this.tree) {
       return new Set(canonical);
     }
     const policy = this._cascadeCheckPolicy;
@@ -2698,16 +2677,6 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
     };
     for (const root of this.tree.root.children) walk(root);
     return out;
-  }
-
-  /** When `isCheckboxesShown` is false, the selected set IS the checked set —
-   *  mirror it onto `_allCheckedPaths` so consumers reading the bindable
-   *  checkbox state see what the user picked via the mouse. With checkboxes
-   *  visible the two sets stay independent. Mirrors svelte-treeview rc09. */
-  private _reconcileCheckedFromSelection(isSilent = false): void {
-    if (this._shouldShowCheckboxes) return;
-    this._allCheckedPaths = new Set(this._selectedPaths);
-    if (!isSilent) this._dispatchCheckedChange();
   }
 
   // ── Checked API (checkbox / data state) ────────────────────────────
@@ -5073,8 +5042,7 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
     }
 
     // Event order of a click (= svelte-treeview): the state first (focus + selection, so every
-    // handler reads the new values), then node-click, then selection-change (+ checked-change
-    // without checkboxes), then focus-change — all synchronous, like native click → change.
+    // handler reads the new values), then node-click, then selection-change, then focus-change — all synchronous, like native click → change.
     this._isClickNotifyDeferred = true;
     this._isSelectionChangePending = false;
     try {
@@ -5095,7 +5063,6 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
     if (this._isSelectionChangePending) {
       this._isSelectionChangePending = false;
       this._dispatchSelectionChange();
-      if (!this._shouldShowCheckboxes) this._dispatchCheckedChange();
     }
     // focus-change comes from the state-change snapshot — send it now, not on the microtask.
     this._flushNotify();
@@ -5209,7 +5176,6 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
     // When the snapshot was empty, focus also belonged to nobody — clear it.
     if (prior.size === 0) this._focusedNode = null;
     this._dispatchSelectionChange();
-    this._reconcileCheckedFromSelection();
     this.tree.refresh();
     this._scheduleNotify();
   }
@@ -5490,7 +5456,6 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
       this._reconcileSelection();
       this._focusedNode = node;
       this._dispatchSelectionChange();
-      this._reconcileCheckedFromSelection();
       this.tree.refresh();
     }
 

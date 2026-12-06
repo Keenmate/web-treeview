@@ -771,7 +771,7 @@ export class TreeViewEngine<T = any> {
   }
 
   /** The selected set (snapshot); assigning replaces it silently — no `selection-change` /
-   *  `checked-change` / `focus-change` (use `selectNodes` / `clearSelection` to announce). */
+   *  `focus-change` (use `selectNodes` / `clearSelection` to announce). */
   get selectedPaths(): string[] {
     return [...this.engine.getSelectedPaths()];
   }

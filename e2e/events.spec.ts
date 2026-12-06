@@ -32,11 +32,12 @@ test.describe('assigning the state sets is silent', () => {
     expect(await get(page, 'checkedPaths')).toEqual(['3']);
   });
 
-  test('selectedPaths assignment without checkboxes still mirrors into checkedPaths (silently)', async ({ page }) => {
+  test('selectedPaths assignment without checkboxes leaves checkedPaths alone (silently)', async ({ page }) => {
     await make(page);
     const r = await track(page, `t.selectedPaths = ['2'];`);
     expect(r.all).toEqual([]);
-    expect(await get(page, 'checkedPaths')).toEqual(['2']);
+    expect(await get(page, 'selectedPaths')).toEqual(['2']);
+    expect(await get(page, 'checkedPaths')).toEqual([]);
   });
 
   test('pre-build assignment is replayed after the build without events', async ({ page }) => {
@@ -120,18 +121,44 @@ test.describe('nodes-change = structure only', () => {
 });
 
 test.describe('click event order', () => {
-  test('node-click, then selection-change (+ checked-change), then focus-change — all synchronous (= svelte-treeview)', async ({ page }) => {
+  test('node-click, then selection-change, then focus-change — all synchronous, no checked-change (= svelte-treeview)', async ({ page }) => {
     // The state is already applied when node-click runs; the change events follow it, like
     // native click → change. focus-change used to arrive on the microtask, after the click.
     await make(page);
     const row = `t.shadowRoot.querySelector('.wtv__node[data-tree-path="1"] > .wtv__node-row .wtv__node-content').click();`;
     await attachEventRecorder(page.locator('#tree'), ['node-click']);
     const r = await track(page, row);
-    const order = r.sync.filter((name) => name !== 'checked-change'); // the no-checkbox mirror of the selection
     // Default click-behavior expand-and-focus: the expand follows the click's events.
-    expect(order).toEqual(['node-click', 'selection-change', 'focus-change', 'node-expand', 'expanded-change']);
-    expect(r.sync.indexOf('checked-change')).toBe(r.sync.indexOf('selection-change') + 1);
+    // A row click never checks (with or without checkboxes) — no checked-change.
+    expect(r.sync).toEqual(['node-click', 'selection-change', 'focus-change', 'node-expand', 'expanded-change']);
     expect(r.all).toEqual(r.sync); // nothing left for the microtask
+  });
+});
+
+test.describe('checkboxes hidden: selected and checked stay independent (2026-12-06, = svelte-treeview)', () => {
+  test('row clicks change selectedPaths only — checkedPaths stays empty, no checked-change', async ({ page }) => {
+    await make(page, { attrs: { 'selection-mode': 'multiple', 'click-behavior': 'select' } });
+    await nodeContent(nodeByPath(page, '2')).click();
+    await nodeContent(nodeByPath(page, '3')).click({ modifiers: ['Control'] });
+    await expect.poll(() => get(page, 'selectedPaths')).toEqual(['2', '3']);
+    expect(await get(page, 'checkedPaths')).toEqual([]);
+    expect(await get(page, 'allCheckedPaths')).toEqual([]);
+    const events = await log(page);
+    expect(events).toContain('selection-change');
+    expect(events).not.toContain('checked-change');
+  });
+
+  test('checkNode on a branch cascades + rolls up as with visible checkboxes; a later row click leaves it', async ({ page }) => {
+    await make(page, { attrs: { 'click-behavior': 'select' } });
+    const r = await track(page, `t.checkNode('1');`);
+    expect(r.all).toContain('checked-change');
+    expect(await get(page, 'checkedPaths')).toEqual(['1']); // rolled-up (default cascadeCheckPolicy)
+    expect(await get(page, 'allCheckedPaths')).toEqual(['1', '1.1', '1.2']);
+    const click = await track(page, `t.shadowRoot.querySelector('.wtv__node[data-tree-path="3"] > .wtv__node-row .wtv__node-content').click();`);
+    expect(click.all).toContain('selection-change');
+    expect(click.all).not.toContain('checked-change');
+    expect(await get(page, 'selectedPaths')).toEqual(['3']);
+    expect(await get(page, 'checkedPaths')).toEqual(['1']);
   });
 });
 

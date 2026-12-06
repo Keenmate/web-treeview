@@ -237,7 +237,7 @@ you need: `tree.getIconCallback = ({ node }) => …`.
 | Property | Type | Description |
 |----------|------|-------------|
 | `expandedPaths` | `string[]` | The expanded set. Assigning replaces it (branches not listed collapse) **silently** (no `expanded-change`) — save / restore a view |
-| `selectedPaths` | `string[]` | The selected (Ctrl/Shift-click) set, a snapshot. Assigning (any iterable) replaces it **silently** (no `selection-change` / `checked-change` / `focus-change`; use `selectNodes` / `clearSelection` to announce) |
+| `selectedPaths` | `string[]` | The selected (Ctrl/Shift-click) set, a snapshot. Assigning (any iterable) replaces it **silently** (no `selection-change` / `focus-change`; use `selectNodes` / `clearSelection` to announce) |
 | `checkedPaths` | `string[]` | The checked (checkbox) set as emitted — projected through `cascadeCheckPolicy`. Assigning replaces it **silently** (no `checked-change`; use `checkNodes` / `uncheckAll` to announce) |
 | `allCheckedPaths` | `string[]` (read-only) | Every node that shows a tick, folders and their children — never folded (equals `checkedPaths` in independent mode or under `all`) |
 | `focusedNode` | `LTreeNode \| null` | The focused node (read-only; `focusNode(path)` / `clearFocus()` move it) |

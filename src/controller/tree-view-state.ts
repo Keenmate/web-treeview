@@ -288,7 +288,7 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
     this._navigation[action]();
   }
   private _shouldShowCheckboxes: boolean = false;
-  private _checkboxMode: import('./types').CheckboxMode = 'independent';
+  private _checkboxMode: import('./types').CheckboxMode = 'cascade';
   // Which paths the selection EMITS in cascade mode (a projection of the canonical
   // _allCheckedPaths). Only applies when checkboxMode === 'cascade'. rc14.
   private _cascadeCheckPolicy: import('./types').CascadeCheckPolicy = 'rolled-up';
@@ -1142,7 +1142,7 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
     this.navigationPreset = props.navigationPreset ?? 'classic';
     this.keyBindings = props.keyBindings ?? null;
     this._shouldShowCheckboxes = props.isCheckboxesShown ?? false;
-    this._checkboxMode = props.checkboxMode ?? 'independent';
+    this._checkboxMode = props.checkboxMode ?? 'cascade';
     this._cascadeCheckPolicy = props.cascadeCheckPolicy ?? 'rolled-up';
     this._maxSearchResultCount = props.maxSearchResultCount ?? undefined;
     this._filterScope = props.filterScope ?? 'matches';
@@ -2669,10 +2669,12 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
    * tree, never mutates. Independent mode OR 'all' → the canonical set as-is;
    * 'leaves' → only checked leaf nodes; 'rolled-up' → a fully-checked selectable
    * branch collapses to its root (stop descending), indeterminate branches descend
-   * to emit their checked bits. (svelte-treeview rc14)
+   * to emit their checked bits. (svelte-treeview rc14) No checkboxes → as-is too: the
+   * checked set is then the selection mirror (_reconcileCheckedFromSelection), which has
+   * no cascade (and no per-node isChecked to fold by).
    */
   private _computeEmittedCheckedPaths(canonical: Set<string>): Set<string> {
-    if (this._checkboxMode !== 'cascade' || this._cascadeCheckPolicy === 'all' || !this.tree) {
+    if (this._checkboxMode !== 'cascade' || !this._shouldShowCheckboxes || this._cascadeCheckPolicy === 'all' || !this.tree) {
       return new Set(canonical);
     }
     const policy = this._cascadeCheckPolicy;
@@ -4378,7 +4380,7 @@ export class TreeViewState<T> extends EventEmitter<TreeViewStateEvents<T>> {
       this._updateNodeConfig();
     }
     if (updates.checkboxMode !== undefined) {
-      const nextMode = updates.checkboxMode ?? 'independent';
+      const nextMode = updates.checkboxMode ?? 'cascade';
       if (nextMode !== this._checkboxMode) {
         this._checkboxMode = nextMode;
         // Re-derive visual states so a runtime mode flip repaints indeterminate

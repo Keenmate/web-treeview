@@ -422,10 +422,10 @@ export interface TreeViewConfig<T = any> {
   keyBindings?: TreeKeyBindings | null;
   /** Render a checkbox per selectable node. Default `false`. */
   isCheckboxesShown?: boolean;
-  /** `'independent'` (default) — checkbox state is per-node; toggling a parent
-   *  does NOT cascade to descendants. `'cascade'` — toggling a parent cascades
-   *  to every descendant; a partially checked subtree shows an indeterminate state on
-   *  the parent. */
+  /** `'cascade'` (default) — toggling a parent cascades to every descendant; a
+   *  partially checked subtree shows an indeterminate state on the parent.
+   *  `'independent'` — checkbox state is per-node; toggling a parent does NOT
+   *  cascade to descendants. */
   checkboxMode?: 'independent' | 'cascade';
   /** Which paths the selection EMITS in cascade mode (a projection of the canonical
    *  checked set, exposed by `checkedPaths` + the `checked-change` event).

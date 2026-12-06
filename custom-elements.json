@@ -9886,9 +9886,9 @@
               "type": {
                 "text": "'independent' | 'cascade'"
               },
-              "default": "'independent'",
+              "default": "'cascade'",
               "attribute": "checkbox-mode",
-              "description": "Checkbox interaction: `independent` (default) toggles one node; `cascade` toggles the subtree with a tristate box on branches."
+              "description": "Checkbox interaction: `cascade` (default) toggles the subtree with a tristate box on branches; `independent` toggles one node."
             },
             {
               "kind": "field",
@@ -11436,8 +11436,8 @@
               "type": {
                 "text": "'independent' | 'cascade'"
               },
-              "default": "'independent'",
-              "description": "Checkbox interaction: `independent` (default) toggles one node; `cascade` toggles the subtree with a tristate box on branches."
+              "default": "'cascade'",
+              "description": "Checkbox interaction: `cascade` (default) toggles the subtree with a tristate box on branches; `independent` toggles one node."
             },
             {
               "name": "cascade-check-policy",

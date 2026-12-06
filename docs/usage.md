@@ -172,7 +172,7 @@ a child listed before its parent is dropped as an orphan and reported in
 | `key-bindings` | JSON object | — | Rebind keys over `navigation-preset`: key chord → a navigation action name from the closed set `NAVIGATION_ACTIONS`, or `null` (key ignored). Merged per chord; unknown names are warned + ignored. Also the `keyBindings` property; spread `CLASSIC_KEY_BINDINGS` / `WAI_ARIA_KEY_BINDINGS` for your own preset. See [accessibility.md](./accessibility.md#custom-key-bindings-key-bindings) |
 | `range-selection-mode` | `string` | `'visual'` | `'visual'` (visible flat nodes) \| `'logical'` (tree walk) |
 | `show-checkboxes` | `boolean` | `false` | Render checkbox per selectable node (config key: `isCheckboxesShown`) |
-| `checkbox-mode` | `string` | `'independent'` | `'independent'` (per-node) \| `'cascade'` (parent → descendants) |
+| `checkbox-mode` | `string` | `'cascade'` | `'cascade'` (parent → descendants) \| `'independent'` (per-node) |
 | `click-toggle-checkbox` | `boolean` | `false` | Plain click toggles checkbox instead of focusing (config key: `shouldClickToggleCheckbox`) |
 
 ### Visual / CSS hooks

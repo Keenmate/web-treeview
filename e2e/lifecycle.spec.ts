@@ -312,6 +312,22 @@ test('el.nodes: the assigned input before the build, the live state after it (mu
   expect(out.replaced).toEqual(['9']);
 });
 
+test('checkbox-mode defaults to cascade (no attribute / property): checking a branch checks its subtree', async ({ page }) => {
+  await load(page);
+  const out = await page.evaluate(async () => {
+    const el = document.createElement('web-treeview') as any;
+    el.setAttribute('show-checkboxes', '');
+    el.nodes = [{ id: 1, path: '1', name: 'A' }, { id: 11, path: '1.1', name: 'A1' }, { id: 12, path: '1.2', name: 'A2' }, { id: 2, path: '2', name: 'B' }];
+    document.body.appendChild(el);
+    await el.whenReady();
+    el.checkNode('1');
+    const result = { mode: el.checkboxMode, attr: el.getAttribute('checkbox-mode'), all: [...el.allCheckedPaths].sort(), checked: [...el.checkedPaths] };
+    el.remove();
+    return result;
+  });
+  expect(out).toEqual({ mode: 'cascade', attr: null, all: ['1', '1.1', '1.2'], checked: ['1'] });
+});
+
 test.describe('state inputs: expanded-paths / selected-paths / checked-paths', () => {
   const NODES = [{ id: 1, path: '1', name: 'A' }, { id: 11, path: '1.1', name: 'A1' }, { id: 12, path: '1.2', name: 'A2' }, { id: 2, path: '2', name: 'B' }];
 
@@ -342,7 +358,8 @@ test.describe('state inputs: expanded-paths / selected-paths / checked-paths', (
       return { built, live, removed };
     }, NODES);
     expect(out.built).toEqual({ expanded: ['1'], selected: ['1.1', '2'], checked: ['1.2'] });
-    expect(out.live).toEqual({ expanded: [], selected: ['2'], checked: ['1.1', '1.2'] });
+    // cascade (the default) rolls the fully-checked 1.1 + 1.2 up to 1
+    expect(out.live).toEqual({ expanded: [], selected: ['2'], checked: ['1'] });
     expect(out.removed).toEqual([]);
     // Core's input-table sanity check (dead default, getLiveValue on on:'none', shadowed member) stays quiet.
     expect(consoleLines.filter((l) => l.includes('input table'))).toEqual([]);
@@ -388,6 +405,7 @@ test.describe('state inputs: expanded-paths / selected-paths / checked-paths', (
     });
     expect(out.expanded).toEqual(['1', '2']);
     expect(out.selected).toEqual(['1.1']);
-    expect(out.checked).toEqual(['1.2', '2.1']);
+    // cascade (the default) rolls the only child 2.1 up to 2
+    expect(out.checked).toEqual(['1.2', '2']);
   });
 });

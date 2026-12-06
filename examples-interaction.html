@@ -69,8 +69,8 @@
         <label>
             Checkbox mode:
             <select id="in1-checkbox-mode">
-                <option value="independent" selected>independent (each node standalone)</option>
-                <option value="cascade">cascade (parent toggles children)</option>
+                <option value="cascade" selected>cascade (parent toggles children)</option>
+                <option value="independent">independent (each node standalone)</option>
             </select>
         </label>
         <label>
@@ -134,7 +134,7 @@
         </p>
         <p>
             <strong>Checkboxes</strong> are a separate channel &mdash; <code>checkedPaths</code>, independent of
-            selection/focus. <code>checkbox-mode="cascade"</code> makes a branch toggle its whole subtree (tristate on
+            selection/focus. <code>checkbox-mode="cascade"</code> (the default) makes a branch toggle its whole subtree (tristate on
             partial branches); <code>independent</code> toggles one node. With <code>click-toggle-checkbox</code> on,
             a plain row click flips that node's checkbox instead of just focusing the row.
         </p>
@@ -272,8 +272,8 @@ tree.setAttribute('focused-node-class', 'my-focus-ring');</code></pre>
         <label>
             checkboxMode:
             <select id="in3-checkbox-mode">
-                <option value="independent">independent (each node standalone)</option>
                 <option value="cascade" selected>cascade (branch toggles its subtree)</option>
+                <option value="independent">independent (each node standalone)</option>
             </select>
         </label>
         <label>

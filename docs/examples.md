@@ -109,8 +109,8 @@ tree.addEventListener('selection-change', (e) => {
 <web-treeview show-checkboxes checkbox-mode="cascade"></web-treeview>
 ```
 
-- `checkbox-mode="independent"` (default) — checkbox state is per-node.
-- `checkbox-mode="cascade"` — toggling a parent cascades to every descendant; partial selection shows an indeterminate state on the parent.
+- `checkbox-mode="cascade"` (default) — toggling a parent cascades to every descendant; partial selection shows an indeterminate state on the parent.
+- `checkbox-mode="independent"` — checkbox state is per-node.
 - `click-toggle-checkbox` — plain click toggles the checkbox instead of focusing.
 
 Intercept a toggle (e.g. to require confirmation):

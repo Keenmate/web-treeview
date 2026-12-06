@@ -154,7 +154,7 @@ test.describe('Click Behavior tree', () => {
     const card = clickBehaviorCard(page);
 
     await card.getByText('Show Checkboxes').click();
-    // Mode stays 'independent' (default).
+    await card.getByLabel('Checkbox Mode:').selectOption('independent');
 
     await checkboxOf(nodeInCard(card, '1.1')).click();
     await checkboxOf(nodeInCard(card, '1.2')).click();

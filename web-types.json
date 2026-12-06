@@ -478,10 +478,10 @@
             },
             {
               "name": "checkbox-mode",
-              "description": "Checkbox interaction: `independent` (default) toggles one node; `cascade` toggles the subtree with a tristate box on branches.",
+              "description": "Checkbox interaction: `cascade` (default) toggles the subtree with a tristate box on branches; `independent` toggles one node.",
               "value": {
                 "type": "'independent' | 'cascade'",
-                "default": "'independent'"
+                "default": "'cascade'"
               }
             },
             {
@@ -1269,7 +1269,7 @@
               },
               {
                 "name": "checkboxMode",
-                "description": "Checkbox interaction: `independent` (default) toggles one node; `cascade` toggles the subtree with a tristate box on branches.",
+                "description": "Checkbox interaction: `cascade` (default) toggles the subtree with a tristate box on branches; `independent` toggles one node.",
                 "type": "'independent' | 'cascade'"
               },
               {

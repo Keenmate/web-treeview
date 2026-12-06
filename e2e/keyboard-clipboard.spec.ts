@@ -153,7 +153,8 @@ test.describe('Ctrl+A / Escape selection', () => {
   test('Escape clears the selection but keeps the checked set', async ({ page }) => {
     await load(page);
     await nodeByPath(page, '2.1').locator('.wtv__checkbox').first().click();
-    await expect.poll(() => checked(page)).toEqual(['2.1']);
+    // cascade (the default) rolls the only child 2.1 up to its parent 2
+    await expect.poll(() => checked(page)).toEqual(['2']);
 
     await clickNode(page, '1.1');
     await clickNode(page, '1.2', ['Control']);
@@ -161,7 +162,7 @@ test.describe('Ctrl+A / Escape selection', () => {
 
     await page.keyboard.press('Escape');
     await expect.poll(() => selected(page)).toEqual([]);
-    expect(await checked(page)).toEqual(['2.1']);
+    expect(await checked(page)).toEqual(['2']);
     expect(await logLines(page, LOG)).toContain('selection-change:');
   });
 });

@@ -126,6 +126,7 @@ import type { DropPosition } from './ltree/ltree-node';
 import type { DragDropMode, DropOperation, ExpandOptions, SortOptions, InsertBranchResult, ReplaceBranchResult, RemoveBranchResult, RemoveBranchOptions } from './ltree/types';
 import type {
   ClickBehavior,
+  TooltipPlacement,
   RangeSelectionMode,
   SelectMode,
   TreeMutationOptions,
@@ -297,12 +298,7 @@ export interface TreeViewConfig<T = any> {
    *  (the wtv analog of svelte-treeview's `tooltip` snippet). Return null/empty to skip. */
   getNodeTooltipCallback?: (ctx: NodeContext<T>) => string | HTMLElement | null | undefined;
   /** Tooltip placement relative to the row. Default `'top-start'`. */
-  tooltipPlacement?:
-    | 'top' | 'top-start' | 'top-end'
-    | 'right' | 'right-start' | 'right-end'
-    | 'bottom' | 'bottom-start' | 'bottom-end'
-    | 'left' | 'left-start' | 'left-end'
-    | null;
+  tooltipPlacement?: TooltipPlacement | null;
   /** Show/hide delay(s), ms. Default `{ show: 400, hide: 100 }`. */
   tooltipDelay?: number | { show?: number; hide?: number } | null;
   /** Gap from the row (or cursor), px. Default `8`. */

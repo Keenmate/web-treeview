@@ -3,6 +3,7 @@
  * Ported from TreeEngine.svelte.ts interfaces.
  */
 
+import type { PLACEMENTS } from '@keenmate/web-components-core/positioning';
 import type { LTreeNode } from '../ltree/ltree-node';
 import type { TreeMenuEntry } from '../interaction';
 import type {
@@ -60,15 +61,11 @@ export type ToggleIconMode = 'rotate' | 'swap';
 export type IconSet = 'chevron' | 'triangle' | 'plus-minus' | 'arrow';
 export type ClickBehavior = 'select' | 'expand' | 'expand-and-focus';
 /**
- * Placement of a node tooltip relative to its row (same 12 values as Floating UI /
- * the core createTooltip preset). Default `'top-start'` so the tooltip anchors to a
+ * Placement of a node tooltip relative to its row — one of core's `PLACEMENTS` (`/positioning`,
+ * the 12 Floating UI placements). Default `'top-start'` so the tooltip anchors to a
  * full-width row's start edge rather than centring on it. Parity with svelte-treeview.
  */
-export type TooltipPlacement =
-  | 'top' | 'top-start' | 'top-end'
-  | 'right' | 'right-start' | 'right-end'
-  | 'bottom' | 'bottom-start' | 'bottom-end'
-  | 'left' | 'left-start' | 'left-end';
+export type TooltipPlacement = (typeof PLACEMENTS)[number];
 /** Tooltip show / hide delay, in ms. A single number sets both. */
 export type TooltipDelay = number | { show?: number; hide?: number };
 /**

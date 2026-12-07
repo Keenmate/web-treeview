@@ -1936,7 +1936,7 @@
                   }
                 }
               ],
-              "description": "Programmatically update the selected set.\n- `mode='replace'`: replaces the set with `path`\n- `mode='toggle'`: toggles `path` in/out of the set\n- `mode='range'`: range-selects from focused node to `path`\nPass `{ isSilent: true }` to skip the `selectionChangeCallback` / mirror callbacks."
+              "description": "Programmatically update the selected set.\n- `mode='replace'`: replaces the set with `path`\n- `mode='toggle'`: toggles `path` in/out of the set\n- `mode='range'`: range-selects from focused node to `path`\nPass `{ isSilent: true }` to skip the `selectionChangeCallback`."
             },
             {
               "kind": "method",
@@ -6370,7 +6370,7 @@
               "type": {
                 "text": "string[]"
               },
-              "description": "The selected set (snapshot); assigning replaces it silently — no `selection-change` /\n`checked-change` / `focus-change` (use `selectNodes` / `clearSelection` to announce)."
+              "description": "The selected set (snapshot); assigning replaces it silently — no `selection-change` /\n`focus-change` (use `selectNodes` / `clearSelection` to announce)."
             },
             {
               "kind": "method",

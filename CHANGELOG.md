@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Internal (2026-12-07)
 
-- core ^1.1.0 (was rc29); the input table uses core's value lists: `tooltip-placement` = `toEnum(PLACEMENTS)` (`/positioning`, was a local copy of the 12 placements), `labels` validates with `isLabels` (`/locale`). Needs core ^1.1.1 (`isLabels` accepting an unset key, the CEM reading core lists as unions) — the bump follows when it is on npm.
+- core ^1.1.0 (was rc29); the input table uses core's value lists: `tooltip-placement` = `toEnum(PLACEMENTS)` (`/positioning`, was a local copy of the 12 placements), `labels` validates with `isLabels` (`/locale`). Core ^1.1.1 (`isLabels` accepting an unset key, the CEM reading core lists as unions) — done, bumped from npm.
 
 ### Changed — BREAKING: `checkboxMode` defaults to `cascade` (2026-12-06, = svelte-treeview)
 

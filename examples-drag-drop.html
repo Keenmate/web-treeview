@@ -6,15 +6,280 @@
 <!-- DD01 · Drag Between Trees -->
 <div class="card">
     <h2>DD01 · Drag Between Trees</h2>
-    <p><strong>Source tree (left):</strong> Drag to reorganize nodes (move). Enable "Allow Ctrl+drag to copy" then hold Ctrl (Option on macOS) while dragging to copy nodes.
-        With <code>selection-mode="multiple"</code> (default below), Ctrl/Shift+click multiple nodes and drag any one of them &mdash; the whole selected set moves together.
+    <p><strong>Source tree (left):</strong> Drag to reorganize nodes (move). Turn on <code>allow-copy</code> then hold Ctrl (Option on macOS) while dragging to copy nodes.
+        With <code>selection-mode="multiple"</code> (the start below), Ctrl/Shift+click multiple nodes and drag any one of them &mdash; the whole selected set moves together.
         <strong>🔒 File C (pinned)</strong> has <code>isDraggable:false</code> &mdash; it shows no grab cursor and won't start a drag.
         Folders accept drops, files don't: <code>getIsDropAllowedCallback</code> reads an <code>isFolder</code> flag on the data
         (not <code>hasChildren</code> &mdash; the callback runs while the data is inserted, before children are linked), so a file
         never lights up and releasing over one shows the 🚫.
         <strong>Target tree (right):</strong> Drag from source to add nodes. Starts empty to demo the drop placeholder;
-        "Highlight on page drag" makes it drop-active as soon as a node is dragged anywhere on the page.</p>
-    <p><strong>Clipboard (cross-tree):</strong> select nodes in either tree and press <strong>Ctrl/Cmd+C</strong> (copy) or <strong>X</strong> (cut), then click the other tree and <strong>Ctrl/Cmd+V</strong> to paste. While the target is empty, "Show drop zone when target empty" keeps the zone focusable so you can copy on the left, hover the zone, and paste without clicking first. <strong>Delete</strong> removes the selected node(s); <strong>Esc</strong> cancels a pending cut. These come from the built-in <code>isKeyboardShortcutsEnabled</code> &mdash; this demo only supplies the paste transform (fresh ids / <em>Copy N</em> names) and a self-paste redirect.</p>
+        <code>highlight-on-page-drag</code> makes it drop-active as soon as a node is dragged anywhere on the page.
+        The drop zone switches drive DD03's tree too.</p>
+    <p><strong>Clipboard (cross-tree):</strong> select nodes in either tree and press <strong>Ctrl/Cmd+C</strong> (copy) or <strong>X</strong> (cut), then click the other tree and <strong>Ctrl/Cmd+V</strong> to paste. While the target is empty, <code>show-empty-drop-placeholder</code> keeps the zone focusable so you can copy on the left, hover the zone, and paste without clicking first. <strong>Delete</strong> removes the selected node(s); <strong>Esc</strong> cancels a pending cut. These come from the built-in <code>enable-keyboard-shortcuts</code> &mdash; this demo only supplies the paste transform (fresh ids / <em>Copy N</em> names) and a self-paste redirect.</p>
+
+    <kmwc-demo>
+        <div class="control-panel">
+            <div class="control-panel__header">
+                <h3 class="control-panel__title">Drag &amp; drop</h3>
+                <div class="control-actions">
+                    <button type="button" class="btn-secondary btn-sm" data-kmwc-reset>Reset</button>
+                </div>
+            </div>
+            <div class="control-row">
+                <fieldset class="control-group">
+                    <legend>Drag</legend>
+                    <label>source <code>drag-drop-mode</code>
+                        <select id="dd01-drag-mode" data-kmwc-attribute="dd01-source:drag-drop-mode">
+                            <option value="none">none (disabled)</option>
+                            <option value="cross">cross (to other trees only)</option>
+                            <option value="both" selected>both (self + cross)</option>
+                        </select>
+                    </label>
+                    <label><code>selection-mode</code>
+                        <select id="dd01-selection-mode" data-kmwc-attribute="dd01-source, dd01-target:selection-mode">
+                            <option value="single">single (one node per drag)</option>
+                            <option value="multiple" selected>multiple (Ctrl/Shift+click; drag the set)</option>
+                        </select>
+                    </label>
+                    <label title="Ctrl+drag (Option+drag on macOS) copies instead of moving"><input type="checkbox" id="dd01-allow-copy"
+                        data-kmwc-attribute="dd01-source, dd01-target:allow-copy"> <code>allow-copy</code></label>
+                </fieldset>
+                <fieldset class="control-group">
+                    <legend>Drop zones (both trees + DD03)</legend>
+                    <label><code>drop-zone-mode</code>
+                        <select id="dd01-drop-zone-mode" data-kmwc-attribute="dd01-source, dd01-target, dd03-tree:drop-zone-mode">
+                            <option value="glow">glow (border indicators)</option>
+                            <option value="floating">floating (popup zones)</option>
+                        </select>
+                    </label>
+                    <label title="floating mode only"><code>drop-zone-layout</code>
+                        <select id="dd01-layout" data-kmwc-attribute="dd01-source, dd01-target, dd03-tree:drop-zone-layout">
+                            <option value="around">around (before + after/child)</option>
+                            <option value="before">before (all 3 in a row above the node)</option>
+                            <option value="after">after (all 3 in a row below the node)</option>
+                            <option value="wave">wave (stacked vertically)</option>
+                            <option value="wave2">wave2 (diagonal pattern)</option>
+                        </select>
+                    </label>
+                    <label title="floating mode only — a number is a percentage of the node width, or a length like 50px"><code>drop-zone-start</code>
+                        <input type="text" id="dd01-zone-start" class="w-sm" value="33%" placeholder="33% or 50px"
+                            data-kmwc-attribute="dd01-source, dd01-target:drop-zone-start"></label>
+                    <label title="floating mode only — pixels"><code>drop-zone-max-width</code>
+                        <input type="number" id="dd01-max-width" class="w-xs" value="120" min="50" max="300"
+                            data-kmwc-attribute="dd01-source, dd01-target:drop-zone-max-width"></label>
+                </fieldset>
+                <fieldset class="control-group">
+                    <legend>Target tree</legend>
+                    <label title="Keep the drop zone up (and focusable) while the target is empty"><input type="checkbox" id="dd01-empty-placeholder" checked
+                        data-kmwc-attribute="dd01-target:show-empty-drop-placeholder"> <code>show-empty-drop-placeholder</code></label>
+                    <label title="highlight-on-page-drag: the target turns drop-active (drop zone shown + tinted) as soon as a node is dragged anywhere on the page"><input type="checkbox" id="dd01-highlight" checked
+                        data-kmwc-attribute="dd01-target:highlight-on-page-drag"> <code>highlight-on-page-drag</code></label>
+                </fieldset>
+                <fieldset class="control-group">
+                    <legend>Keyboard</legend>
+                    <label title="Ctrl/Cmd+C/X/V, Delete, Esc + Ctrl+Insert / Shift+Insert / Shift+Delete"><input type="checkbox" id="dd01-shortcuts" value="true" data-kmwc-unchecked="false" checked
+                        data-kmwc-attribute="dd01-source, dd01-target:enable-keyboard-shortcuts"> <code>enable-keyboard-shortcuts</code></label>
+                </fieldset>
+            </div>
+            <div class="control-panel__footer">
+                <div class="control-actions">
+                    <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="dd01-log">Clear log</button>
+                </div>
+            </div>
+        </div>
+        <div class="controls">
+            <button type="button" class="btn-secondary" id="dd01-clear-target">Clear target tree</button>
+            <button type="button" id="dd01-fill-target">Reset target tree (115 nodes)</button>
+            <button type="button" class="btn-secondary" id="dd01-reset-source">Reset source tree</button>
+        </div>
+        <div class="field-row field-row--align-end">
+            <div class="field-grow">
+                <label for="dd01-source">Source tree (reorganizable)</label>
+                <div class="tree-container tree-container-tall">
+                    <web-treeview id="dd01-source" tree-id="source-tree" defer display-value-member="name" expand-level="3"
+                        order-member="sortOrder" click-behavior="select" selected-node-class="wtv__node-content--selected-bold"
+                        dragged-node-class="dd-source-dragging"
+                        drag-drop-mode="both" selection-mode="multiple" drop-zone-mode="glow" drop-zone-layout="around"
+                        drop-zone-start="33%" drop-zone-max-width="120"></web-treeview>
+                </div>
+            </div>
+            <div class="field-grow">
+                <label for="dd01-target" id="dd01-target-label">Target tree (empty - drop here!)</label>
+                <div class="tree-container tree-container-tall">
+                    <web-treeview id="dd01-target" tree-id="target-tree" defer display-value-member="name" expand-level="3"
+                        order-member="sortOrder" click-behavior="select" selected-node-class="wtv__node-content--selected-bold"
+                        drag-drop-mode="both" selection-mode="multiple" drop-zone-mode="glow" drop-zone-layout="around"
+                        drop-zone-start="33%" drop-zone-max-width="120"
+                        show-empty-drop-placeholder highlight-on-page-drag></web-treeview>
+                </div>
+            </div>
+        </div>
+        <div class="output">
+            <div class="output-label">Source <code>selectedPaths</code> — dragging any of these moves the whole set</div>
+            <pre data-kmwc-value-readout="dd01-source" data-kmwc-property="selectedPaths" data-kmwc-event="selection-change"></pre>
+        </div>
+        <div class="output">
+            <div class="output-label">Target <code>selectedPaths</code></div>
+            <pre data-kmwc-value-readout="dd01-target" data-kmwc-property="selectedPaths" data-kmwc-event="selection-change"></pre>
+        </div>
+        <div class="log-panel" id="dd01-log" data-empty="Drag, drop, copy or paste to see events…"></div>
+        <script type="module" data-kmwc-show>
+            import { uniqueName } from '/src/index.ts';
+            import { logTo, iconOrderRow, isDraggableCallback, isFolderCallback, sourceSeed, generateTargetNodes } from './examples-data/drag-drop.js';
+
+            const sourceTree = document.getElementById('dd01-source');
+            const targetTree = document.getElementById('dd01-target');
+            const targetLabel = document.getElementById('dd01-target-label');
+            const addLog = logTo(document.getElementById('dd01-log'), 10);
+            let nextId = 100;
+
+            // Each pasted node gets a fresh id; path is assigned by the paste insert. A root whose name
+            // already exists in the destination becomes "Name Copy N". A 'child' paste lands among
+            // target.node's children, a 'before' / 'after' paste among the anchor's siblings.
+            const transformPasted = (ctx) => {
+                const landing = ctx.position === 'child' && ctx.target?.node
+                    ? Object.values(ctx.target.node.children)
+                    : ctx.target?.siblings ?? [];
+                const taken = landing.map((sibling) => sibling.data?.name ?? '');
+                return { ...ctx.data, id: nextId++, path: '', name: ctx.isRoot ? uniqueName(ctx.data.name, taken) : ctx.data.name };
+            };
+            // Pasting onto one of the copied nodes itself would hit the paste-into-self guard and skip
+            // everything: redirect into the node's parent so the copy lands beside it.
+            const selfPasteRedirect = (ctx) => {
+                if (ctx.target.path && ctx.entries.some((entry) => entry.sourcePath === ctx.target.path)) {
+                    return { targetPath: ctx.target.node?.parentPath ?? '' };
+                }
+            };
+            const clipboardLogging = (treeId) => ({
+                onNodeCopy: (ctx) => addLog('Copy', `${ctx.paths.length} from ${treeId}`),
+                onNodeCut: (ctx) => addLog('Cut', `${ctx.paths.length} from ${treeId}`),
+                onNodePaste: (result) => addLog('Paste', `${result.count} into ${treeId}${result.skipped ? ` (skipped ${result.skipped})` : ''}`, 'success'),
+                onNodeDelete: (ctx) => addLog('Delete', `${ctx.paths.length} node(s) from ${treeId}`, 'danger'),
+            });
+
+            Object.assign(sourceTree, {
+                getIsDraggableCallback: isDraggableCallback,
+                getIsDropAllowedCallback: isFolderCallback,
+                renderNodeCallback: iconOrderRow,
+                nodeInputTransformationCallback: transformPasted,
+                beforePasteCallback: selfPasteRedirect,
+                // The dragged-node-class rule: the rows live in the shadow root, so it goes in through
+                // customStyles (the page's --kmwc-* tokens inherit into it).
+                customStyles: `
+                    .dd-source-dragging {
+                        opacity: 0.6;
+                        outline: 1px dashed var(--kmwc-accent-color);
+                        outline-offset: 2px;
+                        border-radius: 4px;
+                        background-color: var(--kmwc-accent-light-bg);
+                        transform-origin: left center;
+                        transform: scale(0.97);
+                    }`,
+                ...clipboardLogging('source-tree'),
+                onNodeDragStart: ({ node }) => addLog('Drag start', `"${node?.data?.name}"`),
+                onNodeDrop: ({ source, target, position, operation }) => {
+                    if (!source?.node) return;
+                    // Same-tree moves and copies are auto-handled by the library — just log.
+                    if (!target?.node) {
+                        addLog('Rejected', 'Cannot drop at root level in source tree', 'warning');
+                        return;
+                    }
+                    addLog(operation === 'move' ? 'Move' : 'Copy', `"${source.node.data?.name}" ${position} "${target.node.data?.name}"`, 'success');
+                },
+            });
+
+            Object.assign(targetTree, {
+                getIsDraggableCallback: isDraggableCallback,
+                getIsDropAllowedCallback: isFolderCallback,
+                renderNodeCallback: iconOrderRow,
+                renderEmptyZoneCallback: () => `
+                    <div style="text-align: center; color: var(--kmwc-accent-color)">
+                        <p style="margin: 0; font-size: 2rem">📥</p>
+                        <p style="margin: 0">Drop items here to add them</p>
+                        <small style="opacity: .7">…or copy in the left tree, hover here, and press Ctrl/Cmd+V</small>
+                    </div>`,
+                nodeInputTransformationCallback: transformPasted,
+                beforePasteCallback: selfPasteRedirect,
+                ...clipboardLogging('target-tree'),
+                onNodeDrop: ({ source, target, dragged, dropped, position, operation }) => {
+                    const dropNode = target?.node ?? null;
+                    if (!source?.node) return;
+                    // Same-tree operations are auto-handled by the library — just log.
+                    if (source.node.treeId === 'target-tree') {
+                        addLog(operation === 'move' ? 'Move' : 'Copy', `"${source.node.data?.name}" ${position} "${dropNode?.data?.name || 'root'}"`, 'success');
+                        return;
+                    }
+                    // A cross-tree COPY (Ctrl+drag) is placed by the library itself — ctx.dropped lists
+                    // the copies. Copying again here would insert every node twice.
+                    if (dropped) {
+                        addLog('Cross-tree copy', `${dropped.length} node(s) to "${dropNode?.data?.name || 'root'}"`, 'success');
+                        return;
+                    }
+                    // A cross-tree MOVE is left to the consumer (dropped = null): this demo copies the
+                    // dragged subtrees in with duplicateNode, so the source tree keeps its nodes. The first
+                    // lands at the requested position, the rest as children of dropNode; sortOrder is
+                    // re-numbered across the batch to keep the source order.
+                    let parentPath = '', siblingPath, copyPosition;
+                    if (dropNode && position === 'child') parentPath = dropNode.path;
+                    else if (dropNode) {
+                        parentPath = dropNode.parentPath || '';
+                        siblingPath = dropNode.path;
+                        copyPosition = position;
+                    }
+                    const sourcePaths = dragged.map((ref) => ref.path);
+                    let copied = 0, failed = 0, batchSort = 10;
+                    sourcePaths.forEach((sourcePath, index) => {
+                        const sourceNode = sourceTree.getNodeByPath(sourcePath);
+                        if (!sourceNode) { failed++; return; }
+                        const rootSort = batchSort;
+                        batchSort += 10;
+                        const result = targetTree.duplicateNode(
+                            sourceNode,
+                            index === 0 ? parentPath : (dropNode ? dropNode.path : ''),
+                            // Only the top-level node of each copied subtree gets the batch sortOrder.
+                            ({ data }) => ({ ...data, id: nextId++, path: '', sortOrder: data.id === sourceNode.data?.id ? rootSort : (data.sortOrder || 10) }),
+                            index === 0 ? siblingPath : undefined,
+                            index === 0 ? copyPosition : undefined,
+                        );
+                        if (result.success) copied += result.count; else failed++;
+                    });
+                    if (failed === 0) {
+                        const label = sourcePaths.length > 1 ? `${sourcePaths.length} subtrees (${copied} nodes)` : `${copied} node(s)`;
+                        addLog('Cross-tree copy', `${label} to "${parentPath || 'root'}"${siblingPath ? ` ${copyPosition} "${siblingPath}"` : ''}`, 'success');
+                    } else {
+                        addLog('Error', `${failed} of ${sourcePaths.length} subtree(s) failed to copy`, 'danger');
+                    }
+                },
+            });
+            const syncTargetLabel = () => {
+                targetLabel.textContent = targetTree.nodes.length === 0 ? 'Target tree (empty - drop here!)' : 'Target tree';
+            };
+            targetTree.addEventListener('nodes-change', syncTargetLabel);
+
+            document.getElementById('dd01-clear-target').addEventListener('click', () => {
+                targetTree.nodes = [];
+                syncTargetLabel();
+                addLog('Clear', 'target tree');
+            });
+            document.getElementById('dd01-fill-target').addEventListener('click', () => {
+                targetTree.nodes = generateTargetNodes();
+                syncTargetLabel();
+                addLog('Reset', `target tree with ${targetTree.nodes.length} nodes`);
+            });
+            document.getElementById('dd01-reset-source').addEventListener('click', () => {
+                sourceTree.nodes = structuredClone(sourceSeed);
+                addLog('Reset', 'source tree');
+            });
+
+            sourceTree.nodes = structuredClone(sourceSeed);
+            targetTree.nodes = [];
+            // `defer` in the markup (core): nothing is built while the trees are configured above;
+            // they build ONCE, with their final settings, on release().
+            sourceTree.release();
+            targetTree.release();
+            syncTargetLabel();
+        </script>
+    </kmwc-demo>
 
     <div class="note">
         <p class="note-title">About 🔒 File C (pinned)</p>
@@ -23,104 +288,7 @@
 
     <div class="note">
         <p class="note-title">Custom drag visual (<code>draggedNodeClass</code>)</p>
-        <p>The source tree sets <code>draggedNodeClass = 'dd-source-dragging'</code> (the rule goes in through <code>customStyles</code> &mdash; the row lives in the shadow root), which <strong>replaces</strong> the built-in <code>…__node-content--dragged</code> look on the dimmed rows left in place while you drag. To merely tune the default, set <code>--wtv-dragged-opacity</code> / <code>--wtv-dragged-scale</code> (the scale is anchored to the left edge so it never shifts the label). The visual dims <strong>every traveling node</strong>: drag a folder and its whole subtree dims; drag a selected set and the entire set dims.</p>
-    </div>
-
-    <div class="controls">
-        <button class="secondary" id="dd1-clear-target">Clear Target Tree</button>
-        <button id="dd1-reset-target">Reset Target Tree (100 nodes)</button>
-        <button class="secondary" id="dd1-reset-source">Reset Source Tree</button>
-        <button class="secondary" id="dd1-clear-log">Clear Log</button>
-    </div>
-
-    <div class="controls" id="dnd-controls">
-        <label>
-            Source Drag Mode:
-            <select id="ctrl-drag-mode">
-                <option value="none">none (disabled)</option>
-                <option value="cross">cross (to other trees only)</option>
-                <option value="both" selected>both (self + cross)</option>
-            </select>
-        </label>
-        <label>
-            Drop Zone Mode:
-            <select id="ctrl-drop-zone-mode">
-                <option value="glow">Glow (border indicators)</option>
-                <option value="floating">Floating (popup zones)</option>
-            </select>
-        </label>
-        <span id="floating-controls" style="display: none;">
-            <label>
-                Layout:
-                <select id="ctrl-layout">
-                    <option value="around">Around (before + after/child)</option>
-                    <option value="before">Before (all 3 in a row above the node)</option>
-                    <option value="after">After (all 3 in a row below the node)</option>
-                    <option value="wave">Wave (stacked vertically)</option>
-                    <option value="wave2">Wave2 (diagonal pattern)</option>
-                </select>
-            </label>
-            <label>
-                Zone Start:
-                <input type="text" id="ctrl-zone-start" class="w-sm" value="33%" placeholder="33% or 50px">
-            </label>
-            <label>
-                Max Width (px):
-                <input type="number" id="ctrl-max-width" class="w-xs" value="120" min="50" max="300">
-            </label>
-        </span>
-        <label>
-            <input type="checkbox" id="ctrl-allow-copy">
-            Allow Ctrl+drag (Option on macOS) to copy
-        </label>
-        <label>
-            <input type="checkbox" id="ctrl-show-empty-placeholder" checked>
-            Show drop zone when target empty
-        </label>
-        <label title="highlight-on-page-drag: the target turns drop-active (drop zone shown + tinted) as soon as a node is dragged anywhere on the page">
-            <input type="checkbox" id="ctrl-highlight-on-page-drag" checked>
-            Highlight on page drag
-        </label>
-        <label title="Ctrl/Cmd+C/X/V, Delete, Esc + Ctrl+Insert / Shift+Insert / Shift+Delete">
-            <input type="checkbox" id="ctrl-keyboard-shortcuts" checked>
-            Built-in keyboard shortcuts
-        </label>
-        <label>
-            Selection mode:
-            <select id="ctrl-selection-mode">
-                <option value="single">single (one selected node; one node per drag)</option>
-                <option value="multiple" selected>multiple (Ctrl/Shift+click; drag the whole set)</option>
-            </select>
-        </label>
-    </div>
-
-    <div class="grid-2">
-        <div>
-            <p class="demo-label">Source Tree (Reorganizable)</p>
-            <div class="tree-container tree-container-tall">
-                <web-treeview id="source-tree" defer></web-treeview>
-            </div>
-        </div>
-        <div>
-            <p class="demo-label" id="target-label">Target Tree (Empty - Drop Here!)</p>
-            <div class="tree-container tree-container-tall">
-                <web-treeview id="target-tree" defer></web-treeview>
-            </div>
-        </div>
-    </div>
-
-    <div class="output" id="source-selected-output" style="display: none;">
-        <p class="output-label" id="source-selected-label"></p>
-        <pre id="source-selected-log"></pre>
-    </div>
-    <div class="output" id="target-selected-output" style="display: none;">
-        <p class="output-label" id="target-selected-label"></p>
-        <pre id="target-selected-log"></pre>
-    </div>
-
-    <div class="output">
-        <p class="output-label">Activity log</p>
-        <div class="log-panel" id="dd1-log" data-empty="Drag, drop, copy or paste to see events…"></div>
+        <p>The source tree sets <code>dragged-node-class="dd-source-dragging"</code> (the rule goes in through <code>customStyles</code> &mdash; the row lives in the shadow root), which <strong>replaces</strong> the built-in <code>…__node-content--dragged</code> look on the dimmed rows left in place while you drag. To merely tune the default, set <code>--wtv-dragged-opacity</code> / <code>--wtv-dragged-scale</code> (the scale is anchored to the left edge so it never shifts the label). The visual dims <strong>every traveling node</strong>: drag a folder and its whole subtree dims; drag a selected set and the entire set dims.</p>
     </div>
 </div>
 
@@ -139,21 +307,6 @@
         </ol>
     </div>
 
-    <div class="controls">
-        <label>
-            Click behavior:
-            <select id="multi-click-behavior">
-                <option value="select">select (single click = focus, no expand)</option>
-                <option value="expand-and-focus">expand-and-focus (default)</option>
-            </select>
-        </label>
-        <label>
-            <input type="checkbox" id="multi-show-checkboxes">
-            Show checkboxes (separate <code>checkedPaths</code> state)
-        </label>
-        <button class="secondary" id="multi-reset">Reset Tree</button>
-    </div>
-
     <div class="note warning">
         <p>
             <strong>Three-level model:</strong>
@@ -163,39 +316,86 @@
         </p>
     </div>
 
-    <div class="grid-2">
-        <div>
-            <p class="demo-label">Multi-Select Tree</p>
-            <div class="tree-container">
-                <web-treeview id="multi-tree" defer
-                    selection-mode="multiple"
-                    click-behavior="select"
-                    drag-drop-mode="both"
-                    selected-node-class="wtv__node-content--selected-bold"
-                    checkbox-mode="independent"
-                    expand-level="3"></web-treeview>
+    <kmwc-demo>
+        <div class="control-panel">
+            <div class="control-panel__header">
+                <h3 class="control-panel__title">Multi-select tree</h3>
+                <div class="control-actions">
+                    <button type="button" class="btn-secondary btn-sm" data-kmwc-reset>Reset</button>
+                </div>
+            </div>
+            <div class="control-row">
+                <fieldset class="control-group">
+                    <legend>Click</legend>
+                    <label><code>click-behavior</code>
+                        <select id="dd02-click-behavior" data-kmwc-attribute="dd02-tree:click-behavior">
+                            <option value="select" selected>select (single click = focus, no expand)</option>
+                            <option value="expand-and-focus">expand-and-focus (default)</option>
+                        </select>
+                    </label>
+                </fieldset>
+                <fieldset class="control-group">
+                    <legend>Checkboxes</legend>
+                    <label><input type="checkbox" id="dd02-show-checkboxes" data-kmwc-attribute="dd02-tree:show-checkboxes">
+                        <code>show-checkboxes</code> (separate <code>checkedPaths</code> state)</label>
+                </fieldset>
+            </div>
+            <div class="control-panel__footer">
+                <div class="control-actions">
+                    <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="dd02-log">Clear log</button>
+                </div>
             </div>
         </div>
-        <div>
-            <p class="demo-label">Live State</p>
-            <div class="output">
-                <p class="output-label">Focused node</p>
-                <pre id="multi-focused">(none)</pre>
-                <p class="output-label mt-1">Selected paths (multi-select, drives drag)</p>
-                <pre id="multi-selected">(none)</pre>
-                <p class="output-label mt-1">Checked paths (checkbox state)</p>
-                <pre id="multi-checked">(checkboxes off)</pre>
-                <p class="output-label mt-1">Last drop</p>
-                <pre id="multi-drop">(none)</pre>
-            </div>
+        <div class="controls">
+            <button type="button" class="btn-secondary" id="dd02-reset-tree">Reset tree</button>
         </div>
-    </div>
+        <div class="tree-container">
+            <web-treeview id="dd02-tree" tree-id="multi-tree" display-value-member="name" order-member="sortOrder"
+                selection-mode="multiple"
+                click-behavior="select"
+                drag-drop-mode="both"
+                selected-node-class="wtv__node-content--selected-bold"
+                checkbox-mode="independent"
+                expand-level="3"></web-treeview>
+        </div>
+        <div class="output">
+            <div class="output-label"><code>selectedPaths</code> (multi-select, drives drag)</div>
+            <pre data-kmwc-value-readout="dd02-tree" data-kmwc-property="selectedPaths" data-kmwc-event="selection-change"></pre>
+        </div>
+        <div class="output">
+            <div class="output-label"><code>checkedPaths</code> (checkbox state)</div>
+            <pre data-kmwc-value-readout="dd02-tree" data-kmwc-property="checkedPaths" data-kmwc-event="checked-change"></pre>
+        </div>
+        <div class="log-panel" id="dd02-log" data-empty="Focus moves and drops show here…"></div>
+        <script type="module" data-kmwc-show>
+            import { logTo, fruitSeed } from './examples-data/drag-drop.js';
+
+            const tree = document.getElementById('dd02-tree');
+            const addLog = logTo(document.getElementById('dd02-log'), 10);
+            tree.addEventListener('focus-change', ({ detail: { focusedNode } }) => {
+                addLog('Focus', focusedNode ? `${focusedNode.data?.name} (${focusedNode.path})` : '(none)', 'info');
+            });
+            tree.onNodeDrop = ({ source, target, position, operation }) => {
+                addLog(operation === 'move' ? 'Move' : 'Copy', `"${source.node?.data?.name}" ${position} "${target?.node?.data?.name ?? 'root'}"`, 'success');
+            };
+            // Checkboxes off → clear the checked set too, so it never hides state you can't see.
+            document.getElementById('dd02-show-checkboxes').addEventListener('change', (event) => {
+                if (!event.target.checked) tree.uncheckAll();
+            });
+            document.getElementById('dd02-reset-tree').addEventListener('click', () => {
+                tree.nodes = structuredClone(fruitSeed);
+                tree.clearSelection();
+                tree.uncheckAll();
+            });
+            tree.nodes = structuredClone(fruitSeed);
+        </script>
+    </kmwc-demo>
 </div>
 
 <!-- DD03 · Restricted Drop Positions -->
 <div class="card">
     <h2>DD03 · Restricted Drop Positions</h2>
-    <p>Control which drop positions are valid per node using <code>allowedDropPositionsMember</code> (data-driven, shown below) or <code>getAllowedDropPositionsCallback</code> (runtime per-node logic). Both let the library snap an attempted drop to the nearest allowed position. With <code>selection-mode="multiple"</code>, Ctrl/Shift+click several items first and drag any one of them to move the whole set &mdash; the drop target's positions still apply.</p>
+    <p>Control which drop positions are valid per node using <code>allowed-drop-positions-member</code> (data-driven, shown below) or <code>getAllowedDropPositionsCallback</code> (runtime per-node logic, e.g. <code>({ node }) =&gt; node.data?.isFile ? ['before', 'after'] : null</code>). Both let the library snap an attempted drop to the nearest allowed position. With <code>selection-mode="multiple"</code>, Ctrl/Shift+click several items first and drag any one of them to move the whole set &mdash; the drop target's positions still apply. The drop zone look follows DD01's switches.</p>
 
     <div class="note">
         <p class="note-title">Node Types</p>
@@ -206,37 +406,47 @@
         </ul>
     </div>
 
-    <div class="tree-container tree-container-tall">
-        <web-treeview id="tree-restricted" defer></web-treeview>
-    </div>
+    <kmwc-demo>
+        <div class="control-panel">
+            <div class="control-panel__footer">
+                <div class="control-actions">
+                    <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="dd03-log">Clear log</button>
+                </div>
+            </div>
+        </div>
+        <div class="tree-container tree-container-tall">
+            <web-treeview id="dd03-tree" tree-id="restricted-tree" display-value-member="name" expand-level="3"
+                order-member="sortOrder" drag-drop-mode="both" click-behavior="select" selection-mode="multiple"
+                selected-node-class="wtv__node-content--selected-bold"
+                allowed-drop-positions-member="allowedDropPositions"
+                drop-zone-mode="glow" drop-zone-layout="around"></web-treeview>
+        </div>
+        <div class="output">
+            <div class="output-label"><code>selectedPaths</code> — drag any of these to move the whole set</div>
+            <pre data-kmwc-value-readout="dd03-tree" data-kmwc-property="selectedPaths" data-kmwc-event="selection-change"></pre>
+        </div>
+        <div class="log-panel" id="dd03-log" data-empty="Drag a node to see where it lands…"></div>
+        <script type="module" data-kmwc-show>
+            import { logTo, textRow, isDraggableCallback, restrictedSeed } from './examples-data/drag-drop.js';
 
-    <div class="output" id="restricted-selected-output" style="display: none;">
-        <p class="output-label" id="restricted-selected-label"></p>
-        <pre id="restricted-selected-log"></pre>
-    </div>
-
-    <div class="output">
-        <p class="output-label">Activity log</p>
-        <div class="log-panel" id="restricted-log" data-empty="Drag a node to see where it lands…"></div>
-    </div>
-
-    <div class="code-block mt-1" data-language="js">
-<pre><code>// Define allowed drop positions per node
-const data = [
-  // Trash: only accept drops as children
-  { id: 1, path: '1', name: 'Trash', allowedDropPositions: ['child'] },
-  // Regular folder: all positions (default)
-  { id: 2, path: '2', name: 'Projects' },
-  // Files: can't drop INTO them
-  { id: 3, path: '3', name: 'Readme.md', allowedDropPositions: ['before', 'after'] },
-];
-
-tree.dragDropMode = 'both';
-tree.allowedDropPositionsMember = 'allowedDropPositions';
-// …or per node at runtime:
-// tree.getAllowedDropPositionsCallback = ({ node }) =&gt; node.data?.isFile ? ['before', 'after'] : null;
-tree.nodes = data;</code></pre>
-    </div>
+            const tree = document.getElementById('dd03-tree');
+            const addLog = logTo(document.getElementById('dd03-log'), 5);
+            Object.assign(tree, {
+                getIsDraggableCallback: isDraggableCallback,
+                renderNodeCallback: ({ node }) => textRow(
+                    `${node.data?.icon ?? ''} ${node.data?.name ?? ''}`.trim(),
+                    node.data?.allowedDropPositions ? `(${node.data.allowedDropPositions.join('/')})` : '',
+                ),
+                onNodeDrop: ({ source, target, position }) => {
+                    const dropNode = target?.node ?? null;
+                    const allowed = dropNode?.data?.allowedDropPositions;
+                    const note = allowed?.length === 1 ? `(only ${allowed[0]} allowed)` : '';
+                    addLog('Drop', `"${source.node?.data?.name}" ${position} "${dropNode?.data?.name || 'root'}" ${note}`);
+                },
+            });
+            tree.nodes = structuredClone(restrictedSeed);
+        </script>
+    </kmwc-demo>
 </div>
 
 <!-- DD04 · Drop Validation -->
@@ -244,26 +454,47 @@ tree.nodes = data;</code></pre>
     <h2>DD04 · Drop Validation</h2>
     <p>Use <code>beforeDropCallback</code> to validate or reject drops. It sees the whole dragged set (<code>ctx.dragged</code>), the target and the position; return <code>false</code> to reject, nothing to allow (or <code>{ position, operation }</code> to redirect). It may be async &mdash; await a confirm dialog.</p>
 
-    <div class="tree-container">
-        <web-treeview id="tree5" defer></web-treeview>
-    </div>
-
     <div class="note">
         <strong>Rules:</strong> a drop is rejected when <em>any</em> dragged node has "[locked]" in its name (select a few with Ctrl+click and include a locked one). Dropping into the root "Archive" node is not allowed.
     </div>
 
-    <div class="output">
-        <p class="output-label">Validation results:</p>
-        <div class="log-panel log-panel--dark" id="tree5-log" data-empty="Drag a node — each drop is allowed or rejected here…"></div>
-    </div>
+    <kmwc-demo>
+        <div class="control-panel">
+            <div class="control-panel__footer">
+                <div class="control-actions">
+                    <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="dd04-log">Clear log</button>
+                </div>
+            </div>
+        </div>
+        <div class="tree-container">
+            <web-treeview id="dd04-tree" tree-id="validation-tree" display-value-member="name" expand-level="3"
+                drag-drop-mode="both" selection-mode="multiple" selected-node-class="wtv__node-content--selected-bold"></web-treeview>
+        </div>
+        <div class="log-panel log-panel--dark" id="dd04-log" data-empty="Drag a node — each drop is allowed or rejected here…"></div>
+        <script type="module" data-kmwc-show>
+            import { logTo, taskSeed } from './examples-data/drag-drop.js';
 
-    <div class="code-block mt-1" data-language="js">
-<pre><code>tree.beforeDropCallback = ({ target, dragged, position }) =&gt; {
-  if (dragged.some((r) =&gt; r.node?.data?.name?.includes('[locked]'))) return false;
-  if (target?.node?.data?.name === 'Archive' &amp;&amp; position === 'child') return false;
-  // nothing returned → the drop goes ahead
-};</code></pre>
-    </div>
+            const tree = document.getElementById('dd04-tree');
+            const addLog = logTo(document.getElementById('dd04-log'), 10);
+            tree.beforeDropCallback = ({ target, dragged, position }) => {
+                const dropNode = target?.node ?? null;
+                // Reject the whole drop when ANY dragged node is locked (a multi-drag carries several).
+                const locked = dragged.find((ref) => ref.node?.data?.name?.includes('[locked]'));
+                if (locked) {
+                    addLog('REJECTED', `Cannot move locked node: ${locked.node?.data?.name}`, 'danger');
+                    return false;
+                }
+                // Reject dropping directly into the Archive root.
+                if (dropNode?.data?.name === 'Archive' && position === 'child') {
+                    addLog('REJECTED', 'Cannot drop into Archive root directly', 'danger');
+                    return false;
+                }
+                // Nothing returned → the drop goes ahead.
+                addLog('ALLOWED', `${dragged.map((ref) => ref.node?.data?.name).join(', ')} → ${dropNode?.data?.name ?? 'root'} (${position})`, 'success');
+            };
+            tree.nodes = structuredClone(taskSeed);
+        </script>
+    </kmwc-demo>
 </div>
 
 <!-- DD05 · Manual order -->
@@ -287,50 +518,68 @@ tree.nodes = data;</code></pre>
             </tr>
         </tbody>
     </table>
-    <p>For a list your users arrange by hand, use <strong>C</strong>: the data's order is kept as given, every drop lands exactly where it was dropped, and the order values it writes (<code>#n</code> on each row) are what you persist. The same rule covers paste and <code>insertNode</code> / <code>insertBranch</code> with a before / after position.</p>
+    <p>For a list your users arrange by hand, use <strong>C</strong>: the data's order is kept as given, every drop lands exactly where it was dropped, and the order values it writes (<code>#n</code> on each row) are what you persist (in <code>onNodeDrop</code>, from <code>dropped[].node.data</code>). The same rule covers paste and <code>insertNode</code> / <code>insertBranch</code> with a before / after position.</p>
 
-    <div class="controls">
-        <button class="secondary" id="order-reset">Reset</button>
-    </div>
+    <kmwc-demo>
+        <div class="controls">
+            <button type="button" class="btn-secondary" id="dd05-reset">Reset</button>
+        </div>
+        <div class="grid-2">
+            <div>
+                <label for="dd05-sorted-name">A · auto-sort, no orderMember</label>
+                <div class="tree-container tree-container-sm"><web-treeview id="dd05-sorted-name" display-value-member="name" expand-level="3"
+                    drag-drop-mode="self"></web-treeview></div>
+            </div>
+            <div>
+                <label for="dd05-sorted-order">B · auto-sort + orderMember</label>
+                <div class="tree-container tree-container-sm"><web-treeview id="dd05-sorted-order" display-value-member="name" expand-level="3"
+                    drag-drop-mode="self" order-member="sortOrder"></web-treeview></div>
+            </div>
+            <div>
+                <label for="dd05-manual">C · sorting off + orderMember (manual order)</label>
+                <div class="tree-container tree-container-sm"><web-treeview id="dd05-manual" display-value-member="name" expand-level="3"
+                    drag-drop-mode="self" order-member="sortOrder" enable-sorting="false"></web-treeview></div>
+            </div>
+            <div>
+                <label for="dd05-unsorted">D · sorting off, no orderMember</label>
+                <div class="tree-container tree-container-sm"><web-treeview id="dd05-unsorted" display-value-member="name" expand-level="3"
+                    drag-drop-mode="self" enable-sorting="false"></web-treeview></div>
+            </div>
+        </div>
+        <div class="log-panel" id="dd05-log" data-empty="Drag a step before / after another one…"></div>
+        <script type="module" data-kmwc-show>
+            import { logTo, textRow, releaseSteps } from './examples-data/drag-drop.js';
 
-    <div class="grid-2">
-        <div>
-            <p class="demo-label">A · auto-sort, no orderMember</p>
-            <div class="tree-container tree-container-sm"><web-treeview id="order-sorted-name" defer></web-treeview></div>
-        </div>
-        <div>
-            <p class="demo-label">B · auto-sort + orderMember</p>
-            <div class="tree-container tree-container-sm"><web-treeview id="order-sorted-order" defer></web-treeview></div>
-        </div>
-        <div>
-            <p class="demo-label">C · sorting off + orderMember (manual order)</p>
-            <div class="tree-container tree-container-sm"><web-treeview id="order-manual" defer></web-treeview></div>
-        </div>
-        <div>
-            <p class="demo-label">D · sorting off, no orderMember</p>
-            <div class="tree-container tree-container-sm"><web-treeview id="order-unsorted" defer></web-treeview></div>
-        </div>
-    </div>
-
-    <div class="output">
-        <p class="output-label">Drops</p>
-        <div class="log-panel" id="order-log" data-empty="Drag a step before / after another one…"></div>
-    </div>
-
-    <div class="code-block mt-1" data-language="js">
-<pre><code>// C · manual order: no auto-sort, exact drops, order values to save
-tree.orderMember = 'sortOrder';
-tree.isSortingEnabled = false;
-tree.dragDropMode = 'self';
-tree.onNodeDrop = ({ dropped }) =&gt; save(dropped.map((r) =&gt; r.node.data));  // data.sortOrder is updated
-tree.nodes = steps;</code></pre>
-    </div>
+            const addLog = logTo(document.getElementById('dd05-log'), 8);
+            const trees = [
+                ['A', 'dd05-sorted-name'], ['B', 'dd05-sorted-order'], ['C', 'dd05-manual'], ['D', 'dd05-unsorted'],
+            ].map(([letter, id]) => {
+                const tree = document.getElementById(id);
+                const hasOrder = Boolean(tree.orderMember);
+                Object.assign(tree, {
+                    getAllowedDropPositionsCallback: () => ['before', 'after'],
+                    renderNodeCallback: ({ node }) => textRow(node.data?.name ?? '', hasOrder ? `(#${node.data?.sortOrder})` : ''),
+                    onNodeDrop: ({ source, target, position, dropped }) => {
+                        const moved = dropped?.[0]?.node ?? source.node;
+                        const value = hasOrder ? ` → sortOrder ${moved?.data?.sortOrder}` : '';
+                        addLog(letter, `"${moved?.data?.name}" ${position} "${target?.node?.data?.name ?? 'root'}"${value}`, 'success');
+                    },
+                });
+                tree.nodes = structuredClone(releaseSteps);
+                return tree;
+            });
+            document.getElementById('dd05-reset').addEventListener('click', () => {
+                for (const tree of trees) tree.nodes = structuredClone(releaseSteps);
+                document.getElementById('dd05-log').replaceChildren();
+            });
+        </script>
+    </kmwc-demo>
 </div>
 
 <!-- DD06 · Drag-Set Guard -->
 <div class="card" id="drag-set-guard">
     <h2>DD06 · Drag-Set Guard (<code>beforeDragStartCallback</code>)</h2>
-    <p>Two hooks working together, each for the job it's good at. <code>getIsDraggableCallback</code> is <strong>per-node</strong>: it flat-out blocks grabbing a 🔒 locked file, so a locked file <strong>can never move — alone or in a selection</strong>. <code>beforeDragStartCallback</code> is <strong>set-level</strong>, fires ONCE at drag start, and does what per-node can't: it sees the whole combination, so it can prune a locked file <em>nested inside</em> a dragged folder, add a linked companion you didn't select, or veto the entire drag. Try these from the <strong>Files</strong> tree into <strong>Destination</strong> and watch the log:</p>
+    <p>Two hooks working together, each for the job it's good at. <code>getIsDraggableCallback</code> is <strong>per-node</strong>: it flat-out blocks grabbing a 🔒 locked file, so a locked file <strong>can never move — alone or in a selection</strong>. <code>beforeDragStartCallback</code> is <strong>set-level</strong>, fires ONCE at drag start, and does what per-node can't: it sees the whole combination, so it can prune a locked file <em>nested inside</em> a dragged folder, add a linked companion you didn't select, or veto the entire drag. The array it returns is the <strong>authoritative</strong> new set, in landing order. Try these from the <strong>Files</strong> tree into <strong>Destination</strong> and watch the log:</p>
     <div class="note">
         <ul>
             <li><strong>Locked never moves</strong> (per-node) — try to grab 🔒 <code>license.key</code>: you can't, and Ctrl+selecting it alongside other files still leaves it behind.</li>
@@ -340,40 +589,84 @@ tree.nodes = steps;</code></pre>
         </ul>
     </div>
 
-    <div class="controls">
-        <button class="secondary" id="guard-reset">Reset</button>
-    </div>
-
-    <div class="grid-2">
-        <div>
-            <p class="demo-label">Files (drag from here)</p>
-            <div class="tree-container"><web-treeview id="guard-source" defer></web-treeview></div>
+    <kmwc-demo>
+        <div class="controls">
+            <button type="button" class="btn-secondary" id="dd06-reset">Reset</button>
         </div>
-        <div>
-            <p class="demo-label">Destination (drop here)</p>
-            <div class="tree-container"><web-treeview id="guard-dest" defer></web-treeview></div>
+        <div class="field-row field-row--align-end">
+            <div class="field-grow">
+                <label for="dd06-source">Files (drag from here)</label>
+                <div class="tree-container"><web-treeview id="dd06-source" tree-id="guard-source" display-value-member="name" expand-level="3"
+                    order-member="sortOrder" drag-drop-mode="both" click-behavior="select" selection-mode="multiple"
+                    selected-node-class="wtv__node-content--selected-bold"></web-treeview></div>
+            </div>
+            <div class="field-grow">
+                <label for="dd06-destination">Destination (drop here)</label>
+                <div class="tree-container"><web-treeview id="dd06-destination" tree-id="guard-dest" display-value-member="name" expand-level="3"
+                    order-member="sortOrder" drag-drop-mode="both" click-behavior="select"></web-treeview></div>
+            </div>
         </div>
-    </div>
+        <div class="log-panel" id="dd06-log" data-empty="Drag from Files into Destination…"></div>
+        <script type="module" data-kmwc-show>
+            import { logTo, iconRow, guardSourceSeed, guardDestinationSeed } from './examples-data/drag-drop.js';
 
-    <div class="code-block mt-1" data-language="js">
-<pre><code>// per-node: a locked file can't be grabbed at all — it never moves
-tree.getIsDraggableCallback = ({ node }) =&gt; !node.data?.locked;
+            // The SOURCE reshapes the whole dragged set before anything crosses: PRUNE locked files,
+            // AUGMENT a linked companion, VETO a protected node. The DESTINATION auto-copies the
+            // reshaped manifest (a pruned nested node is a hole duplicateNodes skips).
+            const source = document.getElementById('dd06-source');
+            const destination = document.getElementById('dd06-destination');
+            const addLog = logTo(document.getElementById('dd06-log'), 7);
+            const isUnlocked = ({ node }) => node.data?.locked !== true;
+            let nextId = 900;
 
-// set-level: sees the whole combination, reshapes or vetoes the drag
-tree.beforeDragStartCallback = (ctx) =&gt; {
-  if (ctx.dragged.some((r) =&gt; r.node?.data?.isProtected)) return false;  // VETO whole drag
-  const kept = ctx.dragged
-    .filter((r) =&gt; !r.node?.data?.locked).map((r) =&gt; r.path);           // PRUNE nested locked
-  const linked = ctx.dragged
-    .map((r) =&gt; r.node?.data?.companion).filter(Boolean);               // AUGMENT companions
-  return [...kept, ...linked];  // AUTHORITATIVE new set, in landing order
-};</code></pre>
-    </div>
-
-    <div class="output">
-        <p class="output-label">Activity log</p>
-        <div class="log-panel" id="guard-log" data-empty="Drag from Files into Destination…"></div>
-    </div>
+            Object.assign(source, {
+                // per-node: a locked file can't be grabbed at all — it never moves
+                getIsDraggableCallback: isUnlocked,
+                renderNodeCallback: iconRow,
+                // set-level: sees the whole combination (the COMPLETE flattened set), reshapes or vetoes it
+                beforeDragStartCallback: (ctx) => {
+                    const protectedRef = ctx.dragged.find((ref) => ref.node?.data?.isProtected);
+                    if (protectedRef) {
+                        addLog('Vetoed', `"${protectedRef.node?.data?.name}" is protected`, 'danger');
+                        return false;   // VETO the whole drag
+                    }
+                    const pruned = ctx.dragged.filter((ref) => ref.node?.data?.locked);
+                    const kept = ctx.dragged.filter((ref) => !ref.node?.data?.locked).map((ref) => ref.path);   // PRUNE
+                    const companions = ctx.dragged.map((ref) => ref.node?.data?.companion).filter(Boolean);    // AUGMENT
+                    const result = [...kept, ...companions];
+                    if (pruned.length || companions.length) {
+                        addLog('Reshaped', `set → ${result.length} node(s): pruned ${pruned.length} locked, added ${companions.length} linked`, 'info');
+                    }
+                    return result;
+                },
+            });
+            Object.assign(destination, {
+                getIsDraggableCallback: isUnlocked,
+                renderNodeCallback: iconRow,
+                // Every drop here is a COPY (the source keeps its files), so the library places the
+                // cross-tree drop itself — no Ctrl needed.
+                beforeDropCallback: () => ({ operation: 'copy' }),
+                // A fresh id as each copied node lands.
+                nodeInputTransformationCallback: ({ data }) => ({ ...data, id: nextId++ }),
+                // What arrives PROVES the guard worked (no locked file, plus any linked companion).
+                onNodeDrop: ({ dropped }) => {
+                    const arrived = (dropped ?? []).map((ref) => ref.node?.data?.name ?? '').filter(Boolean);
+                    addLog('Arrived', `in Destination: ${arrived.join(', ') || '(nothing)'}`, 'success');
+                },
+            });
+            const reset = () => {
+                source.nodes = structuredClone(guardSourceSeed);
+                destination.nodes = structuredClone(guardDestinationSeed);
+                source.clearSelection();
+                nextId = 900;
+            };
+            document.getElementById('dd06-reset').addEventListener('click', () => {
+                reset();
+                document.getElementById('dd06-log').replaceChildren();
+            });
+            reset();
+        </script>
+    </kmwc-demo>
 </div>
 
 <!-- DD07 · Leave a locked child behind -->
@@ -381,33 +674,50 @@ tree.beforeDragStartCallback = (ctx) =&gt; {
     <h2>DD07 · Leave a Locked Child Behind (same-tree drag)</h2>
     <p>Drag <strong>Documents</strong> onto <strong>Archive</strong>. Its <code>beforeDragStartCallback</code> receives the <strong>complete</strong> <code>ctx.dragged</code> set (folder + every descendant) and drops 🔒 <code>secret.key</code> from it. The library's <code>moveNodes</code> treats that omission as a <em>hole</em>: it moves the folder with <code>report.doc</code> + <code>notes.txt</code> and re-homes the lock to the folder's old parent, so it <strong>stays where it was</strong>. Same tree, so the move is fully auto-handled — no <code>onNodeDrop</code> copying.</p>
 
-    <div class="controls">
-        <button class="secondary" id="lb-reset">Reset</button>
-    </div>
+    <kmwc-demo>
+        <div class="controls">
+            <button type="button" class="btn-secondary" id="dd07-reset">Reset</button>
+        </div>
+        <div class="tree-container">
+            <web-treeview id="dd07-tree" tree-id="leave-behind" display-value-member="name" expand-level="3"
+                order-member="sortOrder" drag-drop-mode="self" click-behavior="select" selection-mode="multiple"
+                selected-node-class="wtv__node-content--selected-bold"></web-treeview>
+        </div>
+        <div class="log-panel" id="dd07-log" data-empty="Drag Documents onto Archive…"></div>
+        <script type="module" data-kmwc-show>
+            import { logTo, iconRow, leaveBehindSeed } from './examples-data/drag-drop.js';
 
-    <div class="tree-container">
-        <web-treeview id="leave-behind-tree" defer></web-treeview>
-    </div>
-
-    <div class="code-block mt-1" data-language="js">
-<pre><code>tree.beforeDragStartCallback = (ctx) =&gt; {
-  // ctx.dragged is the COMPLETE flattened set (folder + every descendant).
-  // Drop the locked node → the omission is a hole moveNodes leaves behind.
-  return ctx.dragged.filter((r) =&gt; !r.node?.data?.locked).map((r) =&gt; r.path);
-};
-// Same tree → the drop is auto-handled: the folder moves, the lock stays put.</code></pre>
-    </div>
-
-    <div class="output">
-        <p class="output-label">Activity log</p>
-        <div class="log-panel" id="lb-log" data-empty="Drag Documents onto Archive…"></div>
-    </div>
+            const tree = document.getElementById('dd07-tree');
+            const addLog = logTo(document.getElementById('dd07-log'), 6);
+            Object.assign(tree, {
+                renderNodeCallback: iconRow,
+                // Keep everything except locked nodes; the omitted lock becomes a hole left behind.
+                beforeDragStartCallback: (ctx) => {
+                    const kept = ctx.dragged.filter((ref) => !ref.node?.data?.locked);
+                    const heldCount = ctx.dragged.length - kept.length;
+                    if (heldCount) addLog('Held back', `${heldCount} locked file(s) — they stay put`, 'warning');
+                    return kept.map((ref) => ref.path);
+                },
+                // Same tree → the drop is auto-handled: the folder moves, the lock stays put.
+                onNodeDrop: ({ dropped }) => {
+                    const names = (dropped ?? []).map((ref) => ref.node?.data?.name).filter(Boolean);
+                    if (names.length) addLog('Moved', names.join(', '), 'success');
+                },
+            });
+            document.getElementById('dd07-reset').addEventListener('click', () => {
+                tree.nodes = structuredClone(leaveBehindSeed);
+                tree.clearSelection();
+                document.getElementById('dd07-log').replaceChildren();
+            });
+            tree.nodes = structuredClone(leaveBehindSeed);
+        </script>
+    </kmwc-demo>
 </div>
 
 <!-- DD08 · Sorting Zone -->
 <div class="card">
     <h2>DD08 · Sorting Zone (<code>isTreeDropZoneEnabled</code> + <code>DropGroup[]</code>)</h2>
-    <p>The <strong>Pantry</strong> category nodes reject direct drops (<code>getIsDropAllowedCallback</code> returns <code>false</code>). Instead the <strong>whole pantry is one drop zone</strong> (<code>isTreeDropZoneEnabled</code>) — a drop anywhere lands with <code>target=null</code>. Ctrl/Shift+click a mixed basket of produce on the left and drop it <em>anywhere</em> on the pantry: each item files under 🍎&nbsp;Fruits or 🥕&nbsp;Vegetables.</p>
+    <p>The <strong>Pantry</strong> category nodes reject direct drops (<code>getIsDropAllowedCallback</code> returns <code>false</code>). Instead the <strong>whole pantry is one drop zone</strong> (<code>enable-tree-drop-zone</code>) — a drop anywhere lands with <code>target=null</code>. Ctrl/Shift+click a mixed basket of produce on the left and drop it <em>anywhere</em> on the pantry: each item files under 🍎&nbsp;Fruits or 🥕&nbsp;Vegetables.</p>
     <div class="note">
         <ul>
             <li><strong>Cross-tree (basket → pantry):</strong> the consumer routes arrivals in <code>onNodeDrop</code> — the library can't auto-move nodes that live in another tree.</li>
@@ -415,57 +725,137 @@ tree.beforeDragStartCallback = (ctx) =&gt; {
         </ul>
     </div>
 
-    <div class="controls">
-        <button class="secondary" id="produce-reset">Reset</button>
-    </div>
-
-    <div class="grid-2">
-        <div>
-            <p class="demo-label">Basket (drag from here)</p>
-            <div class="tree-container"><web-treeview id="produce-basket" defer></web-treeview></div>
+    <kmwc-demo>
+        <div class="controls">
+            <button type="button" class="btn-secondary" id="dd08-reset">Reset</button>
         </div>
-        <div>
-            <p class="demo-label">Pantry (drop zone — nodes reject direct drops)</p>
-            <div class="tree-container"><web-treeview id="produce-pantry" defer></web-treeview></div>
+        <div class="field-row field-row--align-end">
+            <div class="field-grow">
+                <label for="dd08-basket">Basket (drag from here)</label>
+                <div class="tree-container"><web-treeview id="dd08-basket" tree-id="produce-basket" display-value-member="name" expand-level="3"
+                    order-member="sortOrder" drag-drop-mode="both" click-behavior="select" selection-mode="multiple"
+                    selected-node-class="wtv__node-content--selected-bold"></web-treeview></div>
+            </div>
+            <div class="field-grow">
+                <label for="dd08-pantry">Pantry (drop zone — nodes reject direct drops)</label>
+                <div class="tree-container"><web-treeview id="dd08-pantry" tree-id="produce-pantry" display-value-member="name" expand-level="3"
+                    order-member="sortOrder" drag-drop-mode="both" click-behavior="select" selection-mode="multiple"
+                    selected-node-class="wtv__node-content--selected-bold" enable-tree-drop-zone></web-treeview></div>
+            </div>
         </div>
-    </div>
+        <div class="log-panel" id="dd08-log" data-empty="Drop produce on the pantry…"></div>
+        <script type="module" data-kmwc-show>
+            import { logTo, iconRow, textRow, basketSeed, pantrySeed } from './examples-data/drag-drop.js';
 
-    <div class="output">
-        <p class="output-label">Activity log</p>
-        <div class="log-panel" id="produce-log" data-empty="Drop produce on the pantry…"></div>
-    </div>
+            const basket = document.getElementById('dd08-basket');
+            const pantry = document.getElementById('dd08-pantry');
+            const addLog = logTo(document.getElementById('dd08-log'), 7);
+            const categoryPathFor = (kind) => (kind === 'vegetable' ? '2' : '1');   // Vegetables : Fruits
+            let nextId = 950;
 
-    <div class="code-block mt-1" data-language="js">
-<pre><code>pantry.isTreeDropZoneEnabled = true;            // whole tree = one drop target
-pantry.getIsDropAllowedCallback = () =&gt; false;   // nodes reject direct drops
-pantry.beforeDropCallback = (ctx) =&gt; {
-  // SAME-TREE re-sort: fan ONE drop out to many targets by content
-  return [
-    { targetPath: fruitsPath,     position: 'child', paths: fruitPaths },
-    { targetPath: vegetablesPath, position: 'child', paths: vegPaths },
-  ];  // DropGroup[] — library auto-moves each same-tree node into place
-};
-pantry.onNodeDrop = ({ dragged, dropped }) =&gt; {
-  if (dropped) return;                 // library already placed the re-sort
-  // CROSS-TREE arrivals: place each item into its category yourself
-  for (const ref of dragged) routeIntoCategory(ref);
-};</code></pre>
-    </div>
+            basket.renderNodeCallback = iconRow;
+            Object.assign(pantry, {
+                getIsDraggableCallback: ({ node }) => node.data?.kind !== 'category',
+                getIsDropAllowedCallback: () => false,   // nodes reject direct drops
+                renderNodeCallback: ({ node }) => textRow(
+                    `${node.data?.icon ?? ''} ${node.data?.name ?? ''}`.trim(),
+                    node.data?.kind === 'category' ? '(category)' : '',
+                ),
+                // SAME-TREE re-sort only: route pantry-resident produce back into its category; a
+                // basket item (another tree) is skipped here — onNodeDrop copies those. The returned
+                // DropGroup[] is auto-executed by the library.
+                beforeDropCallback: (ctx) => {
+                    const pathsByTarget = new Map();
+                    for (const ref of ctx.dragged) {
+                        if (ref.node?.treeId !== 'produce-pantry' || ref.node.data?.kind === 'category') continue;
+                        const targetPath = categoryPathFor(ref.node.data?.kind);
+                        pathsByTarget.set(targetPath, [...(pathsByTarget.get(targetPath) ?? []), ref.path]);
+                    }
+                    return [...pathsByTarget.entries()].map(([targetPath, paths]) => ({ targetPath, position: 'child', paths }));
+                },
+                onNodeDrop: ({ dragged, dropped }) => {
+                    const counts = new Map();
+                    const countText = () => [...counts.entries()].map(([name, count]) => `${count}→${name}`).join(', ');
+                    // dropped → the library already placed a SAME-TREE DropGroup[]; just log it.
+                    if (dropped?.length) {
+                        for (const ref of dropped) {
+                            const parentName = ref.parent?.data?.name ?? '(root)';
+                            counts.set(parentName, (counts.get(parentName) ?? 0) + 1);
+                        }
+                        addLog('Re-sorted', `within pantry → ${countText()}`, 'success');
+                        return;
+                    }
+                    // CROSS-TREE basket arrivals: copy each item into its category by kind. The refs are
+                    // the basket's own live nodes, so no lookup is needed.
+                    for (const ref of dragged) {
+                        if (!ref.node || ref.node.data?.kind === 'category') continue;
+                        const targetPath = categoryPathFor(ref.node.data?.kind);
+                        const result = pantry.duplicateNode(ref.node, targetPath, ({ data }) => ({ ...data, id: nextId++, path: '' }));
+                        if (result.success) {
+                            const name = targetPath === '2' ? 'Vegetables' : 'Fruits';
+                            counts.set(name, (counts.get(name) ?? 0) + 1);
+                        }
+                    }
+                    addLog('Sorted', `basket → ${countText() || 'nothing'}`, 'success');
+                },
+            });
+            const reset = () => {
+                basket.nodes = structuredClone(basketSeed);
+                pantry.nodes = structuredClone(pantrySeed);
+                basket.clearSelection();
+                pantry.clearSelection();
+                nextId = 950;
+            };
+            document.getElementById('dd08-reset').addEventListener('click', () => {
+                reset();
+                document.getElementById('dd08-log').replaceChildren();
+            });
+            reset();
+        </script>
+    </kmwc-demo>
 </div>
 
 <!-- DD09 · Touch Drag -->
 <div class="card">
     <h2>DD09 · Touch Drag (Mobile)</h2>
-    <p>On touch devices, long-press (<code>touchDragDelay</code>, 300&nbsp;ms) on a node to start dragging. A ghost element follows your finger. One pointer-events drag serves mouse, pen and touch &mdash; the same <code>onNodeDrop</code> fires.</p>
+    <p>On touch devices, long-press (<code>touch-drag-delay</code>, 300&nbsp;ms) on a node to start dragging. A ghost element follows your finger. One pointer-events drag serves mouse, pen and touch &mdash; the same <code>onNodeDrop</code> fires. The log also shows the raw touch events on the tree's frame, to see what DevTools' touch emulation delivers.</p>
 
-    <div class="tree-container tree-container-sm" id="touch-container">
-        <web-treeview id="touch-tree" defer></web-treeview>
-    </div>
+    <kmwc-demo>
+        <div class="control-panel">
+            <div class="control-panel__footer">
+                <div class="control-actions">
+                    <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="dd09-log">Clear log</button>
+                </div>
+            </div>
+        </div>
+        <div class="tree-container tree-container-sm" id="dd09-frame">
+            <web-treeview id="dd09-tree" tree-id="touch-tree" display-value-member="name" expand-level="3"
+                order-member="sortOrder" drag-drop-mode="self" click-behavior="select"></web-treeview>
+        </div>
+        <div class="log-panel" id="dd09-log" data-empty="Touch events will appear here…"></div>
+        <script type="module" data-kmwc-show>
+            import { logTo, iconRow, isDraggableCallback, mailboxSeed } from './examples-data/drag-drop.js';
 
-    <div class="output">
-        <p class="output-label">Touch event log</p>
-        <div class="log-panel" id="touch-log" data-empty="Touch events will appear here…"></div>
-    </div>
+            const tree = document.getElementById('dd09-tree');
+            const addLog = logTo(document.getElementById('dd09-log'), 10);
+            Object.assign(tree, {
+                getIsDraggableCallback: isDraggableCallback,
+                renderNodeCallback: iconRow,
+                onNodeDragStart: ({ node }) => addLog('dragStart', `"${node?.data?.name}"`, 'info'),
+                onNodeDrop: ({ source, target, position }) =>
+                    addLog('drop', `"${source.node?.data?.name}" ${position} "${target?.node?.data?.name || 'root'}"`, 'success'),
+            });
+            tree.nodes = structuredClone(mailboxSeed);
+
+            // Raw touch events on the tree's frame.
+            const frame = document.getElementById('dd09-frame');
+            const at = (touch) => `(${Math.round(touch.clientX)}, ${Math.round(touch.clientY)})`;
+            frame.addEventListener('touchstart', (event) => addLog('touchstart', at(event.touches[0])), { passive: true });
+            frame.addEventListener('touchmove', (event) => addLog('touchmove', at(event.touches[0])), { passive: true });
+            frame.addEventListener('touchend', (event) => addLog('touchend', at(event.changedTouches[0])));
+            frame.addEventListener('touchcancel', () => addLog('touchcancel', undefined, 'warning'));
+        </script>
+    </kmwc-demo>
 
     <div class="note">
         <p class="note-title">How Touch Drag Works</p>
@@ -484,7 +874,7 @@ pantry.onNodeDrop = ({ dragged, dropped }) =&gt; {
     <h2>DD10 · Drop Placeholder Customization</h2>
     <p>When dragging to an empty tree, a drop placeholder appears (<code>isEmptyDropPlaceholderShown</code> keeps it up while the tree is empty). web-treeview: replace its content with <code>renderEmptyZoneCallback</code> &mdash; the DD01 target tree uses this one. (svelte-treeview: the <code>dropPlaceholder</code> snippet.)</p>
 
-    <div class="code-block mt-1" data-language="js">
+    <div class="code-block mt-1" data-language="js" data-kmwc-snippet>
 <pre><code>tree.dragDropMode = 'both';
 tree.isEmptyDropPlaceholderShown = true;
 // string (HTML) / Node / null (the built-in box) / false (hidden)
@@ -579,802 +969,70 @@ tree.customStyles = `
     <h2>DD13 · Drops From Outside the Tree</h2>
     <p>With <code>enable-external-drop</code> the tree accepts native drops from outside it: drag a file from your desktop, or a link / selected text from this or another page or app, and drop it on a folder or on empty space. The <code>external-drop</code> event (twin <code>onExternalDrop</code>) gets <code>{ target, position, external: { types, files, data } }</code>; the library inserts nothing &mdash; this demo turns each file, link or line of text into a row. <code>getIsExternalDropAllowedCallback</code> can refuse by target or type (before the drop only the types are known). A node of another tree never arrives this way: the tree's own drag is a pointer drag and stays on its page.</p>
 
-    <div class="controls">
-        <label><input type="checkbox" id="ext-files-only"> Accept files only</label>
-        <button class="secondary" id="ext-reset">Reset</button>
-    </div>
-
-    <div class="grid-2">
-        <div>
-            <p class="demo-label">Inbox (drop here — files refuse drops)</p>
-            <div class="tree-container"><web-treeview id="ext-tree" defer drag-drop-mode="both" enable-external-drop></web-treeview></div>
+    <kmwc-demo>
+        <div class="control-panel">
+            <div class="control-panel__header">
+                <h3 class="control-panel__title">External drops</h3>
+            </div>
+            <div class="control-row">
+                <fieldset class="control-group">
+                    <legend><code>getIsExternalDropAllowedCallback</code></legend>
+                    <label><input type="checkbox" id="dd13-files-only"> Accept files only</label>
+                </fieldset>
+            </div>
+            <div class="control-panel__footer">
+                <div class="control-actions">
+                    <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="dd13-log">Clear log</button>
+                </div>
+            </div>
         </div>
-        <div class="output">
-            <p class="output-label">Drop log</p>
-            <div class="log-panel" id="ext-log" data-empty="Drop a file, a link or some text on the tree…"></div>
+        <div class="controls">
+            <button type="button" class="btn-secondary" id="dd13-reset">Reset</button>
         </div>
-    </div>
+        <label for="dd13-tree">Inbox (drop here — files refuse drops)</label>
+        <div class="tree-container"><web-treeview id="dd13-tree" display-value-member="name" expand-level="3"
+            drag-drop-mode="both" enable-external-drop></web-treeview></div>
+        <div class="log-panel" id="dd13-log" data-empty="Drop a file, a link or some text on the tree…"></div>
+        <script type="module" data-kmwc-show>
+            import { logTo, iconRow, isFolderCallback, inboxSeed } from './examples-data/drag-drop.js';
 
-    <div class="code-block mt-1" data-language="js">
-<pre><code>tree.isExternalDropEnabled = true;   // &lt;web-treeview enable-external-drop&gt;
-tree.getIsExternalDropAllowedCallback = ({ types }) =&gt; !filesOnly || types.includes('Files');
-tree.addEventListener('external-drop', ({ detail: { target, position, external, controller } }) =&gt; {
-  // external = { types, files: File[], data: { 'text/plain': …, 'text/uri-list': …, … } }
-  for (const row of toRows(external)) {
-    if (target) controller.insertNode(target.path, row, position);   // beside / into the target
-    else controller.addNode('', row);                                // the tree root
-  }
-});</code></pre>
-    </div>
+            const tree = document.getElementById('dd13-tree');
+            const filesOnly = document.getElementById('dd13-files-only');
+            const addLog = logTo(document.getElementById('dd13-log'), 8);
+            let nextId = 100;
+            const formatBytes = (count) => (count < 1024 ? `${count} B` : count < 1048576 ? `${(count / 1024).toFixed(1)} KB` : `${(count / 1048576).toFixed(1)} MB`);
+            // One row per file; else the first link; else the first line of text.
+            const toRows = (external) => {
+                if (external.files.length) return external.files.map((file) => ({ name: `${file.name} (${formatBytes(file.size)})`, icon: '📄' }));
+                const uri = (external.data['text/uri-list'] || '').split(/\r?\n/).find((line) => line && !line.startsWith('#'));
+                if (uri) return [{ name: uri, icon: '🔗' }];
+                const text = (external.data['text/plain'] || '').trim().split(/\r?\n/)[0];
+                return text ? [{ name: text.slice(0, 80), icon: '📝' }] : [];
+            };
+
+            Object.assign(tree, {
+                renderNodeCallback: iconRow,
+                getIsDropAllowedCallback: isFolderCallback,
+                getIsExternalDropAllowedCallback: ({ types }) => !filesOnly.checked || types.includes('Files'),
+            });
+            tree.addEventListener('external-drop', ({ detail: { target, position, external, controller } }) => {
+                const rows = toRows(external).map((row) => ({ ...row, id: nextId++ }));
+                for (const row of rows) {
+                    if (target) controller.insertNode(target.path, row, position);   // beside / into the target
+                    else controller.addNode('', row);                                // the tree root
+                }
+                const where = target ? `${position} "${target.node?.data?.name}"` : 'the root';
+                addLog('Dropped', `${rows.length} item${rows.length === 1 ? '' : 's'} → ${where} · ${external.types.join(', ')}`, rows.length ? 'success' : 'warning');
+            });
+            document.getElementById('dd13-reset').addEventListener('click', () => { tree.nodes = structuredClone(inboxSeed); });
+            tree.nodes = structuredClone(inboxSeed);
+        </script>
+    </kmwc-demo>
 </div>
 
 <script type="module">
-    import { uniqueName } from '/src/index.ts';
-    import { appendLogLine } from '@keenmate/web-components-devkit/examples';
+    import { attachControlsPersistence } from '@keenmate/web-components-devkit/examples';
 
-    await customElements.whenDefined('web-treeview');
-
-    const $ = (id) => document.getElementById(id);
-    // A kit timeline line (time · name · detail), newest at the bottom; keeps the last `max` lines.
-    const logTo = (el, max) => (name, detail, variant) => {
-        appendLogLine(el, { name, detail, variant });
-        while (el.children.length > max) el.firstElementChild.remove();
-    };
-    // `icon name (#sortOrder)` rows, like the svelte page's nodeTemplate snippets.
-    const textRow = (text, hint) => {
-        const el = document.createDocumentFragment();
-        el.append(text);
-        if (hint) {
-            const small = document.createElement('small');
-            small.className = 'muted';
-            small.textContent = ` ${hint}`;
-            el.append(small);
-        }
-        return el;
-    };
-    const iconRow = ({ node }) => textRow(`${node.data?.icon ?? ''} ${node.data?.name ?? ''}`.trim());
-    const iconOrderRow = ({ node }) => textRow(`${node.data?.icon ?? ''} ${node.data?.name ?? ''}`.trim(), `(#${node.data?.sortOrder})`);
-
-    // Per-node draggability: items default to draggable; only an explicit isDraggable:false opts
-    // out (e.g. "🔒 File C (pinned)") — no grab cursor, no drag; still a valid drop TARGET.
-    const isDraggableCb = ({ node }) => node.data?.isDraggable !== false;
-    // Folders accept drops; files don't. A data flag, not node.hasChildren: the callback runs while
-    // the data is inserted, before a parent's children are linked.
-    const isFolderCb = ({ node }) => node.data?.isFolder === true;
-
-    // Shared basics. The trees carry `defer` in the markup (core): nothing is built while they're
-    // configured here, and they build ONCE, with their final settings, on release().
-    function setup(id, nodes, opts = {}) {
-        const el = $(id);
-        Object.assign(el, { displayValueMember: 'name', expandLevel: 3 }, opts);
-        el.nodes = structuredClone(nodes);
-        return el;
-    }
-
-    // ── DD01 · Drag Between Trees ───────────────────────────────────────────
-
-    const sourceSeed = [
-        { id: 1, path: '1', name: 'Source Folder', icon: '📁', sortOrder: 10, isFolder: true },
-        { id: 2, path: '1.1', name: 'File A', icon: '📄', sortOrder: 10 },
-        { id: 3, path: '1.2', name: 'File B', icon: '📄', sortOrder: 20 },
-        { id: 4, path: '1.3', name: '🔒 File C (pinned)', icon: '📄', sortOrder: 30, isDraggable: false },
-        { id: 5, path: '2', name: 'Another Folder', icon: '📁', sortOrder: 20, isFolder: true },
-        { id: 6, path: '2.1', name: 'Document 1', icon: '📝', sortOrder: 10 },
-        { id: 7, path: '2.2', name: 'Document 2', icon: '📝', sortOrder: 20 }
-    ];
-
-    let nextId = 100;
-    const addLog = logTo($('dd1-log'), 10);
-
-    // Each pasted node gets a fresh id; path is assigned by the paste insert. A root whose name
-    // already exists in the destination becomes "Name Copy N". The landing neighbours depend on
-    // ctx.position: a 'child' paste lands among target.node's children, a 'before'/'after' paste
-    // among the anchor's siblings (= target.siblings).
-    function transformPasted(ctx) {
-        const { data } = ctx;
-        const landing = ctx.position === 'child' && ctx.target?.node
-            ? Object.values(ctx.target.node.children)
-            : ctx.target?.siblings ?? [];
-        const taken = landing.map((s) => s.data?.name ?? '');
-        return { ...data, id: nextId++, path: '', name: ctx.isRoot ? uniqueName(data.name, taken) : data.name };
-    }
-
-    // Pasting onto one of the copied nodes itself would hit the paste-into-self guard and skip
-    // everything. Redirect into the node's parent so the copy lands beside it.
-    function selfPasteRedirect(ctx) {
-        if (ctx.target.path && ctx.entries.some((e) => e.sourcePath === ctx.target.path)) {
-            return { targetPath: ctx.target.node?.parentPath ?? '' };
-        }
-    }
-
-    const sourceTreeEl = setup('source-tree', sourceSeed, {
-        treeId: 'source-tree',
-        orderMember: 'sortOrder',
-        clickBehavior: 'select',
-        selectedNodeClass: 'wtv__node-content--selected-bold',
-        getIsDraggableCallback: isDraggableCb,
-        getIsDropAllowedCallback: isFolderCb,
-        renderNodeCallback: iconOrderRow,
-        nodeInputTransformationCallback: transformPasted,
-        beforePasteCallback: selfPasteRedirect,
-        // A custom look for the dimmed source rows left in place while the ghost travels. The rows
-        // live in the shadow root, so the rule goes in through customStyles (the page's --kmwc-*
-        // tokens inherit into it).
-        draggedNodeClass: 'dd-source-dragging',
-        customStyles: `
-            .dd-source-dragging {
-                opacity: 0.6;
-                outline: 1px dashed var(--kmwc-accent-color);
-                outline-offset: 2px;
-                border-radius: 4px;
-                background-color: var(--kmwc-accent-light-bg);
-                transform-origin: left center;
-                transform: scale(0.97);
-            }`,
-        onNodeCopy: (c) => addLog('Copy', `${c.paths.length} from source-tree`),
-        onNodeCut: (c) => addLog('Cut', `${c.paths.length} from source-tree`),
-        onNodePaste: (r) => addLog('Paste', `${r.count} into source-tree${r.skipped ? ` (skipped ${r.skipped})` : ''}`, 'success'),
-        onNodeDelete: (c) => addLog('Delete', `${c.paths.length} node(s) from source-tree`, 'danger'),
-        onNodeDragStart: ({ node }) => addLog('Drag start', `"${node?.data?.name}"`),
-        onNodeDrop: ({ source, target, position, operation }) => {
-            const dropNode = target?.node ?? null;
-            const draggedNode = source?.node;
-            if (!draggedNode) return;
-            // Same-tree moves and copies are auto-handled by the library - just log
-            if (!dropNode) {
-                addLog('Rejected', 'Cannot drop at root level in source tree', 'warning');
-                return;
-            }
-            addLog(operation === 'move' ? 'Move' : 'Copy', `"${draggedNode.data?.name}" ${position} "${dropNode.data?.name}"`, 'success');
-        }
-    });
-
-    const targetLabel = $('target-label');
-    const syncTargetLabel = () => {
-        targetLabel.textContent = targetTreeEl.nodes.length === 0 ? 'Target Tree (Empty - Drop Here!)' : 'Target Tree';
-    };
-
-    const targetTreeEl = setup('target-tree', [], {
-        treeId: 'target-tree',
-        orderMember: 'sortOrder',
-        dragDropMode: 'both',
-        clickBehavior: 'select',
-        selectedNodeClass: 'wtv__node-content--selected-bold',
-        getIsDraggableCallback: isDraggableCb,
-        getIsDropAllowedCallback: isFolderCb,
-        renderNodeCallback: iconOrderRow,
-        renderEmptyZoneCallback: () => `
-            <div style="text-align: center; color: var(--kmwc-accent-color)">
-                <p style="margin: 0; font-size: 2rem">📥</p>
-                <p style="margin: 0">Drop items here to add them</p>
-                <small style="opacity: .7">…or copy in the left tree, hover here, and press Ctrl/Cmd+V</small>
-            </div>`,
-        nodeInputTransformationCallback: transformPasted,
-        beforePasteCallback: selfPasteRedirect,
-        onNodeCopy: (c) => addLog('Copy', `${c.paths.length} from target-tree`),
-        onNodeCut: (c) => addLog('Cut', `${c.paths.length} from target-tree`),
-        onNodePaste: (r) => addLog('Paste', `${r.count} into target-tree${r.skipped ? ` (skipped ${r.skipped})` : ''}`, 'success'),
-        onNodeDelete: (c) => addLog('Delete', `${c.paths.length} node(s) from target-tree`, 'danger'),
-        onNodeDrop: handleTargetDrop
-    });
-    targetTreeEl.addEventListener('nodes-change', syncTargetLabel);
-
-    function handleTargetDrop({ source, target, dragged, dropped, position, operation }) {
-        const dropNode = target?.node ?? null;
-        const draggedNode = source?.node ?? null;
-        if (!draggedNode) return;
-        // Same-tree operations are auto-handled by the library - just log
-        if (draggedNode.treeId === 'target-tree') {
-            addLog(operation === 'move' ? 'Move' : 'Copy', `"${draggedNode.data?.name}" ${position} "${dropNode?.data?.name || 'root'}"`, 'success');
-            return;
-        }
-
-        // A cross-tree COPY (Ctrl+drag) is placed by the library itself (cross-tree auto-copy,
-        // ids minted by nodeInputTransformationCallback) — ctx.dropped lists the copies. Copying
-        // again here would insert every node twice.
-        if (dropped) {
-            addLog('Cross-tree copy', `${dropped.length} node(s) to "${dropNode?.data?.name || 'root'}"`, 'success');
-            return;
-        }
-
-        // A cross-tree MOVE is left to the consumer (dropped = null) — this demo copies the
-        // dragged subtrees in with duplicateNode, so the source tree keeps its nodes.
-        let parentPath, siblingPath, copyPosition;
-        if (dropNode === null) {
-            parentPath = ''; // dropped on the empty tree placeholder - add to root
-        } else if (position === 'child') {
-            parentPath = dropNode.path;
-        } else {
-            parentPath = dropNode.parentPath || '';
-            siblingPath = dropNode.path;
-            copyPosition = position;
-        }
-
-        // ctx.dragged carries the FULL top-level dragged set (pinned nodes already excluded), so
-        // copy each subtree in turn. The first uses the requested position relative to dropNode;
-        // the rest land as children of dropNode so the set lands together. sortOrder is
-        // re-numbered across the batch to keep the source order under the target's orderMember.
-        const sourcePaths = dragged.map((r) => r.path);
-        let copied = 0, failed = 0, batchSort = 10;
-        for (let i = 0; i < sourcePaths.length; i++) {
-            const srcNode = sourceTreeEl.getNodeByPath(sourcePaths[i]);
-            if (!srcNode) { failed++; continue; }
-            const useParent = i === 0 ? parentPath : (dropNode ? dropNode.path : '');
-            const useSibling = i === 0 ? siblingPath : undefined;
-            const usePos = i === 0 ? copyPosition : undefined;
-            const rootSort = batchSort;
-            batchSort += 10;
-            const result = targetTreeEl.duplicateNode(
-                srcNode,
-                useParent,
-                ({ data }) => ({
-                    ...data,
-                    id: nextId++,
-                    path: '',
-                    // Only the top-level node of each copied subtree gets the batch sortOrder;
-                    // descendants keep their relative order within their own subtree.
-                    sortOrder: data.id === srcNode.data?.id ? rootSort : (data.sortOrder || 10)
-                }),
-                useSibling,
-                usePos
-            );
-            if (result.success) copied += result.count; else failed++;
-        }
-
-        if (failed === 0) {
-            const label = sourcePaths.length > 1 ? `${sourcePaths.length} subtrees (${copied} nodes)` : `${copied} node(s)`;
-            addLog('Cross-tree copy', `${label} to "${parentPath || 'root'}"${siblingPath ? ` ${copyPosition} "${siblingPath}"` : ''}`, 'success');
-        } else {
-            addLog('Error', `${failed} of ${sourcePaths.length} subtree(s) failed to copy`, 'danger');
-        }
-    }
-
-    // Reflect a tree's selected set into its output panel — lets you see what a multi-drag will move.
-    function wireSelectionOutput(el, prefix, label) {
-        el.addEventListener('selection-change', (e) => {
-            const paths = [...e.detail.paths].sort();
-            $(`${prefix}-selected-output`).style.display = paths.length ? '' : 'none';
-            $(`${prefix}-selected-label`).textContent = `${label} (${paths.length}) — dragging any of these moves the whole set`;
-            $(`${prefix}-selected-log`).textContent = paths.join(', ');
-        });
-    }
-    wireSelectionOutput(sourceTreeEl, 'source', 'Source selection');
-    wireSelectionOutput(targetTreeEl, 'target', 'Target selection');
-
-    $('dd1-clear-target').addEventListener('click', () => {
-        targetTreeEl.nodes = [];
-        syncTargetLabel();
-        addLog('Clear', 'target tree');
-    });
-    $('dd1-reset-target').addEventListener('click', () => {
-        // 10 folders × 3 subfolders × 2–3 files. Every 7th item is pinned (not draggable) so the
-        // demo shows the per-node opt-out at scale.
-        const nodes = [];
-        let id = 1000, counter = 0;
-        const pin = () => (++counter % 7 === 0 ? { isDraggable: false } : {});
-        for (let i = 1; i <= 10; i++) {
-            nodes.push({ id: id++, path: `${i}`, name: `Folder ${i}`, icon: '📁', sortOrder: i * 10, isFolder: true, ...pin() });
-            for (let j = 1; j <= 3; j++) {
-                nodes.push({ id: id++, path: `${i}.${j}`, name: `Subfolder ${i}.${j}`, icon: '📂', sortOrder: j * 10, isFolder: true, ...pin() });
-                for (let k = 1; k <= 2 + (i % 2); k++) {
-                    nodes.push({ id: id++, path: `${i}.${j}.${k}`, name: `File ${i}.${j}.${k}`, icon: '📄', sortOrder: k * 10, ...pin() });
-                }
-            }
-        }
-        targetTreeEl.nodes = nodes;
-        syncTargetLabel();
-        addLog('Reset', `target tree with ${nodes.length} nodes`);
-    });
-    $('dd1-reset-source').addEventListener('click', () => {
-        sourceTreeEl.nodes = structuredClone(sourceSeed);
-        addLog('Reset', 'source tree');
-    });
-    $('dd1-clear-log').addEventListener('click', () => $('dd1-log').replaceChildren());
-
-    // Controls (persisted in localStorage — the same key and fields as svelte-treeview's page)
-    const controlIds = {
-        dragDropModeSource: 'ctrl-drag-mode', mode: 'ctrl-drop-zone-mode', layout: 'ctrl-layout',
-        start: 'ctrl-zone-start', maxWidth: 'ctrl-max-width', isCopyAllowed: 'ctrl-allow-copy',
-        showDropZoneWhenEmpty: 'ctrl-show-empty-placeholder', highlightOnPageDrag: 'ctrl-highlight-on-page-drag',
-        handleKeyboardShortcuts: 'ctrl-keyboard-shortcuts', selectionMode: 'ctrl-selection-mode'
-    };
-    const readControl = (el) => el.type === 'checkbox' ? el.checked : el.type === 'number' ? parseInt(el.value, 10) : el.value;
-
-    function loadSettings() {
-        try {
-            const config = JSON.parse(localStorage.getItem('dropZoneConfig') ?? 'null');
-            if (!config) return;
-            if (config.layout === 'above') config.layout = 'before'; // map pre-rename saved values
-            if (config.layout === 'below') config.layout = 'after';
-            for (const [key, id] of Object.entries(controlIds)) {
-                if (config[key] === undefined) continue;
-                const el = $(id);
-                if (el.type === 'checkbox') el.checked = !!config[key]; else el.value = config[key];
-            }
-        } catch {
-            // Ignore invalid JSON
-        }
-    }
-
-    function applySettings() {
-        const c = Object.fromEntries(Object.entries(controlIds).map(([key, id]) => [key, readControl($(id))]));
-        $('floating-controls').style.display = c.mode === 'floating' ? 'contents' : 'none';
-        for (const el of [sourceTreeEl, targetTreeEl]) {
-            Object.assign(el, {
-                dropZoneMode: c.mode,
-                dropZoneLayout: c.layout,
-                dropZoneStart: c.start,
-                dropZoneMaxWidth: `${c.maxWidth}px`,
-                isCopyAllowed: c.isCopyAllowed,
-                isKeyboardShortcutsEnabled: c.handleKeyboardShortcuts
-            });
-            el.setAttribute('selection-mode', c.selectionMode);
-        }
-        sourceTreeEl.dragDropMode = c.dragDropModeSource;
-        targetTreeEl.isEmptyDropPlaceholderShown = c.showDropZoneWhenEmpty;
-        targetTreeEl.shouldHighlightOnPageDrag = c.highlightOnPageDrag;
-        localStorage.setItem('dropZoneConfig', JSON.stringify(c));
-        // DD03 follows the drop zone look
-        restrictedTree.dropZoneMode = c.mode;
-        restrictedTree.dropZoneLayout = c.layout;
-    }
-    for (const id of Object.values(controlIds)) $(id).addEventListener('change', applySettings);
-
-    // ── DD02 · Multi-Drag ───────────────────────────────────────────────────
-
-    const multiSeed = [
-        { id: 1, path: '1', name: 'Apple', sortOrder: 10 },
-        { id: 11, path: '1.1', name: 'Apple slice 1', sortOrder: 10 },
-        { id: 12, path: '1.2', name: 'Apple slice 2', sortOrder: 20 },
-        { id: 2, path: '2', name: 'Banana', sortOrder: 20 },
-        { id: 3, path: '3', name: 'Cherry', sortOrder: 30 },
-        { id: 4, path: '4', name: 'Date', sortOrder: 40 },
-        { id: 5, path: '5', name: 'Eggplant', sortOrder: 50 },
-        { id: 6, path: '6', name: 'Fig', sortOrder: 60 }
-    ];
-    const multiTreeEl = setup('multi-tree', multiSeed, { treeId: 'multi-tree', orderMember: 'sortOrder' });
-    const multiOut = { focused: $('multi-focused'), selected: $('multi-selected'), checked: $('multi-checked'), drop: $('multi-drop') };
-
-    multiTreeEl.addEventListener('selection-change', (e) => {
-        const { paths, nodes } = e.detail;
-        multiOut.selected.textContent = paths.length === 0 ? '(none)' : `${paths.length} selected — ${nodes.map((n) => n.data?.name).join(', ')}`;
-    });
-    multiTreeEl.addEventListener('focus-change', (e) => {
-        const { focusedNode: n } = e.detail;
-        multiOut.focused.textContent = n ? `${n.data?.name} (${n.path})` : '(none)';
-    });
-    multiTreeEl.addEventListener('checked-change', (e) => {
-        const { paths, nodes } = e.detail;
-        multiOut.checked.textContent = paths.length === 0 ? '(none)' : `${paths.length} checked — ${nodes.map((n) => n.data?.name).join(', ')}`;
-    });
-    multiTreeEl.onNodeDrop = ({ source, target, position, operation }) => {
-        multiOut.drop.textContent = `[${operation.toUpperCase()}] "${source.node?.data?.name}" ${position} "${target?.node?.data?.name ?? 'root'}"`;
-    };
-    $('multi-click-behavior').addEventListener('change', (e) => { multiTreeEl.clickBehavior = e.target.value; });
-    $('multi-show-checkboxes').addEventListener('change', (e) => {
-        multiTreeEl.isCheckboxesShown = e.target.checked;
-        if (!e.target.checked) multiTreeEl.uncheckAll({ isSilent: true });
-        multiOut.checked.textContent = e.target.checked ? '(none)' : '(checkboxes off)';
-    });
-    $('multi-reset').addEventListener('click', () => {
-        multiTreeEl.nodes = structuredClone(multiSeed);
-        multiTreeEl.clearSelection();
-        multiTreeEl.uncheckAll({ isSilent: true });
-        multiOut.selected.textContent = '(none)';
-        multiOut.focused.textContent = '(none)';
-        multiOut.checked.textContent = multiTreeEl.isCheckboxesShown ? '(none)' : '(checkboxes off)';
-        multiOut.drop.textContent = '(none)';
-    });
-
-    // ── DD03 · Restricted Drop Positions ────────────────────────────────────
-
-    const restrictedData = [
-        // Trash: only accepts drops as children, and is itself pinned (not draggable) — you can
-        // drop INTO it but not move the folder around.
-        { id: 101, path: '1', name: 'Trash (pinned)', icon: '🗑️', sortOrder: 10, allowedDropPositions: ['child'], isDraggable: false },
-        { id: 102, path: '1.1', name: 'Deleted Item 1', icon: '📄', sortOrder: 10 },
-        { id: 103, path: '1.2', name: 'Deleted Item 2', icon: '📄', sortOrder: 20 },
-        // Regular folder: all drop positions allowed (default)
-        { id: 104, path: '2', name: 'Projects', icon: '📂', sortOrder: 20 },
-        { id: 105, path: '2.1', name: 'Project A', icon: '📂', sortOrder: 10 },
-        { id: 106, path: '2.2', name: 'Project B', icon: '📂', sortOrder: 20 },
-        // Files: only accept drops before/after (can't drop INTO a file)
-        { id: 107, path: '3', name: 'Readme.md', icon: '📄', sortOrder: 30, allowedDropPositions: ['before', 'after'] },
-        { id: 108, path: '4', name: 'Config.json', icon: '📄', sortOrder: 40, allowedDropPositions: ['before', 'after'] },
-        // Source items to drag
-        { id: 109, path: '5', name: 'Source Items', icon: '📂', sortOrder: 50 },
-        { id: 110, path: '5.1', name: 'Drag me!', icon: '🔵', sortOrder: 10 },
-        { id: 111, path: '5.2', name: 'Drag me too!', icon: '🟢', sortOrder: 20 }
-    ];
-    const restrictedLog = logTo($('restricted-log'), 5);
-    const restrictedTree = setup('tree-restricted', restrictedData, {
-        treeId: 'restricted-tree',
-        orderMember: 'sortOrder',
-        dragDropMode: 'both',
-        clickBehavior: 'select',
-        selectedNodeClass: 'wtv__node-content--selected-bold',
-        allowedDropPositionsMember: 'allowedDropPositions',
-        getIsDraggableCallback: isDraggableCb,
-        renderNodeCallback: ({ node }) => textRow(
-            `${node.data?.icon ?? ''} ${node.data?.name ?? ''}`.trim(),
-            node.data?.allowedDropPositions ? `(${node.data.allowedDropPositions.join('/')})` : ''
-        ),
-        onNodeDrop: ({ source, target, position }) => {
-            const dropNode = target?.node ?? null;
-            const posLabel = dropNode?.data?.allowedDropPositions?.length === 1 ? `(only ${dropNode.data.allowedDropPositions[0]} allowed)` : '';
-            restrictedLog('Drop', `"${source.node?.data?.name}" ${position} "${dropNode?.data?.name || 'root'}" ${posLabel}`);
-        }
-    });
-    restrictedTree.setAttribute('selection-mode', 'multiple');
-    restrictedTree.addEventListener('selection-change', (e) => {
-        const paths = [...e.detail.paths].sort();
-        $('restricted-selected-output').style.display = paths.length ? '' : 'none';
-        $('restricted-selected-label').textContent = `Selection (${paths.length}) — drag any of these to move the whole set`;
-        $('restricted-selected-log').textContent = paths.join(', ');
-    });
-
-    // ── DD04 · Drop Validation ──────────────────────────────────────────────
-
-    const validationData = [
-        { id: 1, path: '1', name: 'Active Tasks' },
-        { id: 2, path: '1.1', name: 'Release Plan [locked]' },
-        { id: 3, path: '1.1.1', name: 'Critical Bug Fix [locked]' },
-        { id: 4, path: '1.2', name: 'Normal Task' },
-        { id: 5, path: '1.3', name: 'Low Priority' },
-        { id: 6, path: '2', name: 'Archive' },
-        { id: 7, path: '2.1', name: 'Old Task 1' },
-        { id: 8, path: '2.2', name: 'Old Task 2' }
-    ];
-    const validationLog = logTo($('tree5-log'), 10);
-    const tree5 = setup('tree5', validationData, {
-        treeId: 'validation-tree',
-        dragDropMode: 'both',
-        selectedNodeClass: 'wtv__node-content--selected-bold',
-        beforeDropCallback: ({ target, dragged, position }) => {
-            const dropNode = target?.node ?? null;
-            // Reject the whole drop when ANY dragged node is locked (a multi-drag carries several).
-            const locked = dragged.find((r) => r.node?.data?.name?.includes('[locked]'));
-            if (locked) {
-                validationLog('REJECTED', `Cannot move locked node: ${locked.node?.data?.name}`, 'danger');
-                return false;
-            }
-            // Reject dropping directly into the Archive root
-            if (dropNode?.data?.name === 'Archive' && position === 'child') {
-                validationLog('REJECTED', 'Cannot drop into Archive root directly', 'danger');
-                return false;
-            }
-            const names = dragged.map((r) => r.node?.data?.name).join(', ');
-            validationLog('ALLOWED', `${names} → ${dropNode?.data?.name ?? 'root'} (${position})`, 'success');
-        }
-    });
-    tree5.setAttribute('selection-mode', 'multiple');
-
-    // ── DD05 · Manual order ─────────────────────────────────────────────────
-    // The same five steps in four trees: auto-sort on / off × orderMember yes / no. A before /
-    // after drop lands exactly only with orderMember (the tree writes an order value between the
-    // neighbours) or with sorting off; auto-sort without orderMember just re-sorts the siblings.
-
-    const releaseSteps = [
-        { id: 1, path: '1', name: 'Write changelog', sortOrder: 10 },
-        { id: 2, path: '2', name: 'Bump version', sortOrder: 20 },
-        { id: 3, path: '3', name: 'Run tests', sortOrder: 30 },
-        { id: 4, path: '4', name: 'Tag release', sortOrder: 40 },
-        { id: 5, path: '5', name: 'Publish', sortOrder: 50 }
-    ];
-    const orderTrees = [
-        { key: 'sorted-name', title: 'A · auto-sort, no orderMember', orderMember: undefined, isSortingEnabled: true },
-        { key: 'sorted-order', title: 'B · auto-sort + orderMember', orderMember: 'sortOrder', isSortingEnabled: true },
-        { key: 'manual', title: 'C · sorting off + orderMember (manual order)', orderMember: 'sortOrder', isSortingEnabled: false },
-        { key: 'unsorted', title: 'D · sorting off, no orderMember', orderMember: undefined, isSortingEnabled: false }
-    ];
-    const orderLog = logTo($('order-log'), 8);
-    const orderTreeEls = orderTrees.map((t) => setup(`order-${t.key}`, releaseSteps, {
-        treeId: `order-${t.key}`,
-        ...(t.orderMember ? { orderMember: t.orderMember } : {}),
-        isSortingEnabled: t.isSortingEnabled,
-        dragDropMode: 'self',
-        getAllowedDropPositionsCallback: () => ['before', 'after'],
-        renderNodeCallback: ({ node }) => textRow(node.data?.name ?? '', t.orderMember ? `(#${node.data?.sortOrder})` : ''),
-        onNodeDrop: ({ source, target, position, dropped }) => {
-            const moved = dropped?.[0]?.node ?? source.node;
-            const value = t.orderMember ? ` → sortOrder ${moved?.data?.sortOrder}` : '';
-            orderLog(t.title.slice(0, 1), `"${moved?.data?.name}" ${position} "${target?.node?.data?.name ?? 'root'}"${value}`, 'success');
-        }
-    }));
-    $('order-reset').addEventListener('click', () => {
-        for (const el of orderTreeEls) el.nodes = structuredClone(releaseSteps);
-        $('order-log').replaceChildren();
-    });
-
-    // ── DD06 · Drag-Set Guard (beforeDragStartCallback) — two trees ─────────
-    // A single pre-drag interceptor that reshapes the WHOLE dragged set on the SOURCE tree before
-    // anything crosses: PRUNE locked files, AUGMENT with a linked companion that must travel
-    // together, and VETO a drag that starts on a protected node. The reshaped manifest is
-    // published cross-tree, and the destination tree AUTO-COPIES it: the library's duplicateNodes
-    // skips any pruned (nested) node as a manifest hole and mints ids via
-    // nodeInputTransformationCallback. No imperative placement — the drop handler just logs ctx.dropped.
-
-    const guardSourceSeed = [
-        { id: 601, path: '1', name: 'Documents', icon: '📁', sortOrder: 10 },
-        { id: 602, path: '1.1', name: 'report.doc', icon: '📄', sortOrder: 10 },
-        { id: 603, path: '1.2', name: 'memo.txt', icon: '📄', sortOrder: 20 },
-        { id: 611, path: '1.3', name: 'secret.key (locked)', icon: '🔒', sortOrder: 30, locked: true },
-        { id: 604, path: '2', name: 'Photos', icon: '📁', sortOrder: 20 },
-        { id: 605, path: '2.1', name: 'sunset.jpg', icon: '🖼️', sortOrder: 10 },
-        { id: 606, path: '2.2', name: 'beach.jpg', icon: '🖼️', sortOrder: 20 },
-        { id: 607, path: '3', name: 'invoice.pdf', icon: '📄', sortOrder: 30, companion: '4' },
-        { id: 608, path: '4', name: 'invoice.sig (linked)', icon: '🔗', sortOrder: 40 },
-        { id: 609, path: '5', name: 'license.key (locked)', icon: '🔒', sortOrder: 50, locked: true },
-        { id: 610, path: '6', name: 'system.lock (protected)', icon: '⛔', sortOrder: 60, isProtected: true }
-    ];
-    const guardDestSeed = [{ id: 650, path: '1', name: 'Destination', icon: '📁', sortOrder: 10 }];
-    let guardNextId = 900;
-    const guardLog = logTo($('guard-log'), 7);
-    const isUnlocked = ({ node }) => node.data?.locked !== true;
-
-    const guardSource = setup('guard-source', guardSourceSeed, {
-        treeId: 'guard-source',
-        orderMember: 'sortOrder',
-        dragDropMode: 'both',
-        clickBehavior: 'select',
-        selectedNodeClass: 'wtv__node-content--selected-bold',
-        getIsDraggableCallback: isUnlocked,
-        renderNodeCallback: iconRow,
-        beforeDragStartCallback: (ctx) => {
-            // VETO: a protected node anywhere in the dragged set cancels the whole drag
-            // (onNodeDragStart never fires). getIsDraggableCallback can't do this — it's per-node.
-            const protectedRef = ctx.dragged.find((r) => r.node?.data?.isProtected);
-            if (protectedRef) {
-                guardLog('Vetoed', `"${protectedRef.node?.data?.name}" is protected`, 'danger');
-                return false;
-            }
-            // PRUNE locked files OUT of the dragged set (also one nested inside a dragged folder —
-            // ctx.dragged is the COMPLETE flattened set); AUGMENT each dragged item's linked
-            // companion. The returned array is AUTHORITATIVE, in landing order.
-            const pruned = ctx.dragged.filter((r) => r.node?.data?.locked);
-            const kept = ctx.dragged.filter((r) => !r.node?.data?.locked).map((r) => r.path);
-            const companions = ctx.dragged.map((r) => r.node?.data?.companion).filter(Boolean);
-            const result = [...kept, ...companions];
-            if (pruned.length || companions.length) {
-                guardLog('Reshaped', `set → ${result.length} node(s): pruned ${pruned.length} locked, added ${companions.length} linked`, 'info');
-            }
-            return result;
-        }
-    });
-    guardSource.setAttribute('selection-mode', 'multiple');
-
-    const guardDest = setup('guard-dest', guardDestSeed, {
-        treeId: 'guard-dest',
-        orderMember: 'sortOrder',
-        dragDropMode: 'both',
-        clickBehavior: 'select',
-        getIsDraggableCallback: isUnlocked,
-        renderNodeCallback: iconRow,
-        // Every drop on the Destination is a COPY (the source keeps its files), so the library
-        // places the cross-tree drop itself. beforeDropCallback overrides the operation — no Ctrl needed.
-        beforeDropCallback: () => ({ operation: 'copy' }),
-        // INPUT transform: mint a fresh id as each copied node lands.
-        nodeInputTransformationCallback: ({ data }) => ({ ...data, id: guardNextId++ }),
-        onNodeDrop: ({ dropped }) => {
-            // ctx.dropped is what the library placed (the root copies) — which nodes arrive PROVES
-            // the guard worked (no locked file, plus any linked companion).
-            const arrived = (dropped ?? []).map((r) => r.node?.data?.name ?? '').filter(Boolean);
-            guardLog('Arrived', `in Destination: ${arrived.join(', ') || '(nothing)'}`, 'success');
-        }
-    });
-    $('guard-reset').addEventListener('click', () => {
-        guardSource.nodes = structuredClone(guardSourceSeed);
-        guardDest.nodes = structuredClone(guardDestSeed);
-        guardSource.clearSelection();
-        $('guard-log').replaceChildren();
-        guardNextId = 900;
-    });
-
-    // ── DD07 · Leave a locked child behind (same tree) ──────────────────────
-    // SAME tree, so the library auto-moves the drop. ctx.dragged is the COMPLETE flattened set;
-    // dropping the locked node from the returned manifest makes it a "hole" that moveNodes leaves
-    // behind — re-homed to the moved folder's old parent — while the folder + its other files move.
-
-    const leaveBehindSeed = [
-        { id: 801, path: '1', name: 'Documents', icon: '📁', sortOrder: 10 },
-        { id: 802, path: '1.1', name: 'report.doc', icon: '📄', sortOrder: 10 },
-        { id: 803, path: '1.2', name: 'secret.key (locked)', icon: '🔒', sortOrder: 20, locked: true },
-        { id: 804, path: '1.3', name: 'notes.txt', icon: '📄', sortOrder: 30 },
-        { id: 805, path: '2', name: 'Archive', icon: '📂', sortOrder: 20 }
-    ];
-    const lbLog = logTo($('lb-log'), 6);
-    const leaveBehindTree = setup('leave-behind-tree', leaveBehindSeed, {
-        treeId: 'leave-behind',
-        orderMember: 'sortOrder',
-        dragDropMode: 'self',
-        clickBehavior: 'select',
-        selectedNodeClass: 'wtv__node-content--selected-bold',
-        renderNodeCallback: iconRow,
-        beforeDragStartCallback: (ctx) => {
-            // Keep everything except locked nodes; the omitted lock becomes a hole left behind.
-            const kept = ctx.dragged.filter((r) => !r.node?.data?.locked);
-            const held = ctx.dragged.length - kept.length;
-            if (held) lbLog('Held back', `${held} locked file(s) — they stay put`, 'warning');
-            return kept.map((r) => r.path);
-        },
-        onNodeDrop: ({ dropped }) => {
-            const names = (dropped ?? []).map((r) => r.node?.data?.name).filter(Boolean);
-            if (names.length) lbLog('Moved', names.join(', '), 'success');
-        }
-    });
-    leaveBehindTree.setAttribute('selection-mode', 'multiple');
-    $('lb-reset').addEventListener('click', () => {
-        leaveBehindTree.nodes = structuredClone(leaveBehindSeed);
-        leaveBehindTree.clearSelection();
-        $('lb-log').replaceChildren();
-    });
-
-    // ── DD08 · Sorting Zone — two trees (isTreeDropZoneEnabled + DropGroup routing) ──
-    // Left = a Basket of loose produce. Right = a Pantry whose category nodes REJECT direct drops
-    // (getIsDropAllowedCallback => false); instead the WHOLE pantry is one drop zone.
-    //  • CROSS-TREE arrivals (basket → pantry): the consumer routes them in onNodeDrop (the
-    //    library can't auto-move nodes that live in another tree).
-    //  • SAME-TREE re-sorts (drag a produce already IN the pantry to the zone): beforeDropCallback
-    //    returns a DropGroup[] and the library auto-executes it — one drop fans out to categories.
-
-    const basketSeed = [
-        { id: 703, path: '1', name: 'Apple', icon: '🍎', sortOrder: 10, kind: 'fruit' },
-        { id: 704, path: '2', name: 'Carrot', icon: '🥕', sortOrder: 20, kind: 'vegetable' },
-        { id: 705, path: '3', name: 'Banana', icon: '🍌', sortOrder: 30, kind: 'fruit' },
-        { id: 706, path: '4', name: 'Broccoli', icon: '🥦', sortOrder: 40, kind: 'vegetable' },
-        { id: 707, path: '5', name: 'Cherry', icon: '🍒', sortOrder: 50, kind: 'fruit' }
-    ];
-    const pantrySeed = [
-        { id: 701, path: '1', name: 'Fruits', icon: '🍎', sortOrder: 10, kind: 'category' },
-        { id: 702, path: '2', name: 'Vegetables', icon: '🥕', sortOrder: 20, kind: 'category' }
-    ];
-    let produceNextId = 950;
-    const produceLog = logTo($('produce-log'), 7);
-    const categoryPathFor = (kind) => (kind === 'vegetable' ? '2' : '1'); // Vegetables : Fruits
-
-    const basket = setup('produce-basket', basketSeed, {
-        treeId: 'produce-basket',
-        orderMember: 'sortOrder',
-        dragDropMode: 'both',
-        clickBehavior: 'select',
-        selectedNodeClass: 'wtv__node-content--selected-bold',
-        renderNodeCallback: iconRow
-    });
-    basket.setAttribute('selection-mode', 'multiple');
-
-    const pantry = setup('produce-pantry', pantrySeed, {
-        treeId: 'produce-pantry',
-        orderMember: 'sortOrder',
-        dragDropMode: 'both',
-        clickBehavior: 'select',
-        selectedNodeClass: 'wtv__node-content--selected-bold',
-        getIsDraggableCallback: ({ node }) => node.data?.kind !== 'category',
-        getIsDropAllowedCallback: () => false,
-        isTreeDropZoneEnabled: true,
-        renderNodeCallback: ({ node }) => textRow(
-            `${node.data?.icon ?? ''} ${node.data?.name ?? ''}`.trim(),
-            node.data?.kind === 'category' ? '(category)' : ''
-        ),
-        // SAME-TREE re-sort only: route pantry-resident produce back into its category. A basket
-        // item (another tree — ref.node is the live basket node) is skipped here; onNodeDrop copies
-        // those. Returns a DropGroup[] the library auto-executes for the same-tree nodes.
-        beforeDropCallback: (ctx) => {
-            const byTarget = new Map();
-            for (const ref of ctx.dragged) {
-                if (ref.node?.treeId !== 'produce-pantry' || ref.node.data?.kind === 'category') continue;
-                const targetPath = categoryPathFor(ref.node.data?.kind);
-                byTarget.set(targetPath, [...(byTarget.get(targetPath) ?? []), ref.path]);
-            }
-            return [...byTarget.entries()].map(([targetPath, paths]) => ({ targetPath, position: 'child', paths }));
-        },
-        onNodeDrop: ({ dragged, dropped }) => {
-            // dropped != null → the library already auto-moved a SAME-TREE DropGroup[]; just log it.
-            if (dropped && dropped.length) {
-                const counts = new Map();
-                for (const ref of dropped) {
-                    const parentName = ref.parent?.data?.name ?? '(root)';
-                    counts.set(parentName, (counts.get(parentName) ?? 0) + 1);
-                }
-                produceLog('Re-sorted', 'within pantry → ' + [...counts.entries()].map(([n, c]) => `${c}→${n}`).join(', '), 'success');
-                return;
-            }
-            // CROSS-TREE basket arrivals: route each item into its category by kind, copying it. The
-            // refs are the basket's own live nodes (data, parent, siblings), so no lookup is needed.
-            const counts = new Map();
-            for (const ref of dragged) {
-                const src = ref.node;
-                if (!src || src.data?.kind === 'category') continue;
-                const targetPath = categoryPathFor(src.data?.kind);
-                const r = pantry.duplicateNode(src, targetPath, ({ data }) => ({ ...data, id: produceNextId++, path: '' }));
-                if (r.success) {
-                    const name = targetPath === '2' ? 'Vegetables' : 'Fruits';
-                    counts.set(name, (counts.get(name) ?? 0) + 1);
-                }
-            }
-            produceLog('Sorted', 'basket → ' + ([...counts.entries()].map(([n, c]) => `${c}→${n}`).join(', ') || 'nothing'), 'success');
-        }
-    });
-    pantry.setAttribute('selection-mode', 'multiple');
-    $('produce-reset').addEventListener('click', () => {
-        basket.nodes = structuredClone(basketSeed);
-        pantry.nodes = structuredClone(pantrySeed);
-        basket.clearSelection();
-        pantry.clearSelection();
-        $('produce-log').replaceChildren();
-        produceNextId = 950;
-    });
-
-    // ── DD09 · Touch Drag ───────────────────────────────────────────────────
-
-    const touchData = [
-        { id: 501, path: '1', name: 'Inbox', icon: '📥', sortOrder: 10 },
-        { id: 502, path: '1.1', name: 'New Message', icon: '✉️', sortOrder: 10 },
-        { id: 503, path: '1.2', name: 'Newsletter', icon: '📰', sortOrder: 20 },
-        { id: 504, path: '2', name: 'Archive', icon: '📦', sortOrder: 20 },
-        { id: 505, path: '2.1', name: 'Old Stuff', icon: '📜', sortOrder: 10 },
-        { id: 506, path: '3', name: '🔒 Drafts (pinned)', icon: '📝', sortOrder: 30, isDraggable: false }
-    ];
-    const touchLog = logTo($('touch-log'), 10);
-    const touchTree = setup('touch-tree', touchData, {
-        treeId: 'touch-tree',
-        orderMember: 'sortOrder',
-        dragDropMode: 'self',
-        clickBehavior: 'select',
-        getIsDraggableCallback: isDraggableCb,
-        renderNodeCallback: iconRow,
-        onNodeDragStart: ({ node }) => touchLog('dragStart', `"${node?.data?.name}"`, 'info'),
-        onNodeDrop: ({ source, target, position }) =>
-            touchLog('drop', `"${source.node?.data?.name}" ${position} "${target?.node?.data?.name || 'root'}"`, 'success')
-    });
-    // Raw touch events on the tree's container, to see what DevTools' touch emulation delivers.
-    const touchContainer = $('touch-container');
-    const at = (t) => `(${Math.round(t.clientX)}, ${Math.round(t.clientY)})`;
-    touchContainer.addEventListener('touchstart', (e) => touchLog('touchstart', at(e.touches[0])), { passive: true });
-    touchContainer.addEventListener('touchmove', (e) => touchLog('touchmove', at(e.touches[0])), { passive: true });
-    touchContainer.addEventListener('touchend', (e) => touchLog('touchend', at(e.changedTouches[0])));
-    touchContainer.addEventListener('touchcancel', () => touchLog('touchcancel', undefined, 'warning'));
-
-    // ── DD13 · Drops From Outside the Tree ──────────────────────────────────
-
-    const extSeed = [
-        { id: 1, path: '1', name: 'Inbox', icon: '📥', isFolder: true },
-        { id: 2, path: '2', name: 'Archive', icon: '🗄️', isFolder: true },
-        { id: 3, path: '2.1', name: 'old-notes.txt', icon: '📄' }
-    ];
-    let extNextId = 100;
-    let isExtFilesOnly = false;
-    const extLog = logTo($('ext-log'), 8);
-    const formatBytes = (n) => (n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1048576).toFixed(1)} MB`);
-    // One row per file; else the first link; else the first line of text.
-    function toRows(external) {
-        if (external.files.length) return external.files.map((f) => ({ name: `${f.name} (${formatBytes(f.size)})`, icon: '📄' }));
-        const uri = (external.data['text/uri-list'] || '').split(/\r?\n/).find((l) => l && !l.startsWith('#'));
-        if (uri) return [{ name: uri, icon: '🔗' }];
-        const text = (external.data['text/plain'] || '').trim().split(/\r?\n/)[0];
-        return text ? [{ name: text.slice(0, 80), icon: '📝' }] : [];
-    }
-    const extTree = setup('ext-tree', extSeed, {
-        renderNodeCallback: iconRow,
-        getIsDropAllowedCallback: isFolderCb,
-        getIsExternalDropAllowedCallback: ({ types }) => !isExtFilesOnly || types.includes('Files'),
-    });
-    extTree.addEventListener('external-drop', ({ detail: { target, position, external, controller } }) => {
-        const rows = toRows(external).map((r) => ({ ...r, id: extNextId++ }));
-        for (const row of rows) {
-            if (target) controller.insertNode(target.path, row, position);
-            else controller.addNode('', row);
-        }
-        const where = target ? `${position} "${target.node?.data?.name}"` : 'the root';
-        extLog('Dropped', `${rows.length} item${rows.length === 1 ? '' : 's'} → ${where} · ${external.types.join(', ')}`, rows.length ? 'success' : 'warning');
-    });
-    $('ext-files-only').addEventListener('change', (e) => { isExtFilesOnly = e.target.checked; });
-    $('ext-reset').addEventListener('click', () => { extTree.nodes = structuredClone(extSeed); });
-
-    // ── Build ───────────────────────────────────────────────────────────────
-
-    loadSettings();
-    applySettings();
-    // Everything is wired — build the deferred trees now (core `defer` → `release()`).
-    for (const tree of document.querySelectorAll('web-treeview[defer]')) tree.release();
-    syncTargetLabel();
+    // Last, so its replayed input / change events reach the demos' own listeners.
+    attachControlsPersistence('drag-drop');
 </script>

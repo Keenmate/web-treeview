@@ -378,8 +378,8 @@
 <!-- TH01 · Dark Mode Playground -->
 <div class="card">
     <h2>TH01 · Dark Mode Playground</h2>
-    <p class="description">
-        Toggle each signal independently and watch the tree react. The "winning signal" line shows which
+    <p>
+        Toggle each signal independently and watch the tree react. The "winning signal" line below the tree shows which
         input wins, highest first: the per-instance <code>data-theme</code> attribute → the theme context
         (the nearest ancestor signal, read here via <code>theme-source="closest"</code>, else the page's own
         <code>&lt;html data-theme&gt;</code> — the header switch) → the inherited <code>color-scheme</code>
@@ -389,53 +389,112 @@
         controls never touch the header switch.
     </p>
 
-    <div class="playground-controls card-grid" style="--grid-min: 260px; --grid-gap: 1rem">
-        <fieldset class="check-list">
-            <legend>1. <code>color-scheme</code> on the demo scope (stands in for <code>&lt;html&gt;</code>; reached only with the header switch on ◐ auto)</legend>
-            <label><input type="radio" name="th01-scheme" value="normal" checked> none</label>
-            <label><input type="radio" name="th01-scheme" value="light dark"> <code>light dark</code> (OS-aware)</label>
-            <label><input type="radio" name="th01-scheme" value="dark"> <code>dark</code> (force)</label>
-            <label><input type="radio" name="th01-scheme" value="light"> <code>light</code> (force)</label>
-        </fieldset>
-
-        <fieldset class="check-list">
-            <legend>2. Ancestor theme class / attribute (on the wrapper; read via <code>theme-source="closest"</code>)</legend>
-            <label><input type="radio" name="th01-ancestor" value="none" checked> none</label>
-            <label><input type="radio" name="th01-ancestor" value="data-theme-dark"> <code>[data-theme="dark"]</code></label>
-            <label><input type="radio" name="th01-ancestor" value="data-bs-theme-dark"> <code>[data-bs-theme="dark"]</code></label>
-            <label><input type="radio" name="th01-ancestor" value="dark-class"> <code>.dark</code> (Tailwind)</label>
-            <label><input type="radio" name="th01-ancestor" value="data-theme-light"> <code>[data-theme="light"]</code> (force light)</label>
-        </fieldset>
-
-        <fieldset class="check-list">
-            <legend>3. Per-instance <code>data-theme</code> attribute (highest precedence)</legend>
-            <label><input type="radio" name="th01-instance" value="none" checked> inherit</label>
-            <label><input type="radio" name="th01-instance" value="dark"> <code>data-theme="dark"</code></label>
-            <label><input type="radio" name="th01-instance" value="light"> <code>data-theme="light"</code></label>
-        </fieldset>
-
-        <fieldset class="check-list">
-            <legend>4. Brand theme — <code>--base-*</code> tokens on the wrapper</legend>
-            <label><input type="radio" name="th01-brand" value="default" checked> Default <small class="muted">no overrides</small></label>
-            <label><input type="radio" name="th01-brand" value="material"> Material <small class="muted">calm blue, soft shadows, pre-oriented caret</small></label>
-            <label><input type="radio" name="th01-brand" value="neon"> Neon <small class="muted">dark, magenta + cyan glow, double-chevron</small></label>
-            <label><input type="radio" name="th01-brand" value="sharp"> Sharp <small class="muted">high-contrast, brutalist, square-chevron</small></label>
-            <label><input type="radio" name="th01-brand" value="soft"> Soft <small class="muted">peach + pink, very rounded, circle-chevron</small></label>
-            <label><input type="radio" name="th01-brand" value="forest"> Forest <small class="muted">earth tones, cream ↔ deep forest</small></label>
-            <label><input type="radio" name="th01-brand" value="glass"> Glass <small class="muted">translucent, blurred</small></label>
-            <label><input type="radio" name="th01-brand" value="corporate"> Corporate <small class="muted">quiet greys, red accent, near-square corners</small></label>
-        </fieldset>
-    </div>
-
-    <p class="note" data-testid="th01-winner"><strong>Winning signal:</strong> <span id="th01-winner"></span></p>
-
-    <div class="th-scheme-scope" id="th01-scope">
-        <div class="theme-wrapper brand-default" id="th01-wrapper">
-            <div class="tree-container theme-tree">
-                <web-treeview id="th01-tree" data-sample theme-source="closest" selection-mode="multiple" expand-level="2"></web-treeview>
+    <kmwc-demo>
+        <div class="control-panel">
+            <div class="control-panel__header">
+                <h3 class="control-panel__title">Theme signals</h3>
+                <div class="control-actions">
+                    <button type="button" class="btn-secondary btn-sm" data-kmwc-reset>Reset</button>
+                </div>
+            </div>
+            <div class="control-row">
+                <fieldset class="control-group">
+                    <legend>1. <code>color-scheme</code> on the demo scope</legend>
+                    <label title="Stands in for &lt;html&gt;; reached only with the header switch on ◐ auto"><input type="radio" name="th01-scheme" id="th01-scheme-none" value="normal" checked> none</label>
+                    <label><input type="radio" name="th01-scheme" id="th01-scheme-os" value="light dark"> <code>light dark</code> (OS-aware)</label>
+                    <label><input type="radio" name="th01-scheme" id="th01-scheme-dark" value="dark"> <code>dark</code> (force)</label>
+                    <label><input type="radio" name="th01-scheme" id="th01-scheme-light" value="light"> <code>light</code> (force)</label>
+                </fieldset>
+                <fieldset class="control-group">
+                    <legend>2. Ancestor theme class / attribute</legend>
+                    <label title="On the wrapper; read via theme-source=&quot;closest&quot;"><input type="radio" name="th01-ancestor" id="th01-ancestor-none" value="none" checked> none</label>
+                    <label><input type="radio" name="th01-ancestor" id="th01-ancestor-dark" value="data-theme-dark"> <code>[data-theme="dark"]</code></label>
+                    <label><input type="radio" name="th01-ancestor" id="th01-ancestor-bs" value="data-bs-theme-dark"> <code>[data-bs-theme="dark"]</code></label>
+                    <label><input type="radio" name="th01-ancestor" id="th01-ancestor-class" value="dark-class"> <code>.dark</code> (Tailwind)</label>
+                    <label><input type="radio" name="th01-ancestor" id="th01-ancestor-light" value="data-theme-light"> <code>[data-theme="light"]</code> (force light)</label>
+                </fieldset>
+                <fieldset class="control-group">
+                    <legend>3. Per-instance <code>data-theme</code></legend>
+                    <label title="Highest precedence"><input type="radio" name="th01-instance" id="th01-instance-none" value="" checked data-kmwc-attribute="th01-tree:data-theme"> inherit</label>
+                    <label><input type="radio" name="th01-instance" id="th01-instance-dark" value="dark" data-kmwc-attribute="th01-tree:data-theme"> <code>data-theme="dark"</code></label>
+                    <label><input type="radio" name="th01-instance" id="th01-instance-light" value="light" data-kmwc-attribute="th01-tree:data-theme"> <code>data-theme="light"</code></label>
+                </fieldset>
+                <fieldset class="control-group">
+                    <legend>4. Brand theme — <code>--base-*</code> on the wrapper</legend>
+                    <label title="No overrides"><input type="radio" name="th01-brand" id="th01-brand-default" value="default" checked> Default</label>
+                    <label title="Calm blue, soft shadows, pre-oriented caret"><input type="radio" name="th01-brand" id="th01-brand-material" value="material"> Material</label>
+                    <label title="Dark, magenta + cyan glow, double-chevron"><input type="radio" name="th01-brand" id="th01-brand-neon" value="neon"> Neon</label>
+                    <label title="High-contrast, brutalist, square-chevron"><input type="radio" name="th01-brand" id="th01-brand-sharp" value="sharp"> Sharp</label>
+                    <label title="Peach + pink, very rounded, circle-chevron"><input type="radio" name="th01-brand" id="th01-brand-soft" value="soft"> Soft</label>
+                    <label title="Earth tones, cream ↔ deep forest"><input type="radio" name="th01-brand" id="th01-brand-forest" value="forest"> Forest</label>
+                    <label title="Translucent, blurred"><input type="radio" name="th01-brand" id="th01-brand-glass" value="glass"> Glass</label>
+                    <label title="Quiet greys, red accent, near-square corners"><input type="radio" name="th01-brand" id="th01-brand-corporate" value="corporate"> Corporate</label>
+                </fieldset>
             </div>
         </div>
-    </div>
+        <div class="th-scheme-scope" id="th01-scope">
+            <div class="theme-wrapper brand-default" id="th01-wrapper">
+                <div class="tree-container theme-tree">
+                    <web-treeview id="th01-tree" theme-source="closest" display-value-member="name" selection-mode="multiple" selected-paths="1.1" expand-level="2"></web-treeview>
+                </div>
+            </div>
+        </div>
+        <div class="output">
+            <div class="output-label">Winning signal:</div>
+            <p class="note" id="th01-winner" data-testid="th01-winner"></p>
+        </div>
+        <script type="module" data-kmwc-show>
+            import { observeThemeContext } from '@keenmate/web-components-core';
+            import { sampleTree } from './examples-data/theming.js';
+
+            document.getElementById('th01-tree').nodes = sampleTree;
+
+            const scope = document.getElementById('th01-scope');
+            const wrapper = document.getElementById('th01-wrapper');
+            const checkedValue = (name) => document.querySelector(`input[name="${name}"]:checked`).value;
+            const setAttribute = (element, name, value) => (value == null ? element.removeAttribute(name) : element.setAttribute(name, value));
+            let pageSignal = null;
+
+            const getWinningSignal = ({ scheme, ancestor, instance }) => {
+                if (instance) return `Per-instance: <code>&lt;web-treeview data-theme="${instance}"&gt;</code>`;
+                if (ancestor === 'dark-class') return 'Ancestor class: <code>.dark</code> (Tailwind)';
+                if (ancestor === 'data-theme-dark') return 'Ancestor attribute: <code>[data-theme="dark"]</code>';
+                if (ancestor === 'data-theme-light') return 'Ancestor attribute: <code>[data-theme="light"]</code>';
+                if (ancestor === 'data-bs-theme-dark') return 'Ancestor attribute: <code>[data-bs-theme="dark"]</code> (Bootstrap)';
+                if (pageSignal) return `Page signal: <code>&lt;html data-theme="${pageSignal}"&gt;</code> (the header switch — set it to ◐ auto to reach the color-scheme layer)`;
+                if (scheme === 'dark') return 'Scope <code>color-scheme: dark</code> — light-dark() resolves to the dark branch';
+                if (scheme === 'light') return 'Scope <code>color-scheme: light</code>';
+                if (scheme === 'light dark') return 'Scope <code>color-scheme: light dark</code> — follows the OS preference';
+                return "No signal — inherits the page's own color-scheme";
+            };
+
+            // Signal 3 is the kit's (data-kmwc-attribute on the tree); 1, 2 and 4 write a style, an
+            // attribute or a class on the scope / wrapper. Radio 1 never touches <html>: the header's
+            // light / dark switch owns it.
+            const renderSignals = () => {
+                const state = {
+                    scheme: checkedValue('th01-scheme'),
+                    ancestor: checkedValue('th01-ancestor'),
+                    instance: checkedValue('th01-instance'),
+                    brand: checkedValue('th01-brand'),
+                };
+                scope.style.colorScheme = state.scheme === 'normal' ? '' : state.scheme;
+                wrapper.className = `theme-wrapper brand-${state.brand}` + (state.ancestor === 'dark-class' ? ' dark' : '');
+                setAttribute(wrapper, 'data-theme', state.ancestor === 'data-theme-dark' ? 'dark' : state.ancestor === 'data-theme-light' ? 'light' : null);
+                setAttribute(wrapper, 'data-bs-theme', state.ancestor === 'data-bs-theme-dark' ? 'dark' : null);
+                document.getElementById('th01-winner').innerHTML = getWinningSignal(state);
+            };
+            for (const input of document.querySelectorAll('input[name^="th01-"]')) input.addEventListener('change', renderSignals);
+
+            // The PAGE theme signal (the header switch writes html[data-theme]), read through the same
+            // core theme context the tree uses.
+            observeThemeContext(document.documentElement, undefined, (scheme) => {
+                pageSignal = scheme;
+                renderSignals();
+            });
+            renderSignals();
+        </script>
+    </kmwc-demo>
 
     <p class="muted">
         Tip: set <code>data-theme="light"</code> with an ancestor signal on dark — the per-instance attribute
@@ -446,74 +505,88 @@
 <!-- TH02 · Theme Gallery -->
 <div class="card">
     <h2>TH02 · Theme Gallery</h2>
-    <p class="description">
+    <p>
         The same tree under each brand theme. Every theme is a <code>.theme-wrapper.brand-*</code> class that
         sets <code>--base-*</code> tokens on a wrapper (plus its own frame) — the tree itself gets no CSS. The
         light / dark pairs are <code>light-dark()</code>, so flip the header switch to see each theme's other
         half (Neon and Glass are dark by nature).
     </p>
 
-    <div class="card-grid" style="--grid-min: 280px; --grid-gap: 1rem" id="th02-gallery">
-        <div class="theme-wrapper brand-default">
-            <h3>Default</h3>
-            <p class="theme-note">No overrides — follows the page theme, light or dark.</p>
-            <div class="tree-container theme-tree"><web-treeview data-sample selection-mode="multiple" expand-level="2"></web-treeview></div>
+    <kmwc-demo>
+        <div class="card-grid" style="--grid-min: 280px; --grid-gap: 1rem" id="th02-gallery">
+            <div class="theme-wrapper brand-default">
+                <h3>Default</h3>
+                <p class="theme-note">No overrides — follows the page theme, light or dark.</p>
+                <div class="tree-container theme-tree"><web-treeview display-value-member="name" selection-mode="multiple" selected-paths="1.1" expand-level="2"></web-treeview></div>
+            </div>
+            <div class="theme-wrapper brand-default">
+                <h3>Dark</h3>
+                <p class="theme-note"><code>data-theme="dark"</code> — no CSS at all: every color is a <code>light-dark()</code> pair.</p>
+                <div class="tree-container theme-tree"><web-treeview data-theme="dark" display-value-member="name" selection-mode="multiple" selected-paths="1.1" expand-level="2"></web-treeview></div>
+            </div>
+            <div class="theme-wrapper brand-material">
+                <h3>Material</h3>
+                <p class="theme-note">Calm blue, soft shadows · a pre-oriented down-caret with a <code>--wtv-icon-rotate-*</code> re-map.</p>
+                <div class="tree-container theme-tree"><web-treeview display-value-member="name" selection-mode="multiple" selected-paths="1.1" expand-level="2"></web-treeview></div>
+            </div>
+            <div class="theme-wrapper brand-neon">
+                <h3>Neon</h3>
+                <p class="theme-note">Magenta + cyan on purple-black · double-chevron via <code>--base-icon-chevron</code>.</p>
+                <div class="tree-container theme-tree"><web-treeview display-value-member="name" selection-mode="multiple" selected-paths="1.1" expand-level="2"></web-treeview></div>
+            </div>
+            <div class="theme-wrapper brand-sharp">
+                <h3>Sharp</h3>
+                <p class="theme-note">Brutalist: square corners, thick borders · filled square-chevron.</p>
+                <div class="tree-container theme-tree"><web-treeview display-value-member="name" selection-mode="multiple" selected-paths="1.1" expand-level="2"></web-treeview></div>
+            </div>
+            <div class="theme-wrapper brand-soft">
+                <h3>Soft</h3>
+                <p class="theme-note">Peach + pink, very rounded · circle-chevron.</p>
+                <div class="tree-container theme-tree"><web-treeview display-value-member="name" selection-mode="multiple" selected-paths="1.1" expand-level="2"></web-treeview></div>
+            </div>
+            <div class="theme-wrapper brand-forest">
+                <h3>Forest</h3>
+                <p class="theme-note">Earth tones: warm cream ↔ deep forest.</p>
+                <div class="tree-container theme-tree"><web-treeview display-value-member="name" selection-mode="multiple" selected-paths="1.1" expand-level="2"></web-treeview></div>
+            </div>
+            <div class="theme-wrapper brand-glass">
+                <h3>Glass</h3>
+                <p class="theme-note">Translucent with a backdrop blur.</p>
+                <div class="tree-container theme-tree"><web-treeview display-value-member="name" selection-mode="multiple" selected-paths="1.1" expand-level="2"></web-treeview></div>
+            </div>
+            <div class="theme-wrapper brand-corporate">
+                <h3>Corporate</h3>
+                <p class="theme-note">Quiet greys, a red accent, near-square corners.</p>
+                <div class="tree-container theme-tree"><web-treeview display-value-member="name" selection-mode="multiple" selected-paths="1.1" expand-level="2"></web-treeview></div>
+            </div>
         </div>
-        <div class="theme-wrapper brand-default">
-            <h3>Dark</h3>
-            <p class="theme-note"><code>data-theme="dark"</code> — no CSS at all: every color is a <code>light-dark()</code> pair.</p>
-            <div class="tree-container theme-tree"><web-treeview data-sample data-theme="dark" selection-mode="multiple" expand-level="2"></web-treeview></div>
-        </div>
-        <div class="theme-wrapper brand-material">
-            <h3>Material</h3>
-            <p class="theme-note">Calm blue, soft shadows · a pre-oriented down-caret with a <code>--wtv-icon-rotate-*</code> re-map.</p>
-            <div class="tree-container theme-tree"><web-treeview data-sample selection-mode="multiple" expand-level="2"></web-treeview></div>
-        </div>
-        <div class="theme-wrapper brand-neon">
-            <h3>Neon</h3>
-            <p class="theme-note">Magenta + cyan on purple-black · double-chevron via <code>--base-icon-chevron</code>.</p>
-            <div class="tree-container theme-tree"><web-treeview data-sample selection-mode="multiple" expand-level="2"></web-treeview></div>
-        </div>
-        <div class="theme-wrapper brand-sharp">
-            <h3>Sharp</h3>
-            <p class="theme-note">Brutalist: square corners, thick borders · filled square-chevron.</p>
-            <div class="tree-container theme-tree"><web-treeview data-sample selection-mode="multiple" expand-level="2"></web-treeview></div>
-        </div>
-        <div class="theme-wrapper brand-soft">
-            <h3>Soft</h3>
-            <p class="theme-note">Peach + pink, very rounded · circle-chevron.</p>
-            <div class="tree-container theme-tree"><web-treeview data-sample selection-mode="multiple" expand-level="2"></web-treeview></div>
-        </div>
-        <div class="theme-wrapper brand-forest">
-            <h3>Forest</h3>
-            <p class="theme-note">Earth tones: warm cream ↔ deep forest.</p>
-            <div class="tree-container theme-tree"><web-treeview data-sample selection-mode="multiple" expand-level="2"></web-treeview></div>
-        </div>
-        <div class="theme-wrapper brand-glass">
-            <h3>Glass</h3>
-            <p class="theme-note">Translucent with a backdrop blur.</p>
-            <div class="tree-container theme-tree"><web-treeview data-sample selection-mode="multiple" expand-level="2"></web-treeview></div>
-        </div>
-        <div class="theme-wrapper brand-corporate">
-            <h3>Corporate</h3>
-            <p class="theme-note">Quiet greys, a red accent, near-square corners.</p>
-            <div class="tree-container theme-tree"><web-treeview data-sample selection-mode="multiple" expand-level="2"></web-treeview></div>
-        </div>
-    </div>
+        <script type="module" data-kmwc-show>
+            import { sampleTree } from './examples-data/theming.js';
+
+            for (const tree of document.querySelectorAll('#th02-gallery web-treeview')) tree.nodes = sampleTree;
+        </script>
+    </kmwc-demo>
 </div>
 
 <!-- TH03 · Live Theme Editor -->
 <div class="card">
     <h2>TH03 · Live Theme Editor</h2>
-    <p class="description">
+    <p>
         Adjust <code>--wtv-*</code> variables live. The pickers start from what the tree actually paints (a
         resolved, flattened color), so they follow the page's light / dark switch until you change one. The
         overrides go inline on the <code>&lt;web-treeview&gt;</code> host — a page rule on the host element
-        beats the <code>:host</code> defaults.
+        beats the <code>:host</code> defaults; the CSS below the tree is what you changed. The pickers aren't
+        remembered across reloads: their start is the painted color of the moment.
     </p>
 
-    <div class="grid-2">
-        <div>
+    <kmwc-demo>
+        <div class="control-panel">
+            <div class="control-panel__header">
+                <h3 class="control-panel__title">Tree variables</h3>
+                <div class="control-actions">
+                    <button type="button" class="btn-secondary btn-sm" id="th03-reset" data-testid="th03-reset">Reset</button>
+                </div>
+            </div>
             <div class="editor-rows" id="th03-rows">
                 <label class="editor-row"><input type="color" data-key="accent" data-testid="th03-accent"> <span>Accent color <code>--wtv-accent-color</code></span></label>
                 <label class="editor-row"><input type="color" data-key="text" data-testid="th03-text"> <span>Text color <code>--wtv-text-color-1</code></span></label>
@@ -521,62 +594,155 @@
                 <label class="editor-row"><input type="color" data-key="hover" data-testid="th03-hover"> <span>Hover background <code>--wtv-node-bg-hover</code></span></label>
                 <label class="editor-row"><input type="color" data-key="selected" data-testid="th03-selected"> <span>Selected background <code>--wtv-selected-bg</code></span></label>
                 <label class="editor-row">
-                    <input type="range" id="th03-fade" min="0" max="500" step="10" value="0" class="w-sm" data-testid="th03-fade">
+                    <input type="range" min="0" max="500" step="10" value="0" class="w-sm" data-key="fade" data-testid="th03-fade">
                     <span>Hover fade <strong id="th03-fade-value">none (default)</strong> <code>--wtv-node-transition</code></span>
                 </label>
             </div>
-            <button type="button" class="btn-outline mt-1" id="th03-reset" data-testid="th03-reset">Reset to defaults</button>
         </div>
         <div class="tree-container">
-            <web-treeview id="th03-tree" data-sample selection-mode="multiple" show-checkboxes expand-level="2"></web-treeview>
+            <web-treeview id="th03-tree" display-value-member="name" selection-mode="multiple" selected-paths="1.1" show-checkboxes checked-paths="1.2" expand-level="2"></web-treeview>
         </div>
-    </div>
+        <div class="output">
+            <div class="output-label">Your overrides:</div>
+            <pre id="th03-code"></pre>
+        </div>
+        <script type="module" data-kmwc-show>
+            import { observeThemeContext } from '@keenmate/web-components-core';
+            import { sampleTree } from './examples-data/theming.js';
 
-    <div class="code-block" data-language="css"><pre id="th03-code"></pre></div>
+            const tree = document.getElementById('th03-tree');
+            tree.nodes = sampleTree;
+
+            const variables = {
+                accent: '--wtv-accent-color',
+                text: '--wtv-text-color-1',
+                text3: '--wtv-text-color-3',
+                hover: '--wtv-node-bg-hover',
+                selected: '--wtv-selected-bg',
+            };
+            const rows = document.getElementById('th03-rows');
+            const inputs = Object.fromEntries([...rows.querySelectorAll('input[type=color]')].map((input) => [input.dataset.key, input]));
+            const fadeInput = rows.querySelector('[data-key="fade"]');
+            let defaults = null;   // until the painted colors are read (persistence replays input at load)
+
+            // The pickers start from what the tree really paints: a probe inside the tree's shadow
+            // container resolves the variable, a 1×1 canvas flattens it (color-mix, oklch, a translucent
+            // overlay) onto the tree's background into the #rrggbb an <input type="color"> takes.
+            const resolveColor = (cssVariable) => {
+                const container = tree.shadowRoot.querySelector('.wtv__container');
+                const probe = document.createElement('span');
+                probe.style.cssText = `position:absolute;visibility:hidden;color:var(${cssVariable});background-color:var(--wtv-main-bg)`;
+                container.appendChild(probe);
+                const { color, backgroundColor } = getComputedStyle(probe);
+                probe.remove();
+                const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+                for (const fill of ['#ffffff', backgroundColor, color]) {
+                    context.fillStyle = fill;
+                    context.fillRect(0, 0, 1, 1);
+                }
+                const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
+                return '#' + [red, green, blue].map((value) => value.toString(16).padStart(2, '0')).join('');
+            };
+
+            const getChangedKeys = () => (defaults ? Object.keys(variables).filter((key) => inputs[key].value !== defaults[key]) : []);
+            const getFade = () => Number(fadeInput.value);
+
+            const renderCode = () => {
+                const lines = getChangedKeys().map((key) => `  ${variables[key]}: ${inputs[key].value};`);
+                if (getFade() > 0) lines.push(`  --wtv-node-transition: background-color ${getFade()}ms var(--wtv-ease-standard);`);
+                document.getElementById('th03-code').textContent = lines.length
+                    ? `web-treeview.my-tree {\n${lines.join('\n')}\n}`
+                    : '/* no overrides — the library defaults */';
+            };
+
+            const loadDefaults = () => {
+                defaults = Object.fromEntries(Object.entries(variables).map(([key, cssVariable]) => [key, resolveColor(cssVariable)]));
+                for (const [key, input] of Object.entries(inputs)) input.value = defaults[key];
+                renderCode();
+            };
+
+            // Inline on the host — a page rule on the element beats the :host defaults.
+            const handleEditorInput = () => {
+                if (!defaults) return;
+                for (const [key, cssVariable] of Object.entries(variables)) {
+                    if (inputs[key].value !== defaults[key]) tree.style.setProperty(cssVariable, inputs[key].value);
+                    else tree.style.removeProperty(cssVariable);
+                }
+                document.getElementById('th03-fade-value').textContent = getFade() ? `${getFade()}ms` : 'none (default)';
+                if (getFade() > 0) tree.style.setProperty('--wtv-node-transition', `background-color ${getFade()}ms var(--wtv-ease-standard)`);
+                else tree.style.removeProperty('--wtv-node-transition');
+                renderCode();
+            };
+            rows.addEventListener('input', handleEditorInput);
+
+            document.getElementById('th03-reset').addEventListener('click', () => {
+                for (const cssVariable of [...Object.values(variables), '--wtv-node-transition']) tree.style.removeProperty(cssVariable);
+                fadeInput.value = '0';
+                document.getElementById('th03-fade-value').textContent = 'none (default)';
+                requestAnimationFrame(loadDefaults);
+            });
+            requestAnimationFrame(loadDefaults);
+
+            // Untouched pickers follow the page's light / dark switch.
+            observeThemeContext(document.documentElement, undefined, () => {
+                if (!getChangedKeys().length) requestAnimationFrame(loadDefaults);
+            });
+        </script>
+    </kmwc-demo>
 </div>
 
 <!-- TH04 · Toggle Icons -->
 <div class="card">
     <h2>TH04 · Toggle Icons</h2>
-    <p class="description">
+    <p>
         Pick the disclosure glyph with ONE knob — <code>icon-set</code> (<code>chevron</code> ·
         <code>triangle</code> · <code>plus-minus</code> · <code>arrow</code>) — plus
         <code>toggle-icon-mode</code> (<code>rotate</code> or <code>swap</code>). <code>icon-set</code>
         re-points the single <code>--wtv-icon-*</code> variable set (via <code>:host([icon-set])</code>); it
-        does not switch between separate CSS classes.
+        does not switch between separate CSS classes. A theme can also re-skin the chevron set through the shared
+        base contract: <code>--base-icon-chevron</code> on an ancestor flows into <code>--wtv-icon-expand</code> through
+        the shadow boundary.
     </p>
 
-    <div class="grid" style="--grid-min: 260px; --grid-gap: 1.5rem">
-        <div>
-            <fieldset class="check-list">
-                <legend>icon-set</legend>
-                <label><input type="radio" name="th04-icon-set" value="chevron" checked> <span><code>chevron</code> — Chevron <small class="muted">→ --base-icon-chevron · rotates</small></span></label>
-                <label><input type="radio" name="th04-icon-set" value="triangle"> <span><code>triangle</code> — Filled caret <small class="muted">→ --base-icon-caret-down · rotates</small></span></label>
-                <label><input type="radio" name="th04-icon-set" value="plus-minus"> <span><code>plus-minus</code> — Plus / Minus <small class="muted">→ --base-icon-expand/-collapse · swaps</small></span></label>
-                <label><input type="radio" name="th04-icon-set" value="arrow"> <span><code>arrow</code> — Arrows <small class="muted">Lucide arrow · rotates</small></span></label>
-            </fieldset>
-
-            <fieldset class="check-list">
-                <legend>toggle-icon-mode</legend>
-                <label><input type="radio" name="th04-toggle-mode" value="rotate" checked> <span><code>rotate</code> — rotate the glyph on expand</span></label>
-                <label><input type="radio" name="th04-toggle-mode" value="swap"> <span><code>swap</code> — swap to the collapse glyph on expand</span></label>
-            </fieldset>
-
-            <fieldset class="check-list">
-                <legend>Theme reskin</legend>
-                <label>
-                    <input type="checkbox" id="th04-brand-chevron">
-                    <span>Override <code>--base-icon-chevron</code> <small class="muted">re-skins the chevron set through the shared base contract</small></span>
-                </label>
-            </fieldset>
+    <kmwc-demo>
+        <div class="control-panel">
+            <div class="control-panel__header">
+                <h3 class="control-panel__title">Toggle glyph</h3>
+                <div class="control-actions">
+                    <button type="button" class="btn-secondary btn-sm" data-kmwc-reset>Reset</button>
+                </div>
+            </div>
+            <div class="control-row">
+                <fieldset class="control-group">
+                    <legend><code>icon-set</code></legend>
+                    <label title="→ --base-icon-chevron · rotates"><input type="radio" name="th04-icon-set" id="th04-icon-set-chevron" value="chevron" checked data-kmwc-attribute="th04-tree:icon-set"> <code>chevron</code></label>
+                    <label title="→ --base-icon-caret-down · rotates"><input type="radio" name="th04-icon-set" id="th04-icon-set-triangle" value="triangle" data-kmwc-attribute="th04-tree:icon-set"> <code>triangle</code> — filled caret</label>
+                    <label title="→ --base-icon-expand / -collapse · swaps"><input type="radio" name="th04-icon-set" id="th04-icon-set-plus-minus" value="plus-minus" data-kmwc-attribute="th04-tree:icon-set"> <code>plus-minus</code></label>
+                    <label title="Lucide arrow · rotates"><input type="radio" name="th04-icon-set" id="th04-icon-set-arrow" value="arrow" data-kmwc-attribute="th04-tree:icon-set"> <code>arrow</code></label>
+                </fieldset>
+                <fieldset class="control-group">
+                    <legend><code>toggle-icon-mode</code></legend>
+                    <label title="Rotate the glyph on expand"><input type="radio" name="th04-toggle-mode" id="th04-toggle-mode-rotate" value="rotate" checked data-kmwc-attribute="th04-tree:toggle-icon-mode"> <code>rotate</code></label>
+                    <label title="Swap to the collapse glyph on expand"><input type="radio" name="th04-toggle-mode" id="th04-toggle-mode-swap" value="swap" data-kmwc-attribute="th04-tree:toggle-icon-mode"> <code>swap</code></label>
+                </fieldset>
+                <fieldset class="control-group">
+                    <legend>Theme reskin — <code>--base-icon-chevron</code></legend>
+                    <label><input type="radio" name="th04-chevron" id="th04-chevron-default" value="" checked
+                        data-kmwc-css-variable="--base-icon-chevron" data-kmwc-css-target="#th04-frame"> the theme's chevron</label>
+                    <label title="Set on the tree's frame: the chevron set of every Keenmate component inside follows"><input type="radio" name="th04-chevron" id="th04-chevron-filled" value="url(&quot;data:image/svg+xml;utf8,&lt;svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'&gt;&lt;path d='M8 5l11 7-11 7z'/&gt;&lt;/svg&gt;&quot;)"
+                        data-kmwc-css-variable="--base-icon-chevron" data-kmwc-css-target="#th04-frame"> a filled play-triangle</label>
+                </fieldset>
+            </div>
         </div>
-
         <div class="tree-container" id="th04-frame">
-            <web-treeview id="th04-tree" data-sample expand-level="1"></web-treeview>
+            <web-treeview id="th04-tree" display-value-member="name" icon-set="chevron" toggle-icon-mode="rotate" expand-level="1"></web-treeview>
         </div>
-    </div>
+        <script type="module" data-kmwc-show>
+            import { sampleTree } from './examples-data/theming.js';
 
-    <div class="code-block" data-language="html"><pre id="th04-code"></pre></div>
+            document.getElementById('th04-tree').nodes = sampleTree;
+        </script>
+    </kmwc-demo>
 
     <p class="muted">
         <code>rotate</code> suits chevron / arrow / caret sets, where one glyph points two ways.
@@ -591,7 +757,7 @@
 <!-- TH05 · Icon Sets -->
 <div class="card">
     <h2>TH05 · Icon Sets</h2>
-    <p class="description">
+    <p>
         The <code>icon-set</code> values and the <code>--base-icon-*</code> token each re-points the one
         <code>--wtv-icon-expand</code> / <code>--wtv-icon-collapse</code> set to. Rotation offsets differ
         because a glyph's native orientation does.
@@ -618,37 +784,49 @@
 <!-- TH06 · Selection & Drag-Over Classes -->
 <div class="card">
     <h2>TH06 · Selection &amp; Drag-Over Classes</h2>
-    <p class="description">
-        Built-in presets for the two class options. <code>selectedNodeClass</code> REPLACES the built-in
-        selected tint (no stacking); <code>dragOverNodeClass</code> marks the row a drag hovers. Ctrl+click to
-        select more rows; drag a row onto another to see the drag-over class.
+    <p>
+        Built-in presets for the two class options. <code>selected-node-class</code> (<code>selectedNodeClass</code>)
+        REPLACES the built-in selected tint (no stacking); <code>drag-over-node-class</code>
+        (<code>dragOverNodeClass</code>) marks the row a drag hovers. Ctrl+click to select more rows; drag a row
+        onto another to see the drag-over class.
     </p>
 
-    <div class="grid" style="--grid-min: 260px; --grid-gap: 1.5rem">
-        <div>
-            <fieldset class="check-list">
-                <legend><code>selectedNodeClass</code></legend>
-                <label><input type="radio" name="th06-selected" value=""> <span>none — the built-in tint (--wtv-selected-bg)</span></label>
-                <label><input type="radio" name="th06-selected" value="wtv__node-content--selected-bold"> <span><code>--selected-bold</code> — bold text in the accent color</span></label>
-                <label><input type="radio" name="th06-selected" value="wtv__node-content--selected-border"> <span><code>--selected-border</code> — tint + a hairline ring</span></label>
-                <label><input type="radio" name="th06-selected" value="wtv__node-content--selected-brackets"> <span><code>--selected-brackets</code> — ❯ brackets ❮ around the label</span></label>
-                <label><input type="radio" name="th06-selected" value="wtv__node-content--selected-fill"> <span><code>--selected-fill</code> — Explorer-style strong fill</span></label>
-                <label><input type="radio" name="th06-selected" value="wtv__node-content--selected-glow" checked> <span><code>--selected-glow</code> — tint + a soft accent glow</span></label>
-            </fieldset>
-            <fieldset class="check-list">
-                <legend><code>dragOverNodeClass</code></legend>
-                <label><input type="radio" name="th06-dragover" value=""> <span>none — only the drop indicator</span></label>
-                <label><input type="radio" name="th06-dragover" value="wtv__node-content--dragover-highlight" checked> <span><code>--dragover-highlight</code> — dashed border + success tint</span></label>
-                <label><input type="radio" name="th06-dragover" value="wtv__node-content--dragover-glow"> <span><code>--dragover-glow</code> — success tint + glow</span></label>
-            </fieldset>
+    <kmwc-demo>
+        <div class="control-panel">
+            <div class="control-panel__header">
+                <h3 class="control-panel__title">Class presets</h3>
+                <div class="control-actions">
+                    <button type="button" class="btn-secondary btn-sm" data-kmwc-reset>Reset</button>
+                </div>
+            </div>
+            <div class="control-row">
+                <fieldset class="control-group">
+                    <legend><code>selected-node-class</code></legend>
+                    <label title="The built-in tint (--wtv-selected-bg)"><input type="radio" name="th06-selected" id="th06-selected-none" value="" data-kmwc-attribute="th06-tree:selected-node-class"> none</label>
+                    <label title="Bold text in the accent color"><input type="radio" name="th06-selected" id="th06-selected-bold" value="wtv__node-content--selected-bold" data-kmwc-attribute="th06-tree:selected-node-class"> <code>--selected-bold</code></label>
+                    <label title="Tint + a hairline ring"><input type="radio" name="th06-selected" id="th06-selected-border" value="wtv__node-content--selected-border" data-kmwc-attribute="th06-tree:selected-node-class"> <code>--selected-border</code></label>
+                    <label title="❯ brackets ❮ around the label"><input type="radio" name="th06-selected" id="th06-selected-brackets" value="wtv__node-content--selected-brackets" data-kmwc-attribute="th06-tree:selected-node-class"> <code>--selected-brackets</code></label>
+                    <label title="Explorer-style strong fill"><input type="radio" name="th06-selected" id="th06-selected-fill" value="wtv__node-content--selected-fill" data-kmwc-attribute="th06-tree:selected-node-class"> <code>--selected-fill</code></label>
+                    <label title="Tint + a soft accent glow"><input type="radio" name="th06-selected" id="th06-selected-glow" value="wtv__node-content--selected-glow" checked data-kmwc-attribute="th06-tree:selected-node-class"> <code>--selected-glow</code></label>
+                </fieldset>
+                <fieldset class="control-group">
+                    <legend><code>drag-over-node-class</code></legend>
+                    <label title="Only the drop indicator"><input type="radio" name="th06-dragover" id="th06-dragover-none" value="" data-kmwc-attribute="th06-tree:drag-over-node-class"> none</label>
+                    <label title="Dashed border + success tint"><input type="radio" name="th06-dragover" id="th06-dragover-highlight" value="wtv__node-content--dragover-highlight" checked data-kmwc-attribute="th06-tree:drag-over-node-class"> <code>--dragover-highlight</code></label>
+                    <label title="Success tint + glow"><input type="radio" name="th06-dragover" id="th06-dragover-glow" value="wtv__node-content--dragover-glow" data-kmwc-attribute="th06-tree:drag-over-node-class"> <code>--dragover-glow</code></label>
+                </fieldset>
+            </div>
         </div>
-
         <div class="tree-container" data-testid="th06-tree">
-            <web-treeview id="th06-tree" data-sample selection-mode="multiple" drag-drop-mode="self" expand-level="2"></web-treeview>
+            <web-treeview id="th06-tree" display-value-member="name" selection-mode="multiple" selected-paths="1.1, 1.2" drag-drop-mode="self" expand-level="2"
+                selected-node-class="wtv__node-content--selected-glow" drag-over-node-class="wtv__node-content--dragover-highlight"></web-treeview>
         </div>
-    </div>
+        <script type="module" data-kmwc-show>
+            import { sampleTree } from './examples-data/theming.js';
 
-    <div class="code-block" data-language="js"><pre id="th06-code"></pre></div>
+            document.getElementById('th06-tree').nodes = sampleTree;
+        </script>
+    </kmwc-demo>
 
     <table class="reference-table">
         <thead>
@@ -863,306 +1041,118 @@ web-treeview.my-bigger-tree {
 <!-- TH09 · Pure Admin Token Sets -->
 <div class="card">
     <h2>TH09 · Pure Admin Token Sets</h2>
-    <p class="description">
+    <p>
         Three trees, <strong>identical markup and data</strong>, reskinned purely by swapping the shared
         <code>--base-*</code> tokens on a wrapper — the contract every Keenmate component reads. Accent,
         surfaces, text, borders, hover and the checkbox / chevron glyphs all track together. Each set is taken
         verbatim from a <code>@keenmate/pure-admin-theme-*</code> package; the dark panels also carry
-        <code>data-theme="dark"</code>, which the trees read via <code>theme-source="closest"</code>.
+        <code>data-theme="dark"</code>, which the trees read via <code>theme-source="closest"</code>. The
+        playground below them swaps the set on one tree — same markup, instant reskin.
     </p>
 
-    <div class="card-grid" style="--grid-min: 240px; --grid-gap: 1rem">
-        <div class="tc-panel">
-            <header class="tc-panel-head">Component defaults <span class="tc-panel-badge">follows the page</span></header>
-            <div class="tc-panel-body">
-                <web-treeview data-sample theme-source="closest" expand-level="2"></web-treeview>
+    <kmwc-demo>
+        <div class="card-grid" style="--grid-min: 240px; --grid-gap: 1rem" id="th09-sets">
+            <div class="tc-panel">
+                <header class="tc-panel-head">Component defaults <span class="tc-panel-badge">follows the page</span></header>
+                <div class="tc-panel-body">
+                    <web-treeview theme-source="closest" display-value-member="name" expand-level="2"></web-treeview>
+                </div>
+            </div>
+            <div class="tc-panel tc-theme-dracula" data-theme="dark">
+                <header class="tc-panel-head">Dracula <span class="tc-panel-badge">dark &middot; purple</span></header>
+                <div class="tc-panel-body">
+                    <web-treeview theme-source="closest" display-value-member="name" expand-level="2"></web-treeview>
+                </div>
+            </div>
+            <div class="tc-panel tc-theme-corporate" data-theme="dark">
+                <header class="tc-panel-head">Corporate <span class="tc-panel-badge">dark &middot; blue</span></header>
+                <div class="tc-panel-body">
+                    <web-treeview theme-source="closest" display-value-member="name" expand-level="2"></web-treeview>
+                </div>
             </div>
         </div>
-        <div class="tc-panel tc-theme-dracula" data-theme="dark">
-            <header class="tc-panel-head">Dracula <span class="tc-panel-badge">dark &middot; purple</span></header>
+        <div class="controls">
+            <label>Playground theme
+                <select id="th09-select" data-testid="th09-select">
+                    <option value="">Component defaults</option>
+                    <option value="tc-theme-dracula">Dracula (dark &middot; purple)</option>
+                    <option value="tc-theme-corporate" selected>Corporate (dark &middot; blue)</option>
+                </select>
+            </label>
+        </div>
+        <div class="tc-panel tc-theme-corporate" data-theme="dark" id="th09-playground" data-testid="th09-playground">
+            <header class="tc-panel-head">Playground <span class="tc-panel-badge">live</span></header>
             <div class="tc-panel-body">
-                <web-treeview data-sample theme-source="closest" expand-level="2"></web-treeview>
+                <web-treeview theme-source="closest" display-value-member="name" expand-level="2"></web-treeview>
             </div>
         </div>
-        <div class="tc-panel tc-theme-corporate" data-theme="dark">
-            <header class="tc-panel-head">Corporate <span class="tc-panel-badge">dark &middot; blue</span></header>
-            <div class="tc-panel-body">
-                <web-treeview data-sample theme-source="closest" expand-level="2"></web-treeview>
-            </div>
-        </div>
-    </div>
+        <script type="module" data-kmwc-show>
+            import { sampleTree } from './examples-data/theming.js';
 
-    <div class="controls mt-1">
-        <label>
-            Playground theme:
-            <select id="th09-select" data-testid="th09-select">
-                <option value="">Component defaults</option>
-                <option value="tc-theme-dracula">Dracula (dark &middot; purple)</option>
-                <option value="tc-theme-corporate" selected>Corporate (dark &middot; blue)</option>
-            </select>
-        </label>
-        <span class="muted">Swaps the <code>--base-*</code> set on one playground tree &mdash; same markup, instant reskin.</span>
-    </div>
+            for (const tree of document.querySelectorAll('#th09-sets web-treeview, #th09-playground web-treeview')) tree.nodes = sampleTree;
 
-    <div class="tc-panel tc-theme-corporate" data-theme="dark" id="th09-playground" data-testid="th09-playground">
-        <header class="tc-panel-head">Playground <span class="tc-panel-badge">live</span></header>
-        <div class="tc-panel-body">
-            <web-treeview data-sample theme-source="closest" expand-level="2"></web-treeview>
-        </div>
-    </div>
+            // The token set is a class on the panel; the dark sets also carry data-theme="dark".
+            const select = document.getElementById('th09-select');
+            const panel = document.getElementById('th09-playground');
+            select.addEventListener('change', () => {
+                panel.className = 'tc-panel' + (select.value ? ' ' + select.value : '');
+                if (select.value) panel.setAttribute('data-theme', 'dark');
+                else panel.removeAttribute('data-theme');
+            });
+        </script>
+    </kmwc-demo>
 </div>
 
 <!-- TH10 · Dynamic Theme Switching -->
 <div class="card">
     <h2>TH10 · Dynamic Theme Switching</h2>
-    <p class="description">
+    <p>
         Change themes at runtime. The brand buttons swap a class on the wrapper (which re-tints the tree via
-        <code>--base-*</code>); Inherit / Light / Dark drive the per-instance <code>data-theme</code> attribute.
+        <code>--base-*</code>); Inherit / Light / Dark set the per-instance <code>data-theme</code> attribute.
     </p>
 
-    <div class="theme-wrapper brand-default" id="th10-wrapper">
-        <div class="tree-container theme-tree">
-            <web-treeview id="th10-tree" data-sample selection-mode="multiple" expand-level="2"></web-treeview>
+    <kmwc-demo>
+        <div class="controls" aria-label="Brand theme" id="th10-brands">
+            <button type="button" class="theme-btn theme-btn--default is-active" data-brand="default">Default</button>
+            <button type="button" class="theme-btn theme-btn--material" data-brand="material">Material</button>
+            <button type="button" class="theme-btn theme-btn--neon" data-brand="neon">Neon</button>
+            <button type="button" class="theme-btn theme-btn--sharp" data-brand="sharp">Sharp</button>
+            <button type="button" class="theme-btn theme-btn--soft" data-brand="soft">Soft</button>
+            <button type="button" class="theme-btn theme-btn--forest" data-brand="forest">Forest</button>
+            <button type="button" class="theme-btn theme-btn--glass" data-brand="glass">Glass</button>
+            <button type="button" class="theme-btn theme-btn--corporate" data-brand="corporate">Corporate</button>
         </div>
-    </div>
+        <div class="controls" aria-label="Color scheme">
+            <label><input type="radio" name="th10-mode" id="th10-mode-inherit" value="" checked data-kmwc-attribute="th10-tree:data-theme"> Inherit</label>
+            <label><input type="radio" name="th10-mode" id="th10-mode-light" value="light" data-kmwc-attribute="th10-tree:data-theme"> <code>data-theme="light"</code></label>
+            <label><input type="radio" name="th10-mode" id="th10-mode-dark" value="dark" data-kmwc-attribute="th10-tree:data-theme"> <code>data-theme="dark"</code></label>
+        </div>
+        <div class="theme-wrapper brand-default" id="th10-wrapper">
+            <div class="tree-container theme-tree">
+                <web-treeview id="th10-tree" display-value-member="name" selection-mode="multiple" selected-paths="1.1" expand-level="2"></web-treeview>
+            </div>
+        </div>
+        <script type="module" data-kmwc-show>
+            import { sampleTree } from './examples-data/theming.js';
 
-    <div class="controls mt-1" aria-label="Brand theme" id="th10-brands">
-        <button type="button" class="theme-btn theme-btn--default is-active" data-brand="default">Default</button>
-        <button type="button" class="theme-btn theme-btn--material" data-brand="material">Material</button>
-        <button type="button" class="theme-btn theme-btn--neon" data-brand="neon">Neon</button>
-        <button type="button" class="theme-btn theme-btn--sharp" data-brand="sharp">Sharp</button>
-        <button type="button" class="theme-btn theme-btn--soft" data-brand="soft">Soft</button>
-        <button type="button" class="theme-btn theme-btn--forest" data-brand="forest">Forest</button>
-        <button type="button" class="theme-btn theme-btn--glass" data-brand="glass">Glass</button>
-        <button type="button" class="theme-btn theme-btn--corporate" data-brand="corporate">Corporate</button>
-    </div>
+            document.getElementById('th10-tree').nodes = sampleTree;
 
-    <div class="controls" aria-label="Color scheme" id="th10-modes">
-        <button type="button" data-mode="inherit">Inherit</button>
-        <button type="button" class="btn-outline" data-mode="light">Light</button>
-        <button type="button" class="btn-outline" data-mode="dark">Dark</button>
-    </div>
-
-    <div class="code-block" data-language="html"><pre id="th10-code"></pre></div>
+            // The brand theme is a class on the wrapper that sets --base-* tokens.
+            const wrapper = document.getElementById('th10-wrapper');
+            const buttons = document.querySelectorAll('#th10-brands button');
+            for (const button of buttons) {
+                button.addEventListener('click', () => {
+                    wrapper.className = `theme-wrapper brand-${button.dataset.brand}`;
+                    for (const other of buttons) other.classList.toggle('is-active', other === button);
+                });
+            }
+        </script>
+    </kmwc-demo>
 </div>
 
 <script type="module">
     import { attachControlsPersistence } from '@keenmate/web-components-devkit/examples';
-    import { observeThemeContext } from '@keenmate/web-components-core';
 
-    // The same 15 rows as svelte-treeview's theming page.
-    const sampleData = [
-        { id: 1, path: '1', name: 'Project' },
-        { id: 2, path: '1.1', name: 'Source' },
-        { id: 3, path: '1.1.1', name: 'Components' },
-        { id: 4, path: '1.1.1.1', name: 'Header.tsx' },
-        { id: 5, path: '1.1.1.2', name: 'Footer.tsx' },
-        { id: 6, path: '1.1.2', name: 'Pages' },
-        { id: 7, path: '1.1.2.1', name: 'Home.tsx' },
-        { id: 8, path: '1.1.2.2', name: 'About.tsx' },
-        { id: 9, path: '1.2', name: 'Assets' },
-        { id: 10, path: '1.2.1', name: 'styles.css' },
-        { id: 11, path: '1.2.2', name: 'logo.svg' },
-        { id: 12, path: '2', name: 'Config' },
-        { id: 13, path: '2.1', name: 'tsconfig.json' },
-        { id: 14, path: '2.2', name: 'vite.config.ts' },
-        { id: 15, path: '3', name: 'README.md' }
-    ];
-
-    const $ = (sel) => document.querySelector(sel);
-    const checked = (name) => document.querySelector(`input[name="${name}"]:checked`).value;
-    const setAttr = (el, name, value) => (value == null ? el.removeAttribute(name) : el.setAttribute(name, value));
-
-    await customElements.whenDefined('web-treeview');
-
-    for (const el of document.querySelectorAll('web-treeview[data-sample]')) {
-        el.displayValueMember = 'name';
-        el.nodes = sampleData;
-        // Pre-selected so the accent tint is visible at rest.
-        if (el.selectionMode === 'multiple') el.selectedPaths = el.id === 'th06-tree' ? ['1.1', '1.2'] : ['1.1'];
-    }
-    $('#th03-tree').checkedPaths = ['1.2'];
-
-    // ── TH01 · Dark Mode Playground ──────────────────────────────────
-    const th01Scope = $('#th01-scope');
-    const th01Wrapper = $('#th01-wrapper');
-    const th01Tree = $('#th01-tree');
-    let pageSignal = null;
-
-    function winningSignal({ scheme, ancestor, instance }) {
-        if (instance !== 'none') return `Per-instance: <code>&lt;web-treeview data-theme="${instance}"&gt;</code>`;
-        if (ancestor === 'dark-class') return 'Ancestor class: <code>.dark</code> (Tailwind)';
-        if (ancestor === 'data-theme-dark') return 'Ancestor attribute: <code>[data-theme="dark"]</code>';
-        if (ancestor === 'data-theme-light') return 'Ancestor attribute: <code>[data-theme="light"]</code>';
-        if (ancestor === 'data-bs-theme-dark') return 'Ancestor attribute: <code>[data-bs-theme="dark"]</code> (Bootstrap)';
-        if (pageSignal) return `Page signal: <code>&lt;html data-theme="${pageSignal}"&gt;</code> (the header switch — set it to ◐ auto to reach the color-scheme layer)`;
-        if (scheme === 'dark') return 'Scope <code>color-scheme: dark</code> — light-dark() resolves to the dark branch';
-        if (scheme === 'light') return 'Scope <code>color-scheme: light</code>';
-        if (scheme === 'light dark') return 'Scope <code>color-scheme: light dark</code> — follows the OS preference';
-        return "No signal — inherits the page's own color-scheme";
-    }
-
-    function applyTh01() {
-        const state = {
-            scheme: checked('th01-scheme'),
-            ancestor: checked('th01-ancestor'),
-            instance: checked('th01-instance'),
-            brand: checked('th01-brand')
-        };
-        // Radio 1 writes color-scheme on the demo SCOPE (a stand-in for <html>) — never on
-        // <html> itself, which the header's light / dark switch owns.
-        th01Scope.style.colorScheme = state.scheme === 'normal' ? '' : state.scheme;
-        th01Wrapper.className = `theme-wrapper brand-${state.brand}` + (state.ancestor === 'dark-class' ? ' dark' : '');
-        setAttr(th01Wrapper, 'data-theme', state.ancestor === 'data-theme-dark' ? 'dark' : state.ancestor === 'data-theme-light' ? 'light' : null);
-        setAttr(th01Wrapper, 'data-bs-theme', state.ancestor === 'data-bs-theme-dark' ? 'dark' : null);
-        setAttr(th01Tree, 'data-theme', state.instance === 'none' ? null : state.instance);
-        $('#th01-winner').innerHTML = winningSignal(state);
-    }
-    for (const input of document.querySelectorAll('input[name^="th01-"]')) input.addEventListener('change', applyTh01);
-    applyTh01();
-
-    // ── TH03 · Live Theme Editor ─────────────────────────────────────
-    const editorTree = $('#th03-tree');
-    const varMap = {
-        accent: '--wtv-accent-color',
-        text: '--wtv-text-color-1',
-        text3: '--wtv-text-color-3',
-        hover: '--wtv-node-bg-hover',
-        selected: '--wtv-selected-bg',
-    };
-    const inputs = Object.fromEntries([...document.querySelectorAll('#th03-rows input[type=color]')].map((i) => [i.dataset.key, i]));
-    const fadeInput = $('#th03-fade');
-    let editorDefaults = {};
-
-    // The pickers start from what the tree really paints: a probe inside the tree's shadow
-    // container resolves the variable, a 1×1 canvas flattens it (color-mix, oklch, a translucent
-    // overlay) onto the tree's background into the #rrggbb an <input type="color"> takes.
-    function resolveColor(cssVar) {
-        const container = editorTree.shadowRoot.querySelector('.wtv__container');
-        const probe = document.createElement('span');
-        probe.style.cssText = `position:absolute;visibility:hidden;color:var(${cssVar});background-color:var(--wtv-main-bg)`;
-        container.appendChild(probe);
-        const { color, backgroundColor } = getComputedStyle(probe);
-        probe.remove();
-        const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
-        for (const fill of ['#ffffff', backgroundColor, color]) {
-            ctx.fillStyle = fill;
-            ctx.fillRect(0, 0, 1, 1);
-        }
-        const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
-        return '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('');
-    }
-
-    const changedKeys = () => Object.keys(varMap).filter((key) => inputs[key].value !== editorDefaults[key]);
-
-    function readEditorDefaults() {
-        editorDefaults = Object.fromEntries(Object.entries(varMap).map(([key, cssVar]) => [key, resolveColor(cssVar)]));
-        for (const [key, input] of Object.entries(inputs)) input.value = editorDefaults[key];
-        renderEditorCode();
-    }
-
-    function renderEditorCode() {
-        const ms = Number(fadeInput.value);
-        const lines = changedKeys().map((key) => `  ${varMap[key]}: ${inputs[key].value};`);
-        if (ms > 0) lines.push(`  --wtv-node-transition: background-color ${ms}ms var(--wtv-ease-standard);`);
-        $('#th03-code').textContent = lines.length
-            ? `web-treeview.my-tree {\n${lines.join('\n')}\n}`
-            : '/* no overrides — the library defaults */';
-    }
-
-    // Inline on the host — a page rule on the element beats the :host defaults.
-    function updateLiveTheme() {
-        for (const [key, cssVar] of Object.entries(varMap)) {
-            if (inputs[key].value !== editorDefaults[key]) editorTree.style.setProperty(cssVar, inputs[key].value);
-            else editorTree.style.removeProperty(cssVar);
-        }
-        const ms = Number(fadeInput.value);
-        $('#th03-fade-value').textContent = ms ? `${ms}ms` : 'none (default)';
-        if (ms > 0) editorTree.style.setProperty('--wtv-node-transition', `background-color ${ms}ms var(--wtv-ease-standard)`);
-        else editorTree.style.removeProperty('--wtv-node-transition');
-        renderEditorCode();
-    }
-
-    for (const input of Object.values(inputs)) input.addEventListener('input', updateLiveTheme);
-    fadeInput.addEventListener('input', updateLiveTheme);
-    $('#th03-reset').addEventListener('click', () => {
-        for (const cssVar of [...Object.values(varMap), '--wtv-node-transition']) editorTree.style.removeProperty(cssVar);
-        fadeInput.value = '0';
-        $('#th03-fade-value').textContent = 'none (default)';
-        requestAnimationFrame(readEditorDefaults);
-    });
-    requestAnimationFrame(readEditorDefaults);
-
-    // The PAGE theme signal (the header switch writes html[data-theme]), read through the same
-    // core theme context the tree uses — for TH01's "winning signal" line; untouched TH03
-    // pickers follow the new defaults.
-    observeThemeContext(document.documentElement, undefined, (scheme) => {
-        pageSignal = scheme;
-        applyTh01();
-        if (!changedKeys().length) requestAnimationFrame(readEditorDefaults);
-    });
-
-    // ── TH04 · Toggle Icons ──────────────────────────────────────────
-    const iconTree = $('#th04-tree');
-    // --base-icon-chevron on an ancestor flows into --wtv-icon-expand through the shadow
-    // boundary: the same override a theme applies to every Keenmate component at once.
-    const brandChevron =
-        "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'><path d='M8 5l11 7-11 7z'/></svg>\")";
-    function applyTh04() {
-        iconTree.iconSet = checked('th04-icon-set');
-        iconTree.toggleIconMode = checked('th04-toggle-mode');
-        $('#th04-frame').style.setProperty('--base-icon-chevron', $('#th04-brand-chevron').checked ? brandChevron : '');
-        if (!$('#th04-brand-chevron').checked) $('#th04-frame').style.removeProperty('--base-icon-chevron');
-        $('#th04-code').textContent = `<web-treeview\n  icon-set="${iconTree.iconSet}"\n  toggle-icon-mode="${iconTree.toggleIconMode}"\n></web-treeview>`;
-    }
-    for (const input of document.querySelectorAll('input[name^="th04-"], #th04-brand-chevron')) input.addEventListener('change', applyTh04);
-    applyTh04();
-
-    // ── TH06 · Selection & Drag-Over Classes ─────────────────────────
-    const classTree = $('#th06-tree');
-    function applyTh06() {
-        const selected = checked('th06-selected');
-        const dragOver = checked('th06-dragover');
-        classTree.selectedNodeClass = selected || null;
-        classTree.dragOverNodeClass = dragOver || null;
-        $('#th06-code').textContent =
-            `tree.selectedNodeClass = ${selected ? `'${selected}'` : 'null'};\n` +
-            `tree.dragOverNodeClass = ${dragOver ? `'${dragOver}'` : 'null'};`;
-    }
-    for (const input of document.querySelectorAll('input[name^="th06-"]')) input.addEventListener('change', applyTh06);
-    applyTh06();
-
-    // ── TH09 · Pure Admin Token Sets ─────────────────────────────────
-    const paSelect = $('#th09-select');
-    function applyTh09() {
-        const wrap = $('#th09-playground');
-        // keep the base panel class, swap only the theme-token class
-        wrap.className = 'tc-panel' + (paSelect.value ? ' ' + paSelect.value : '');
-        setAttr(wrap, 'data-theme', paSelect.value ? 'dark' : null);
-    }
-    paSelect.addEventListener('change', applyTh09);
-
-    // ── TH10 · Dynamic Theme Switching ───────────────────────────────
-    const th10Wrapper = $('#th10-wrapper');
-    const th10Tree = $('#th10-tree');
-    let th10Brand = 'default';
-    let th10Mode = 'inherit';
-    function applyTh10() {
-        th10Wrapper.className = `theme-wrapper brand-${th10Brand}`;
-        setAttr(th10Tree, 'data-theme', th10Mode === 'inherit' ? null : th10Mode);
-        for (const b of document.querySelectorAll('#th10-brands button')) b.classList.toggle('is-active', b.dataset.brand === th10Brand);
-        for (const b of document.querySelectorAll('#th10-modes button')) b.classList.toggle('btn-outline', b.dataset.mode !== th10Mode);
-        $('#th10-code').textContent =
-            `<!-- the brand theme: a class on the wrapper that sets --base-* tokens -->\n` +
-            `<div class="theme-wrapper brand-${th10Brand}">\n` +
-            `  <web-treeview${th10Mode === 'inherit' ? '' : ` data-theme="${th10Mode}"`}></web-treeview>\n` +
-            `</div>`;
-    }
-    for (const b of document.querySelectorAll('#th10-brands button')) b.addEventListener('click', () => { th10Brand = b.dataset.brand; applyTh10(); });
-    for (const b of document.querySelectorAll('#th10-modes button')) b.addEventListener('click', () => { th10Mode = b.dataset.mode; applyTh10(); });
-    applyTh10();
-
-    // Persist .controls across reloads (shared helper — parity with web-multiselect).
+    // Last, so its replayed input / change events reach the demos' own listeners.
     attachControlsPersistence('theming');
-    applyTh09();
 </script>

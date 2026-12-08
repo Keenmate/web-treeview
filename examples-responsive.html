@@ -28,130 +28,163 @@
 
 <!-- RS01 -->
 <div class="card">
-<h2>RS01 · Container-Size Signal</h2>
-<p>
-    <code>container-resize</code> fires with the tree's live border-box (also readable any time as
-    <code>tree.containerSize</code>); the page puts a <code>compact</code> class on the tree when
-    <code>width &lt; 460</code>. Wide rows show the <strong>ISCO code + a device badge + the
-    title</strong>; compact rows drop the code and tighten the indent so the long occupation titles
-    still fit. The badge comes from <code>renderNodeCallback</code>'s <code>ctx.deviceClass</code>.
-    Drag the frame's resize handle (bottom-right) or use the width buttons and watch the readout flip.
-</p>
+    <h2>RS01 · Container-Size Signal</h2>
+    <p>
+        <code>container-resize</code> fires with the tree's live border-box (also readable any time as
+        <code>tree.containerSize</code>); the page puts a <code>compact</code> class on the tree when
+        <code>width &lt; 460</code> — the tree's shadow CSS (<code>getCustomStylesCallback</code>) reads it as
+        <code>:host(.compact)</code>. Wide rows show the <strong>ISCO code + a device badge + the
+        title</strong>; compact rows drop the code and tighten the indent so the long occupation titles
+        still fit. The badge comes from <code>renderNodeCallback</code>'s <code>ctx.deviceClass</code>.
+        Drag the frame's resize handle (bottom-right) or use the width buttons and watch the read-out flip.
+    </p>
+    <kmwc-demo>
+        <div class="controls">
+            <span class="muted">Frame width:</span>
+            <button type="button" class="btn-secondary btn-sm" data-rs-frame-width="rs01-frame:360">360px</button>
+            <button type="button" class="btn-secondary btn-sm" data-rs-frame-width="rs01-frame:460">460px</button>
+            <button type="button" class="btn-secondary btn-sm" data-rs-frame-width="rs01-frame:620">620px</button>
+        </div>
+        <div class="resize-frame rs-frame" id="rs01-frame" style="--kmwc-resize-frame-width: 620px">
+            <web-treeview id="rs01-tree" expand-level="2" id-member="value" display-value-member="label"></web-treeview>
+        </div>
+        <div class="output">
+            <div class="output-label">Live signal (the tree's own border-box):</div>
+            <pre id="rs01-readout">containerSize = (measuring…)</pre>
+        </div>
+        <script type="module" data-kmwc-show>
+            import { iscoNodes, sortByPath, createSpan, ISCO_ROW_CSS } from './examples-data/responsive.js';
 
-<div class="controls">
-    <span class="muted">Width:</span>
-    <button id="rs01-360" onclick="setWidth1(360, this)">360px</button>
-    <button id="rs01-460" onclick="setWidth1(460, this)">460px</button>
-    <button id="rs01-620" onclick="setWidth1(620, this)">620px</button>
-</div>
+            const tree = document.getElementById('rs01-tree');
+            const readout = document.getElementById('rs01-readout');
+            tree.sortCallback = sortByPath;
+            tree.getCustomStylesCallback = () => ISCO_ROW_CSS;
+            tree.renderNodeCallback = ({ node, deviceClass }) => {
+                const row = createSpan('isco-row', '');
+                row.append(
+                    createSpan('isco-code', node.data?.value ?? ''),            // hidden by :host(.compact)
+                    createSpan('dev-badge ' + deviceClass, deviceClass),        // ctx.deviceClass
+                    createSpan('isco-label', node.data?.label ?? ''),
+                );
+                return row;
+            };
+            tree.nodes = iscoNodes;
 
-<div class="output">
-    <p class="output-label">Live signal (the tree's own border-box):</p>
-    <pre id="rs01-readout">containerSize = (measuring…)</pre>
-</div>
-
-<div class="resize-frame rs-frame" id="rs01-box" style="--kmwc-resize-frame-width: 620px">
-    <web-treeview id="rs01-tree" expand-level="2"></web-treeview>
-</div>
-<p class="form-text">&harr; The frame has a native resize handle (bottom-right) &mdash; drag it to cross 460px.</p>
-
-<div class="code-block" data-language="js" data-kmwc-snippet><pre><code>// The tree's OWN box → a class on the tree; its shadow CSS (getCustomStylesCallback) reads it:
-//   :host(.compact) .isco-code { display: none }
-tree.addEventListener('container-resize', (e) =&gt; {
-  tree.classList.toggle('compact', e.detail.size.width &lt; 460);   // = tree.containerSize.width
-});
-
-tree.renderNodeCallback = ({ node, deviceClass }) =&gt; {
-  const row = document.createElement('span');
-  row.className = 'isco-row';
-  row.innerHTML =
-    `&lt;span class="isco-code"&gt;${node.data.value}&lt;/span&gt;` +              // hidden by .compact
-    `&lt;span class="dev-badge ${deviceClass}"&gt;${deviceClass}&lt;/span&gt;` +    // ctx.deviceClass
-    `&lt;span class="isco-label"&gt;${node.data.label}&lt;/span&gt;`;
-  return row;
-};</code></pre></div>
+            // The tree's OWN box → a class on the tree.
+            tree.addEventListener('container-resize', () => {
+                const box = tree.containerSize;   // = event.detail.size
+                const isNarrow = box.width < 460;
+                tree.classList.toggle('compact', isNarrow);
+                readout.textContent =
+                    `containerSize = { width: ${Math.round(box.width)}, height: ${Math.round(box.height)} }\n` +
+                    `width < 460 → ${isNarrow}   ·   ${isNarrow ? 'compact rows (badge + title)' : 'comfortable rows (code + badge + title)'}`;
+            });
+        </script>
+    </kmwc-demo>
 </div>
 
 <!-- RS02 -->
 <div class="card">
-<h2>RS02 · Device-Adaptive Depth</h2>
-<p>
-    The <code>container-resize</code> event (twin: <code>onContainerResize</code>) fires once when the
-    tree starts observing, then on every (throttled) resize. Its <code>detail</code> also hands you the
-    <strong>device class</strong> (<code>classifyDevice</code>: capability + physical size,
-    orientation-robust), so you can pick settings by <em>both</em> device and width. With 619 groups the
-    natural knob is how much of the hierarchy to reveal: a roomy box opens down to minor groups, a tight
-    one shows only the ten major groups.
-</p>
+    <h2>RS02 · Device-Adaptive Depth</h2>
+    <p>
+        The <code>container-resize</code> event (twin: <code>onContainerResize</code>) fires once when the
+        tree starts observing, then on every (throttled) resize. Its <code>detail</code> also hands you the
+        <strong>device class</strong> (<code>classifyDevice</code>: capability + physical size,
+        orientation-robust), so you can pick settings by <em>both</em> device and width. With 619 groups the
+        natural knob is how much of the hierarchy to reveal: a roomy box opens down to minor groups, a tight
+        one shows only the ten major groups. Drag the handle below ~380px to collapse to major groups only.
+    </p>
+    <kmwc-demo>
+        <div class="controls">
+            <span class="muted">Frame width:</span>
+            <button type="button" class="btn-secondary btn-sm" data-rs-frame-width="rs02-frame:360">360px</button>
+            <button type="button" class="btn-secondary btn-sm" data-rs-frame-width="rs02-frame:500">500px</button>
+            <button type="button" class="btn-secondary btn-sm" data-rs-frame-width="rs02-frame:620">620px</button>
+        </div>
+        <div class="resize-frame rs-frame" id="rs02-frame" style="--kmwc-resize-frame-width: 620px">
+            <web-treeview id="rs02-tree" expand-level="1" id-member="value" display-value-member="label"></web-treeview>
+        </div>
+        <div class="output">
+            <div class="output-label">Resolved config:</div>
+            <pre id="rs02-readout">measuring…</pre>
+        </div>
+        <script type="module" data-kmwc-show>
+            import { iscoNodes, sortByPath, createSpan, ISCO_ROW_CSS } from './examples-data/responsive.js';
 
-<div class="controls">
-    <span class="muted">Width:</span>
-    <button id="rs02-360" onclick="setWidth2(360, this)">360px</button>
-    <button id="rs02-500" onclick="setWidth2(500, this)">500px</button>
-    <button id="rs02-620" onclick="setWidth2(620, this)">620px</button>
-</div>
+            const tree = document.getElementById('rs02-tree');
+            const readout = document.getElementById('rs02-readout');
+            tree.sortCallback = sortByPath;
+            tree.getCustomStylesCallback = () => ISCO_ROW_CSS;
+            tree.renderNodeCallback = ({ node }) => {
+                const row = createSpan('isco-row', '');
+                row.append(createSpan('isco-code', node.data?.value ?? ''), createSpan('isco-label', node.data?.label ?? ''));
+                return row;
+            };
+            tree.nodes = iscoNodes;
 
-<div class="output">
-    <p class="output-label">Resolved config:</p>
-    <pre id="rs02-readout">measuring…</pre>
-</div>
+            const levelNames = { 0: 'major groups only', 1: 'major → sub-major', 2: 'down to minor groups' };
+            // Capability first, then width (0 = roots only).
+            const resolveDepth = (width, deviceClass) => {
+                if (deviceClass === 'mobile' || width < 380) return 0;
+                if (width < 560) return 1;
+                return 2;
+            };
 
-<div class="resize-frame rs-frame" id="rs02-box" style="--kmwc-resize-frame-width: 620px">
-    <web-treeview id="rs02-tree" expand-level="1"></web-treeview>
-</div>
-<p class="form-text">&harr; Drag the handle below ~380px to collapse to major groups only.</p>
-
-<div class="code-block" data-language="js" data-kmwc-snippet><pre><code>// capability first, then width
-function resolveDepth(width, deviceClass) {
-  if (deviceClass === 'mobile' || width &lt; 380) return 0; // major groups (0 = roots only)
-  if (width &lt; 560)                              return 1; // + sub-major
-  return 2;                                               // + minor
-}
-
-tree.addEventListener('container-resize', (e) =&gt; {
-  const { size, deviceClass } = e.detail;
-  tree.expandLevel = resolveDepth(size.width, deviceClass);
-});</code></pre></div>
+            tree.addEventListener('container-resize', (event) => {
+                const { size, deviceClass } = event.detail;
+                const depth = resolveDepth(size.width, deviceClass);
+                if (tree.expandLevel !== depth) tree.expandLevel = depth;
+                readout.textContent =
+                    `container = ${Math.round(size.width)}px   ·   deviceClass = ${deviceClass}\n` +
+                    `→ expandLevel = ${depth}   (${levelNames[depth]})`;
+            });
+        </script>
+    </kmwc-demo>
 </div>
 
 <!-- RS03 -->
 <div class="card">
-<h2>RS03 · Label Overflow</h2>
-<p>
-    The companion to the responsive signal: what a node label does when it's wider than the row.
-    <code>node-title-overflow</code> takes <code>wrap</code> (the label wraps, the row grows taller),
-    <code>ellipsis</code> (<strong>the default</strong> &mdash; one line, clipped with &hellip;), or
-    <code>info</code> (ellipsis <em>plus</em> a trailing &#9432; that appears <strong>only on rows whose
-    label is actually clipped</strong> &mdash; click it to reveal the full title; clipped rows also get a
-    native <code>title</code>). ISCO occupation titles are long, so in this deliberately narrow frame the
-    difference is obvious. It applies to the built-in label; <code>renderNodeCallback</code> content owns
-    its own layout.
-</p>
-
-<div class="note">
-    <p class="note-title">Ellipsis &amp; uniform rows</p>
-    <p style="margin-bottom:0">
-        <code>ellipsis</code> keeps every row one line tall &mdash; which is exactly what the virtual
-        scroller wants (uniform row height lets it place thousands of rows cheaply). <code>wrap</code>
-        produces variable-height rows; fine for small trees, but it defeats the fixed-height fast path. For
-        large datasets, prefer <code>ellipsis</code> or <code>info</code> over <code>wrap</code>.
+    <h2>RS03 · Label Overflow</h2>
+    <p>
+        The companion to the responsive signal: what a node label does when it's wider than the row.
+        <code>node-title-overflow</code> takes <code>wrap</code> (the label wraps, the row grows taller),
+        <code>ellipsis</code> (<strong>the default</strong> &mdash; one line, clipped with &hellip;), or
+        <code>info</code> (ellipsis <em>plus</em> a trailing &#9432; that appears <strong>only on rows whose
+        label is actually clipped</strong> &mdash; click it to reveal the full title; clipped rows also get a
+        native <code>title</code>). ISCO occupation titles are long, so in this deliberately narrow frame the
+        difference is obvious. It applies to the built-in label; <code>renderNodeCallback</code> content owns
+        its own layout. In <code>info</code> mode, click the &#9432; on a long occupation title.
     </p>
-</div>
+    <kmwc-demo>
+        <div class="controls">
+            <span class="muted"><code>node-title-overflow</code>:</span>
+            <label title="The label wraps; the row grows taller"><input type="radio" name="rs03-overflow" id="rs03-overflow-wrap" value="wrap"
+                data-kmwc-attribute="rs03-tree:node-title-overflow"> wrap</label>
+            <label title="One line, clipped with … (the default)"><input type="radio" name="rs03-overflow" id="rs03-overflow-ellipsis" value="ellipsis" checked
+                data-kmwc-attribute="rs03-tree:node-title-overflow"> ellipsis</label>
+            <label title="Ellipsis plus a ⓘ on clipped rows that reveals the full title"><input type="radio" name="rs03-overflow" id="rs03-overflow-info" value="info"
+                data-kmwc-attribute="rs03-tree:node-title-overflow"> info</label>
+        </div>
+        <div class="resize-frame rs-frame" style="--kmwc-resize-frame-width: 340px">
+            <web-treeview id="rs03-tree" expand-level="3" id-member="value" display-value-member="label" node-title-overflow="ellipsis"></web-treeview>
+        </div>
+        <script type="module" data-kmwc-show>
+            import { iscoNodes, sortByPath } from './examples-data/responsive.js';
 
-<div class="controls">
-    <span class="muted">node-title-overflow:</span>
-    <button id="rs03-wrap" onclick="setOverflow('wrap', this)">wrap</button>
-    <button id="rs03-ellipsis" onclick="setOverflow('ellipsis', this)">ellipsis</button>
-    <button id="rs03-info" onclick="setOverflow('info', this)">info</button>
-</div>
-
-<div class="resize-frame rs-frame" id="rs03-box" style="--kmwc-resize-frame-width: 340px">
-    <web-treeview id="rs03-tree" expand-level="3"></web-treeview>
-</div>
-<p class="form-text">In <code>info</code> mode, click the &#9432; on a long occupation title.</p>
-
-<div class="code-block" data-language="html" data-kmwc-snippet><pre><code>&lt;web-treeview id-member="value" display-value-member="label"
-              node-title-overflow="info"&gt;&lt;/web-treeview&gt;   &lt;!-- wrap | ellipsis (default) | info --&gt;</code></pre></div>
+            const tree = document.getElementById('rs03-tree');
+            tree.sortCallback = sortByPath;
+            tree.nodes = iscoNodes;
+        </script>
+    </kmwc-demo>
+    <div class="note">
+        <p class="note-title">Ellipsis &amp; uniform rows</p>
+        <p style="margin-bottom:0">
+            <code>ellipsis</code> keeps every row one line tall &mdash; which is exactly what the virtual
+            scroller wants (uniform row height lets it place thousands of rows cheaply). <code>wrap</code>
+            produces variable-height rows; fine for small trees, but it defeats the fixed-height fast path. For
+            large datasets, prefer <code>ellipsis</code> or <code>info</code> over <code>wrap</code>.
+        </p>
+    </div>
 </div>
 
 <!-- RS04 -->
@@ -241,145 +274,17 @@ stop(); stopBox();</code></pre></div>
 </div>
 
 <script type="module">
-import { attachControlsPersistence } from '@keenmate/web-components-devkit/examples';
-// The full ISCO-08 occupation classification (619 groups): 10 major → 43 sub-major →
-// 130 minor → 436 unit. Same dataset as svelte-treeview's page and web-multiselect's TR09.
-import iscoData from './examples-data/isco08.json';
+    import { attachControlsPersistence } from '@keenmate/web-components-devkit/examples';
 
-await customElements.whenDefined('web-treeview');
-
-// Siblings at every level share a fixed digit-count, so a plain path compare sorts correctly.
-const sortByPath = ({ nodes }) => [...nodes].sort((a, b) => a.path.localeCompare(b.path));
-
-// The rows renderNodeCallback draws live in the tree's shadow root, so page CSS can't
-// reach them — their rules go in through getCustomStylesCallback. The kit's --kmwc-*
-// tokens inherit into the shadow root, so the chips follow the page theme.
-const ROW_CSS = `
-    .isco-row { display: inline-flex; align-items: baseline; gap: 0.5rem; min-width: 0; }
-    .isco-code {
-        flex: none;
-        font-family: var(--kmwc-mono-font-family);
-        font-size: 0.72rem;
-        color: var(--kmwc-text-color-on-accent);
-        background: var(--kmwc-accent-color);
-        border-radius: 4px;
-        padding: 0.05rem 0.4rem;
+    // The frame-width buttons (RS01 / RS02): page chrome, not the tree's setup — a phone can't
+    // drag the frame's handle. data-rs-frame-width="<frame id>:<px>".
+    for (const button of document.querySelectorAll('[data-rs-frame-width]')) {
+        button.addEventListener('click', () => {
+            const [frameId, width] = button.dataset.rsFrameWidth.split(':');
+            document.getElementById(frameId).style.width = `${width}px`;
+        });
     }
-    .isco-label { min-width: 0; }
-    /* A small per-row device badge (RS01) — driven by ctx.deviceClass. */
-    .dev-badge {
-        --tone: var(--kmwc-success-color);
-        flex: none;
-        font-size: 0.62rem;
-        font-weight: 700;
-        letter-spacing: 0.03em;
-        text-transform: uppercase;
-        border-radius: 4px;
-        padding: 0.02rem 0.3rem;
-        color: var(--tone);
-        background: color-mix(in srgb, var(--tone) 16%, transparent);
-    }
-    .dev-badge.mobile { --tone: var(--kmwc-danger-color); }
-    .dev-badge.tablet { --tone: var(--kmwc-warning-color); }
-    /* RS01: the container-resize handler flips this class, which adapts the rows to a tight box. */
-    :host(.compact) { --wtv-indent-size: 0.45rem; font-size: 0.85rem; }
-    :host(.compact) .isco-code { display: none; }
-`;
 
-const baseConfig = {
-    idMember: 'value', displayValueMember: 'label', sortCallback: sortByPath,
-    getCustomStylesCallback: () => ROW_CSS,
-};
-
-const span = (className, text) => {
-    const el = document.createElement('span');
-    el.className = className;
-    el.textContent = text;
-    return el;
-};
-
-// The width buttons set the frame's width directly (a dragged handle sets it too).
-const activate = (groupSel, el) => {
-    document.querySelectorAll(groupSel).forEach(b => b.classList.remove('active'));
-    el.classList.add('active');
-};
-
-// ── RS01 · container-size signal ────────────────────────────────────
-const rs01Tree = document.getElementById('rs01-tree');
-const rs01Box = document.getElementById('rs01-box');
-const rs01Readout = document.getElementById('rs01-readout');
-
-Object.assign(rs01Tree, baseConfig, {
-    renderNodeCallback: ({ node, deviceClass }) => {
-        const row = span('isco-row', '');
-        row.append(
-            span('isco-code', node.data?.value ?? ''),
-            span('dev-badge ' + deviceClass, deviceClass),
-            span('isco-label', node.data?.label ?? ''),
-        );
-        return row;
-    },
-    nodes: iscoData,
-});
-
-rs01Tree.addEventListener('container-resize', () => {
-    const box = rs01Tree.containerSize;
-    const isNarrow = box.width < 460;
-    rs01Tree.classList.toggle('compact', isNarrow);
-    rs01Readout.textContent =
-        `containerSize = { width: ${Math.round(box.width)}, height: ${Math.round(box.height)} }\n` +
-        `width < 460 → ${isNarrow}   ·   ${isNarrow ? 'compact rows (badge + title)' : 'comfortable rows (code + badge + title)'}`;
-});
-
-window.setWidth1 = (px, btn) => { rs01Box.style.width = px + 'px'; activate('[id^="rs01-"]', btn); };
-
-// ── RS02 · device-adaptive depth ────────────────────────────────────
-const rs02Tree = document.getElementById('rs02-tree');
-const rs02Box = document.getElementById('rs02-box');
-const rs02Readout = document.getElementById('rs02-readout');
-
-const levelName = { 0: 'major groups only', 1: 'major → sub-major', 2: 'down to minor groups' };
-// Capability first, then width.
-const resolveDepth = (width, deviceClass) => {
-    if (deviceClass === 'mobile' || width < 380) return 0;
-    if (width < 560) return 1;
-    return 2;
-};
-
-Object.assign(rs02Tree, baseConfig, {
-    renderNodeCallback: ({ node }) => {
-        const row = span('isco-row', '');
-        row.append(span('isco-code', node.data?.value ?? ''), span('isco-label', node.data?.label ?? ''));
-        return row;
-    },
-    nodes: iscoData,
-});
-
-rs02Tree.addEventListener('container-resize', (e) => {
-    const { size, deviceClass } = e.detail;
-    const depth = resolveDepth(size.width, deviceClass);
-    if (rs02Tree.expandLevel !== depth) rs02Tree.expandLevel = depth;
-    rs02Readout.textContent =
-        `container = ${Math.round(size.width)}px   ·   deviceClass = ${deviceClass}\n` +
-        `→ expandLevel = ${depth}   (${levelName[depth]})`;
-});
-
-window.setWidth2 = (px, btn) => { rs02Box.style.width = px + 'px'; activate('[id^="rs02-"]', btn); };
-
-// ── RS03 · label overflow ───────────────────────────────────────────
-const rs03Tree = document.getElementById('rs03-tree');
-Object.assign(rs03Tree, baseConfig, { nodeTitleOverflow: 'ellipsis', nodes: iscoData });
-
-window.setOverflow = (mode, btn) => {
-    rs03Tree.nodeTitleOverflow = mode;
-    activate('[id^="rs03-"]', btn);
-};
-
-// Mark default-active buttons.
-document.getElementById('rs01-620').classList.add('active');
-document.getElementById('rs02-620').classList.add('active');
-document.getElementById('rs03-ellipsis').classList.add('active');
-
-// Persist .controls across reloads (shared helper — parity with web-multiselect).
-attachControlsPersistence('responsive');
+    // Last, so its replayed input / change events reach the demos' own listeners.
+    attachControlsPersistence('responsive');
 </script>

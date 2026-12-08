@@ -4,127 +4,440 @@
 <link rel="stylesheet" href="examples-local.css">
 
 <style>
-    button.perf-logging-on { background: var(--kmwc-success-color); }
+    /* The search bar sits in a .controls row (the page's own switches, left out of the demo's code). */
+    .controls > .search-bar { flex: 1; min-width: 16rem; margin-bottom: 0; }
     .node-path { color: var(--kmwc-text-color-3); font-family: var(--kmwc-mono-font-family); font-size: 0.8em; }
 </style>
 
-<!-- Rendering Mode -->
+<!-- PF01 · Rendering mode -->
 <div class="card">
     <h2>PF01 · Rendering Mode</h2>
-    <div class="check-list" id="mode-toggle">
-        <label data-mode="flat">
-            <input type="radio" name="renderMode" value="flat">
-            <span><strong>Flat</strong> <span class="muted">&mdash; centralized loop, per-node keyed reconciliation</span></span>
-        </label>
-        <label data-mode="virtual">
-            <input type="radio" name="renderMode" value="virtual">
-            <span><strong>Virtual Scroll</strong> <span class="muted">&mdash; flat + only renders visible nodes (~50 in DOM)</span></span>
-        </label>
-    </div>
-
-    <!-- Virtual-specific options -->
-    <div class="controls" id="virtual-options" style="display:none">
-        <label>Container Height: <input type="text" id="opt-container-height" class="w-sm" value="500px"></label>
-        <label title="Extra rows rendered above/below viewport to prevent flicker">Overscan: <input type="number" id="opt-overscan" class="w-sm" value="5" min="0" max="50"></label>
-    </div>
-    <!-- Flat-specific options -->
-    <div class="controls" id="flat-options">
-        <label><input type="checkbox" id="opt-progressive"> Progressive Render</label>
-        <span id="progressive-opts" style="display:none">
-            <label>Initial Batch: <input type="number" id="opt-initial-batch" class="w-sm" value="20" min="5" max="200" step="5"></label>
-            <label>Max Batch: <input type="number" id="opt-max-batch" class="w-sm" value="500" min="100" max="2000" step="100"></label>
-        </span>
+    <p>
+        How the tree draws its rows. <strong>Flat</strong> is one centralized loop with per-node keyed
+        reconciliation — <code>enable-progressive-render</code> spreads a big first render over frames
+        (<code>initial-batch-size</code>, then up to <code>max-batch-size</code> per frame).
+        <strong>Virtual scroll</strong> (<code>enable-virtual-scroll</code>) renders only the visible rows
+        (~50 in the DOM) inside a box of <code>virtual-scroll-container-height</code>, plus
+        <code>virtual-scroll-overscan</code> rows above and below. Switching the mode redraws the data in PF04.
+    </p>
+    <div class="control-panel" id="pf01-panel">
+        <div class="control-panel__header">
+            <h3 class="control-panel__title">Rendering</h3>
+            <div class="control-actions">
+                <button type="button" class="btn-secondary btn-sm" data-kmwc-reset>Reset</button>
+            </div>
+        </div>
+        <div class="control-row">
+            <fieldset class="control-group">
+                <legend>Mode</legend>
+                <label><input type="radio" name="pf01-mode" id="pf01-mode-flat" value="flat" checked> <strong>Flat</strong></label>
+                <label title="enable-virtual-scroll: only the visible rows are in the DOM"><input type="radio" name="pf01-mode" id="pf01-mode-virtual" value="virtual"> <strong>Virtual scroll</strong></label>
+            </fieldset>
+            <fieldset class="control-group">
+                <legend>Flat only</legend>
+                <label title="enable-progressive-render: a big first render is spread over frames"><input type="checkbox" id="pf01-progressive"> Progressive render</label>
+                <label>Initial batch <input type="number" id="pf01-initial-batch" class="w-sm" value="20" min="5" max="200" step="5"></label>
+                <label>Max batch <input type="number" id="pf01-max-batch" class="w-sm" value="500" min="100" max="2000" step="100"></label>
+            </fieldset>
+            <fieldset class="control-group">
+                <legend>Virtual scroll only</legend>
+                <label>Container height <input type="text" id="pf01-container-height" class="w-sm" value="500px"></label>
+                <label title="Extra rows rendered above / below the viewport to prevent flicker">Overscan <input type="number" id="pf01-overscan" class="w-sm" value="5" min="0" max="50"></label>
+            </fieldset>
+        </div>
     </div>
 </div>
 
-<!-- Configuration -->
+<!-- PF02 · Configuration -->
 <div class="card">
     <h2>PF02 · Configuration</h2>
-    <div class="controls">
-        <label>Node Count: <input type="number" id="cfg-node-count" value="5000" min="100" max="50000" step="1000"></label>
-        <label>Expand Level: <input type="number" id="cfg-expand-level" value="1" min="0" max="10"></label>
-        <label title="isSorted: the generated data is already in insert order — skip sorting"><input type="checkbox" id="cfg-sorted" checked> Data pre-sorted (isSorted)</label>
-        <label><input type="checkbox" id="cfg-search-index" checked> Search Index</label>
-        <span id="indexer-opts">
-            <label>Index Batch: <input type="number" id="cfg-indexer-batch" value="1000" min="5" max="5000" step="5"></label>
-        </span>
+    <p>
+        The data and the tree settings of the next run. Every Generate, Load and Redraw builds a
+        <strong>fresh</strong> <code>&lt;web-treeview&gt;</code>, so each run measures a first render — nothing
+        expanded or filtered from the previous one. The countries list (~5K nodes) is fetched from a
+        public repository. Perf logging prints detailed timings in the DevTools console.
+    </p>
+    <div class="control-panel" id="pf02-panel">
+        <div class="control-panel__header">
+            <h3 class="control-panel__title">Data &amp; settings</h3>
+            <div class="control-actions">
+                <button type="button" class="btn-secondary btn-sm" data-kmwc-reset>Reset</button>
+            </div>
+        </div>
+        <div class="control-row">
+            <fieldset class="control-group">
+                <legend>Data</legend>
+                <label>Node count <input type="number" id="pf02-node-count" value="5000" min="100" max="50000" step="1000"></label>
+                <label title="expand-level: levels expanded on the first render">Expand level <input type="number" id="pf02-expand-level" class="w-sm" value="1" min="0" max="10"></label>
+                <label title="sorted: the generated data is already in insert order — skip sorting"><input type="checkbox" id="pf02-sorted" checked> Data pre-sorted (<code>sorted</code>)</label>
+            </fieldset>
+            <fieldset class="control-group">
+                <legend>Search index</legend>
+                <label title="enable-internal-search-index"><input type="checkbox" id="pf02-search-index" checked> Search index</label>
+                <label title="indexer-batch-size: max nodes indexed per idle slot">Index batch <input type="number" id="pf02-indexer-batch" value="1000" min="5" max="5000" step="5"></label>
+            </fieldset>
+            <fieldset class="control-group">
+                <legend>Console</legend>
+                <label title="enablePerfLogging() / disablePerfLogging() from the package: detailed timings in the console"><input type="checkbox" id="pf02-perf-logging" role="switch"> Perf logging</label>
+            </fieldset>
+        </div>
     </div>
     <div class="controls">
-        <button id="btn-generate" onclick="generateTestData()">Generate 5,000 Nodes</button>
-        <button id="btn-countries" onclick="loadCountriesTestData()">Load Countries + States (~5K nodes)</button>
-        <button class="secondary" id="btn-redraw" onclick="redraw()" disabled>Redraw</button>
-        <button class="secondary" id="btn-clear" onclick="clearData()" disabled>Clear</button>
-        <button class="secondary" onclick="resetConfig()">Reset Config</button>
-        <button id="btn-perf-logging" aria-pressed="false" onclick="togglePerfLogging()">Perf Logging OFF</button>
+        <button type="button" id="pf02-generate">Generate nodes</button>
+        <button type="button" id="pf02-countries">Load Countries + States (~5K nodes)</button>
+        <button type="button" class="btn-secondary" id="pf02-redraw" disabled>Redraw</button>
+        <button type="button" class="btn-secondary" id="pf02-clear" disabled>Clear</button>
     </div>
 </div>
 
-<!-- Metrics -->
+<!-- PF04 · Results (before PF03: the tree comes before what it reports) -->
+<div class="card">
+    <h2>PF04 · Results</h2>
+    <p>
+        The tree of the last run. Time one expand or collapse (the typical interaction), all of them,
+        an <code>updateNode()</code> (empty path = a random node), or a search: the magnifier / funnel
+        switches between <strong>filter</strong> mode (live <code>filterNodes()</code>, debounced) and
+        <strong>search</strong> mode (Enter runs <code>searchNodes()</code>, Enter / Shift+Enter step through the
+        matches with <code>scrollToPath()</code>). The timings land in PF03.
+    </p>
+    <kmwc-demo>
+        <div class="controls">
+            <button type="button" id="pf04-expand-one">Expand one (timed)</button>
+            <button type="button" id="pf04-collapse-one">Collapse one (timed)</button>
+            <button type="button" class="btn-secondary" id="pf04-expand-all">Expand all (timed)</button>
+            <button type="button" class="btn-secondary" id="pf04-collapse-all">Collapse all (timed)</button>
+        </div>
+        <div class="controls">
+            <input type="text" id="pf04-update-path" aria-label="Node path to update" placeholder="Node path (empty = random)" class="mono w-lg">
+            <button type="button" id="pf04-update">Update node (timed)</button>
+        </div>
+        <div class="controls">
+            <div class="search-bar">
+                <button type="button" class="search-mode-btn" id="pf04-search-mode" title="Filter mode"></button>
+                <input type="text" class="search-input" id="pf04-search" aria-label="Filter or search the nodes" placeholder="Filter nodes...">
+                <span class="search-counter" id="pf04-search-counter" hidden></span>
+                <button type="button" class="search-nav-btn" id="pf04-search-prev" title="Previous (Shift+Enter)" hidden>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+                </button>
+                <button type="button" class="search-nav-btn" id="pf04-search-next" title="Next (Enter)" hidden>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+                <button type="button" class="search-nav-btn" id="pf04-search-clear" title="Clear" hidden>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+        </div>
+        <div class="tree-container tree-container-tall" id="pf04-frame">
+            <web-treeview id="pf04-tree" id-member="id" path-member="path" parent-path-member="parentPath" level-member="level"
+                has-children-member="hasChildren" display-value-member="name" search-value-member="name"></web-treeview>
+        </div>
+        <script type="module" data-kmwc-show>
+            // Perf logging is a free-function API of the package (not part of .logging).
+            import { enablePerfLogging, disablePerfLogging } from '/src/index.ts';
+            import { appendLogLine } from '@keenmate/web-components-devkit/examples';
+            import { generateTreeData, loadCountryNodes } from './examples-data/performance.js';
+
+            const $ = (id) => document.getElementById(id);
+            const log = $('pf03-log');
+            const FILTER_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>';
+            const SEARCH_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>';
+
+            let tree = $('pf04-tree');
+            let treeData = [];
+            let dataSource = null;
+            let generateTime = null;
+            let updateCount = 0;
+
+            // ── Read-outs (PF03) ─────────────────────────────────────────────
+            const formatMs = (ms) => `${ms.toFixed(2)} ms`;
+            const setMetric = (name, text) => { $(`pf03-${name}`).textContent = text; };
+            const getMode = () => ($('pf01-mode-virtual').checked ? 'virtual' : 'flat');
+            /** Runs after the next paint: the time from `start` to then is what the reader waited. */
+            const measureAfterPaint = (start, report) =>
+                requestAnimationFrame(() => requestAnimationFrame(() => report(performance.now() - start)));
+
+            // ── A fresh tree per run ─────────────────────────────────────────
+            function getTreeConfig() {
+                const isVirtual = getMode() === 'virtual';
+                const config = {
+                    nodes: treeData,
+                    expandLevel: +$('pf02-expand-level').value,
+                    isSorted: $('pf02-sorted').checked,
+                    isInternalSearchIndexEnabled: $('pf02-search-index').checked,
+                    indexerBatchSize: +$('pf02-indexer-batch').value,
+                    isVirtualScrollEnabled: isVirtual,
+                    renderNodeCallback: ({ node }) =>
+                        `<span><span class="node-path">[${node.path}]</span> ${node.data?.name ?? node.path}</span>`,
+                };
+                if (isVirtual) {
+                    Object.assign(config, {
+                        virtualScrollContainerHeight: $('pf01-container-height').value,
+                        virtualScrollOverscan: +$('pf01-overscan').value,
+                        isProgressiveRenderEnabled: false,
+                    });
+                } else {
+                    Object.assign(config, {
+                        isProgressiveRenderEnabled: $('pf01-progressive').checked,
+                        initialBatchSize: +$('pf01-initial-batch').value,
+                        maxBatchSize: +$('pf01-max-batch').value,
+                    });
+                }
+                return config;
+            }
+
+            function renderTree() {
+                clearSearch();
+                const isVirtual = getMode() === 'virtual';
+                // Flat scrolls inside a tall frame; virtual scroll sizes and scrolls itself.
+                $('pf04-frame').classList.toggle('tree-container-tall', !isVirtual);
+                $('pf04-frame').classList.toggle('tree-container-vs', isVirtual);
+
+                const fresh = tree.cloneNode(false);   // the member attributes, nothing else
+                fresh.addEventListener('render-start', () => setMetric('progressive', '0 pending'));
+                fresh.addEventListener('render-progress', (event) => setMetric('progressive', `${event.detail.pending} pending`));
+                fresh.addEventListener('render-complete', () => setMetric('progressive', 'done'));
+                tree.replaceWith(fresh);
+                tree = fresh;
+
+                setMetric('progressive', '-');
+                setMetric('nodes', treeData.length.toLocaleString());
+                setMetric('generate', generateTime === null ? '-' : formatMs(generateTime));
+                setMetric('render', 'measuring…');
+                setMetric('total', '-');
+                $('pf02-redraw').disabled = false;
+                $('pf02-clear').disabled = false;
+                setMetric('data', `${dataSource === 'countries' ? 'Countries + States' : 'Synthetic'}, ${isVirtual ? 'virtual scroll' : 'flat'}`);
+
+                const start = performance.now();
+                tree.setProperties(getTreeConfig());
+                measureAfterPaint(start, (renderTime) => {
+                    setMetric('render', formatMs(renderTime));
+                    setMetric('total', formatMs((generateTime ?? 0) + renderTime));
+                    appendLogLine(log, {
+                        name: 'render',
+                        detail: { mode: getMode(), nodes: treeData.length, generateMs: generateTime === null ? null : +generateTime.toFixed(2), renderMs: +renderTime.toFixed(2) },
+                    });
+                });
+            }
+
+            $('pf02-generate').addEventListener('click', () => {
+                dataSource = 'synthetic';
+                const start = performance.now();
+                treeData = generateTreeData(+$('pf02-node-count').value);
+                generateTime = performance.now() - start;
+                renderTree();
+            });
+
+            $('pf02-countries').addEventListener('click', () => {
+                const button = $('pf02-countries');
+                button.disabled = true;
+                const start = performance.now();
+                loadCountryNodes()
+                    .then((nodes) => {
+                        dataSource = 'countries';
+                        treeData = nodes;
+                        generateTime = performance.now() - start;
+                        renderTree();
+                    })
+                    .catch((error) => appendLogLine(log, { name: 'countries', detail: String(error), variant: 'danger' }))
+                    .finally(() => { button.disabled = false; });
+            });
+
+            $('pf02-redraw').addEventListener('click', () => {
+                generateTime = null;   // nothing was generated
+                renderTree();
+            });
+
+            $('pf02-clear').addEventListener('click', () => {
+                clearSearch();
+                treeData = [];
+                dataSource = null;
+                generateTime = null;
+                tree.nodes = [];
+                for (const name of ['data', 'nodes', 'generate', 'render', 'total', 'expand', 'update', 'search', 'progressive']) setMetric(name, '-');
+                $('pf02-redraw').disabled = true;
+                $('pf02-clear').disabled = true;
+            });
+
+            // A mode switch redraws what's loaded.
+            for (const radio of document.querySelectorAll('input[name="pf01-mode"]')) {
+                radio.addEventListener('change', () => {
+                    if (!treeData.length) return;
+                    generateTime = null;
+                    renderTree();
+                });
+            }
+
+            $('pf02-perf-logging').addEventListener('change', (event) =>
+                (event.target.checked ? enablePerfLogging() : disablePerfLogging()));
+
+            // ── Timed operations ─────────────────────────────────────────────
+            const timeExpand = (name, run) => {
+                if (!treeData.length) return;
+                const start = performance.now();
+                const path = run();
+                measureAfterPaint(start, (ms) => {
+                    setMetric('expand', formatMs(ms));
+                    appendLogLine(log, { name, detail: { path, ms: +ms.toFixed(2) } });
+                });
+            };
+            $('pf04-expand-one').addEventListener('click', () => timeExpand('expand one', () => {
+                const node = treeData.find((item) => item.level === 2 && item.hasChildren) ?? treeData.find((item) => item.level === 1 && item.hasChildren);
+                tree.expandNodes(node.path);
+                return node.path;
+            }));
+            $('pf04-collapse-one').addEventListener('click', () => timeExpand('collapse one', () => {
+                const node = treeData.find((item) => item.level === 1 && item.hasChildren);
+                tree.collapseNodes(node.path);
+                return node.path;
+            }));
+            $('pf04-expand-all').addEventListener('click', () => timeExpand('expand all', () => { tree.expandAll(); return '*'; }));
+            $('pf04-collapse-all').addEventListener('click', () => timeExpand('collapse all', () => { tree.collapseAll(); return '*'; }));
+
+            $('pf04-update').addEventListener('click', () => {
+                let path = $('pf04-update-path').value.trim();
+                if (!path) {
+                    const candidates = treeData.filter((item) => item.level === 1 || item.level === 2);
+                    if (!candidates.length) return;
+                    path = candidates[Math.floor(Math.random() * candidates.length)].path;
+                }
+                const name = `UPDATED #${++updateCount} (${new Date().toLocaleTimeString()})`;
+                const start = performance.now();
+                tree.updateNode(path, { name });
+                measureAfterPaint(start, (ms) => {
+                    setMetric('update', formatMs(ms));
+                    appendLogLine(log, { name: 'update node', detail: { path, name, ms: +ms.toFixed(2) } });
+                });
+            });
+
+            // ── Filter / search ──────────────────────────────────────────────
+            let searchMode = 'filter';   // 'filter' | 'search'
+            let results = [];
+            let resultIndex = -1;
+            let filterTimer = null;
+            const input = $('pf04-search');
+            const modeButton = $('pf04-search-mode');
+            modeButton.innerHTML = FILTER_ICON;
+
+            function renderSearchState() {
+                const hasResults = results.length > 0;
+                const hasInput = input.value.trim().length > 0;
+                const counter = $('pf04-search-counter');
+                counter.hidden = !hasResults && !hasInput;
+                $('pf04-search-prev').hidden = !hasResults;
+                $('pf04-search-next').hidden = !hasResults;
+                $('pf04-search-clear').hidden = !hasInput;
+                counter.textContent = hasResults ? `${resultIndex + 1}/${results.length}` : '0 results';
+                counter.classList.toggle('no-results', !hasResults);
+            }
+            const reportSearch = (ms) => {
+                setMetric('search', formatMs(ms));
+                appendLogLine(log, { name: searchMode, detail: { term: input.value, matches: results.length, ms: +ms.toFixed(2) } });
+            };
+            function goToResult(index) {
+                if (!results.length) return;
+                resultIndex = index;
+                if (results[index]?.path) tree.scrollToPath(results[index].path, { shouldHighlight: true });
+                renderSearchState();
+            }
+            function runSearch() {
+                const term = input.value.trim();
+                if (!term) { results = []; resultIndex = -1; renderSearchState(); return; }
+                const start = performance.now();
+                results = tree.searchNodes(term) || [];
+                reportSearch(performance.now() - start);
+                resultIndex = results.length ? 0 : -1;
+                if (resultIndex >= 0) goToResult(0);
+                renderSearchState();
+            }
+            const searchNext = () => (results.length ? goToResult((resultIndex + 1) % results.length) : runSearch());
+            const searchPrevious = () => results.length && goToResult((resultIndex - 1 + results.length) % results.length);
+            function clearSearch() {
+                clearTimeout(filterTimer);
+                input.value = '';
+                results = [];
+                resultIndex = -1;
+                tree.filterNodes('');
+                setMetric('search', '-');
+                renderSearchState();
+            }
+
+            modeButton.addEventListener('click', () => {
+                clearSearch();
+                searchMode = searchMode === 'filter' ? 'search' : 'filter';
+                modeButton.innerHTML = searchMode === 'filter' ? FILTER_ICON : SEARCH_ICON;
+                modeButton.title = searchMode === 'filter' ? 'Filter mode' : 'Search mode';
+                input.placeholder = searchMode === 'filter' ? 'Filter nodes...' : 'Search nodes... (Enter to find)';
+            });
+            input.addEventListener('input', () => {
+                results = [];
+                resultIndex = -1;
+                if (searchMode === 'filter') {
+                    clearTimeout(filterTimer);   // debounced: a rebuild per keystroke is heavy
+                    filterTimer = setTimeout(() => {
+                        const start = performance.now();
+                        tree.filterNodes(input.value);
+                        results = tree.searchNodes(input.value) || [];
+                        resultIndex = results.length ? 0 : -1;
+                        measureAfterPaint(start, reportSearch);
+                        renderSearchState();
+                    }, 150);
+                }
+                renderSearchState();
+            });
+            input.addEventListener('keydown', (event) => {
+                if (event.key === 'Enter') {
+                    event.preventDefault();
+                    event.shiftKey ? searchPrevious() : searchNext();
+                } else if (event.key === 'Escape') {
+                    clearSearch();
+                }
+            });
+            $('pf04-search-next').addEventListener('click', searchNext);
+            $('pf04-search-prev').addEventListener('click', searchPrevious);
+            $('pf04-search-clear').addEventListener('click', clearSearch);
+        </script>
+    </kmwc-demo>
+</div>
+
+<!-- PF03 · Performance metrics -->
 <div class="card">
     <h2>PF03 · Performance Metrics</h2>
-    <div class="controls" id="metrics">
-        <span class="pill pill--muted">Nodes:&nbsp;<span id="m-nodes">0</span></span>
-        <span class="pill pill--muted">Generate:&nbsp;<span id="m-generate">-</span></span>
-        <span class="pill pill--muted">Render:&nbsp;<span id="m-render">-</span></span>
-        <span class="pill pill--ok">Total:&nbsp;<span id="m-total">-</span></span>
+    <p>
+        What the last run and the last timed operations took, measured to the next paint, and a line per
+        measurement to compare runs and modes.
+    </p>
+    <div class="control-panel">
+        <div class="control-panel__footer">
+            <div class="control-actions">
+                <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="pf03-log">Clear log</button>
+            </div>
+        </div>
     </div>
-    <div class="controls" id="metrics-extra"></div>
+    <div class="controls">
+        <span class="pill pill--muted">Data:&nbsp;<span id="pf03-data">-</span></span>
+        <span class="pill pill--muted">Nodes:&nbsp;<span id="pf03-nodes">0</span></span>
+        <span class="pill pill--muted">Generate:&nbsp;<span id="pf03-generate">-</span></span>
+        <span class="pill pill--muted">Render:&nbsp;<span id="pf03-render">-</span></span>
+        <span class="pill pill--ok">Total:&nbsp;<span id="pf03-total">-</span></span>
+        <span class="pill pill--info">Expand / collapse:&nbsp;<span id="pf03-expand">-</span></span>
+        <span class="pill pill--info">Update node:&nbsp;<span id="pf03-update">-</span></span>
+        <span class="pill pill--warn">Search / filter:&nbsp;<span id="pf03-search">-</span></span>
+        <span class="pill pill--info" title="Flat mode with progressive render: rows still waiting for a frame">Progressive:&nbsp;<span id="pf03-progressive">-</span></span>
+    </div>
+    <div class="log-panel" id="pf03-log" data-empty="(no runs yet — Generate data in PF02)"></div>
 </div>
 
-<!-- Tree -->
-<div class="card" id="tree-card" style="display:none">
-    <h2 id="tree-title">PF04 · Results</h2>
-
-    <div class="controls">
-        <button onclick="timedExpandOneNode()">Expand One (timed)</button>
-        <button onclick="timedCollapseOneNode()">Collapse One (timed)</button>
-        <span class="muted">|</span>
-        <button class="secondary" onclick="timedExpandAll()">Expand All (timed)</button>
-        <button class="secondary" onclick="timedCollapseAll()">Collapse All (timed)</button>
-    </div>
-
-    <div class="controls">
-        <input type="text" id="update-path" placeholder="Node path (empty = random)" class="mono w-lg">
-        <button onclick="timedUpdateNode()">Update Node (timed)</button>
-        <strong class="mono" id="update-time-display"></strong>
-    </div>
-
-    <!-- Search bar -->
-    <div class="search-bar">
-        <button class="search-mode-btn" id="search-mode-btn" title="Filter mode" onclick="toggleSearchMode()">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
-        </button>
-        <input type="text" class="search-input" id="search-input" placeholder="Filter nodes..." oninput="onSearchInput()" onkeydown="onSearchKeydown(event)">
-        <span class="search-counter" id="search-counter" style="display:none"></span>
-        <button class="search-nav-btn" id="search-prev" title="Previous (Shift+Enter)" onclick="searchPrev()" style="display:none">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
-        </button>
-        <button class="search-nav-btn" id="search-next" title="Next (Enter)" onclick="searchNext()" style="display:none">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-        </button>
-        <button class="search-nav-btn" id="search-clear" title="Clear" onclick="clearSearch()" style="display:none">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-        <strong class="mono" id="search-time-display"></strong>
-    </div>
-
-    <div id="tree-wrapper" class="tree-container tree-container-tall">
-        <web-treeview id="perf-tree"></web-treeview>
-    </div>
-</div>
-
-<!-- What to Test -->
+<!-- PF05 · What to test -->
 <div class="card">
     <h2>PF05 · What to Test</h2>
-    <div class="description">
-        <ol>
-            <li><strong>Initial render:</strong> Generate data with different node counts and expand levels. Compare render times between modes.</li>
-            <li><strong>Expand/Collapse ONE node:</strong> The key test! Use "Expand One" and "Collapse One" buttons. This is the typical user interaction - expanding a single node.</li>
-            <li><strong>Expand/Collapse ALL:</strong> Bulk operations - compare flat (mounts every visible row) with virtual scroll (stays windowed).</li>
-            <li><strong>Search/Filter:</strong> Toggle between filter mode (live) and search mode (Enter to navigate between matches).</li>
-            <li><strong>Perf Logging:</strong> Turn it on to see detailed timings in the console.</li>
-        </ol>
-    </div>
+    <ol>
+        <li><strong>Initial render:</strong> Generate data with different node counts and expand levels. Compare render times between modes.</li>
+        <li><strong>Expand/Collapse ONE node:</strong> The key test! Use "Expand one" and "Collapse one". This is the typical user interaction - expanding a single node.</li>
+        <li><strong>Expand/Collapse ALL:</strong> Bulk operations - compare flat (mounts every visible row) with virtual scroll (stays windowed).</li>
+        <li><strong>Search/Filter:</strong> Toggle between filter mode (live) and search mode (Enter to navigate between matches).</li>
+        <li><strong>Perf logging:</strong> Turn it on to see detailed timings in the console.</li>
+    </ol>
     <div class="note">
         <div class="note-title">Expected Results</div>
         <ul>
@@ -136,509 +449,10 @@
 </div>
 
 <script type="module">
-    // Perf logging is a separate free-function API (not part of .logging).
-    import { enablePerfLogging, disablePerfLogging } from '/src/index.ts';
+    import { attachControlsPersistence } from '@keenmate/web-components-devkit/examples';
 
-    // ─── State ───────────────────────────────────────────────────────────
-    const STORAGE_KEY = 'web-treeview-perf-config';
-    let renderMode = 'flat'; // 'flat' | 'virtual'
-    let treeData = [];
-    let dataSource = null;
-    let tree;                // the <web-treeview> element
-    let metrics = { generateTime: null, renderStart: null, renderTime: null, nodeCount: 0 };
-    let updateCounter = 0;
-
-    // Search state
-    let searchMode = 'filter'; // 'filter' | 'search'
-    let searchResults = [];
-    let currentSearchIdx = -1;
-
-    // ─── Config persistence ──────────────────────────────────────────────
-    function loadConfig() {
-        try { const s = localStorage.getItem(STORAGE_KEY); if (s) return JSON.parse(s); } catch(e) {}
-        return {};
-    }
-    function saveConfig() {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-            renderMode,
-            expandLevel: +$('cfg-expand-level').value,
-            isSorted: $('cfg-sorted').checked,
-            nodeCountTarget: +$('cfg-node-count').value,
-            isInternalSearchIndexEnabled: $('cfg-search-index').checked,
-            indexerBatchSize: +$('cfg-indexer-batch').value,
-            isProgressiveRenderEnabled: $('opt-progressive').checked,
-            initialBatchSize: +$('opt-initial-batch').value,
-            maxBatchSize: +$('opt-max-batch').value,
-            virtualScrollContainerHeight: $('opt-container-height').value,
-            virtualScrollOverscan: +$('opt-overscan').value,
-        }));
-    }
-    function applyConfig() {
-        const c = loadConfig();
-        if (c.renderMode) renderMode = c.renderMode;
-        if (c.expandLevel !== undefined) $('cfg-expand-level').value = c.expandLevel;
-        if (c.isSorted !== undefined) $('cfg-sorted').checked = c.isSorted;
-        if (c.nodeCountTarget !== undefined) $('cfg-node-count').value = c.nodeCountTarget;
-        if (c.isInternalSearchIndexEnabled !== undefined) $('cfg-search-index').checked = c.isInternalSearchIndexEnabled;
-        if (c.indexerBatchSize !== undefined) $('cfg-indexer-batch').value = c.indexerBatchSize;
-        if (c.isProgressiveRenderEnabled !== undefined) $('opt-progressive').checked = c.isProgressiveRenderEnabled;
-        if (c.initialBatchSize !== undefined) $('opt-initial-batch').value = c.initialBatchSize;
-        if (c.maxBatchSize !== undefined) $('opt-max-batch').value = c.maxBatchSize;
-        if (c.virtualScrollContainerHeight) $('opt-container-height').value = c.virtualScrollContainerHeight;
-        if (c.virtualScrollOverscan !== undefined) $('opt-overscan').value = c.virtualScrollOverscan;
-        updateModeUI();
-        updateGenerateLabel();
-        updateProgressiveUI();
-        updateIndexerUI();
-    }
-    window.resetConfig = function() {
-        localStorage.removeItem(STORAGE_KEY);
-        renderMode = 'flat';
-        $('cfg-expand-level').value = 1;
-        $('cfg-sorted').checked = true;
-        $('cfg-node-count').value = 5000;
-        $('cfg-search-index').checked = true;
-        $('cfg-indexer-batch').value = 1000;
-        $('opt-progressive').checked = false;
-        $('opt-initial-batch').value = 20;
-        $('opt-max-batch').value = 500;
-        $('opt-container-height').value = '500px';
-        $('opt-overscan').value = 5;
-        updateModeUI();
-        updateGenerateLabel();
-        updateProgressiveUI();
-        updateIndexerUI();
-    };
-
-    // ─── Helpers ─────────────────────────────────────────────────────────
-    const $ = id => document.getElementById(id);
-
-    function updateModeUI() {
-        document.querySelectorAll('#mode-toggle [data-mode]').forEach(el => {
-            el.querySelector('input').checked = el.dataset.mode === renderMode;
-        });
-        $('virtual-options').style.display = renderMode === 'virtual' ? '' : 'none';
-        $('flat-options').style.display = renderMode !== 'virtual' ? '' : 'none';
-        const wrapper = $('tree-wrapper');
-        if (renderMode === 'virtual') {
-            wrapper.classList.add('tree-container-vs');
-            wrapper.classList.remove('tree-container-tall');
-        } else {
-            wrapper.classList.remove('tree-container-vs');
-            wrapper.classList.add('tree-container-tall');
-        }
-    }
-
-    function updateGenerateLabel() {
-        const n = (+$('cfg-node-count').value).toLocaleString();
-        $('btn-generate').textContent = `Generate ${n} Nodes`;
-    }
-
-    function updateProgressiveUI() {
-        $('progressive-opts').style.display = $('opt-progressive').checked ? '' : 'none';
-    }
-
-    function updateIndexerUI() {
-        $('indexer-opts').style.display = $('cfg-search-index').checked ? '' : 'none';
-    }
-
-    function updateMetricsUI() {
-        $('m-nodes').textContent = metrics.nodeCount.toLocaleString();
-        $('m-generate').textContent = metrics.generateTime !== null ? metrics.generateTime.toFixed(2) + ' ms' : '-';
-        $('m-render').textContent = metrics.renderTime !== null ? metrics.renderTime.toFixed(2) + ' ms' : metrics.nodeCount ? 'measuring...' : '-';
-        $('m-total').textContent = metrics.renderTime !== null
-            ? ((metrics.generateTime || 0) + metrics.renderTime).toFixed(2) + ' ms'
-            : '-';
-    }
-
-    function showExtraMetric(id, label, value, cls) {
-        let el = $(id);
-        if (!el) {
-            el = document.createElement('span');
-            el.id = id;
-            $('metrics-extra').appendChild(el);
-        }
-        el.className = 'pill ' + (cls === 'search-time' ? 'pill--warn' : 'pill--info');
-        el.innerHTML = `${label}:&nbsp;${value}`;
-        // Keep a fixed order (Expand/Collapse, Update Node, Search/Filter, Progressive).
-        for (const known of EXTRA_ORDER) { const k = $(known); if (k) $('metrics-extra').appendChild(k); }
-    }
-    const EXTRA_ORDER = ['m-expand', 'm-update', 'm-search', 'm-progressive'];
-
-    function updateProgressiveMetric(text) {
-        const isShown = renderMode !== 'virtual' && $('opt-progressive').checked && metrics.nodeCount > 0;
-        if (!isShown) { $('m-progressive')?.remove(); return; }
-        showExtraMetric('m-progressive', 'Progressive', text, 'progressive');
-    }
-
-    let isPerfLoggingOn = false;
-    window.togglePerfLogging = function() {
-        isPerfLoggingOn = !isPerfLoggingOn;
-        isPerfLoggingOn ? enablePerfLogging() : disablePerfLogging();
-        const btn = $('btn-perf-logging');
-        btn.textContent = isPerfLoggingOn ? 'Perf Logging ON' : 'Perf Logging OFF';
-        btn.setAttribute('aria-pressed', String(isPerfLoggingOn));
-        btn.classList.toggle('perf-logging-on', isPerfLoggingOn);
-    };
-
-    function buildTreeConfig() {
-        const isVirtual = renderMode === 'virtual';
-        const cfg = {
-            nodes: treeData,
-            idMember: 'id',
-            pathMember: 'path',
-            parentPathMember: 'parentPath',
-            levelMember: 'level',
-            hasChildrenMember: 'hasChildren',
-            displayValueMember: 'name',
-            searchValueMember: 'name',
-            expandLevel: +$('cfg-expand-level').value,
-            isSorted: $('cfg-sorted').checked,
-            isInternalSearchIndexEnabled: $('cfg-search-index').checked,
-            indexerBatchSize: +$('cfg-indexer-batch').value,
-            isVirtualScrollEnabled: isVirtual,
-        };
-        if (isVirtual) {
-            cfg.virtualScrollContainerHeight = $('opt-container-height').value;
-            cfg.virtualScrollOverscan = +$('opt-overscan').value;
-            cfg.isProgressiveRenderEnabled = false;
-        } else {
-            cfg.isProgressiveRenderEnabled = $('opt-progressive').checked;
-            cfg.initialBatchSize = +$('opt-initial-batch').value;
-            cfg.maxBatchSize = +$('opt-max-batch').value;
-        }
-        cfg.renderNodeCallback = ({ node }) =>
-            `<span><span class="node-path">[${node.path}]</span> ${node.data?.name ?? node.path}</span>`;
-        return cfg;
-    }
-
-    // A fresh element per render, so every Generate / Redraw / mode switch measures a
-    // first render (nothing expanded or filtered from the previous run).
-    function createTree() {
-        const fresh = document.createElement('web-treeview');
-        fresh.id = 'perf-tree';
-        // Progressive render progress (render-start / -progress / -complete events)
-        fresh.addEventListener('render-start', () => updateProgressiveMetric('0 pending'));
-        fresh.addEventListener('render-progress', (e) => updateProgressiveMetric(`${e.detail.pending} pending`));
-        fresh.addEventListener('render-complete', () => updateProgressiveMetric('Done'));
-        $('perf-tree').replaceWith(fresh);
-        return fresh;
-    }
-
-    function initTree() {
-        $('m-progressive')?.remove(); // render-start re-adds it when progressive render is on
-        tree = createTree();
-        metrics.renderStart = performance.now();
-        metrics.renderTime = null;
-        tree.setProperties(buildTreeConfig());
-        $('tree-card').style.display = '';
-        $('btn-redraw').disabled = false;
-        $('btn-clear').disabled = false;
-        const modeLabel = renderMode === 'virtual' ? 'Virtual Scroll' : 'Flat Mode';
-        const srcLabel = dataSource === 'countries' ? 'Countries + States' : 'Synthetic Data';
-        $('tree-title').textContent = `PF04 · ${srcLabel} (${metrics.nodeCount.toLocaleString()} nodes) - ${modeLabel}`;
-        // Measure render time after paint
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-            if (metrics.renderStart && metrics.renderTime === null) {
-                metrics.renderTime = performance.now() - metrics.renderStart;
-                updateMetricsUI();
-                // generateTime is null after Redraw / a mode switch (nothing was generated)
-                const generatePart = metrics.generateTime !== null ? ` | Generate: ${metrics.generateTime.toFixed(2)}ms` : '';
-                console.log(`[Perf] Mode: ${renderMode.toUpperCase()} | Nodes: ${metrics.nodeCount}${generatePart} | Render: ${metrics.renderTime.toFixed(2)}ms`);
-            }
-        }));
-        updateMetricsUI();
-    }
-
-    // ─── Data generation ─────────────────────────────────────────────────
-    const DEPARTMENTS = ['Engineering', 'Sales', 'Marketing', 'Finance', 'HR', 'Operations', 'Legal', 'Support', 'Product', 'Design'];
-    const TEAM_PREFIXES = ['Alpha', 'Beta', 'Gamma', 'Delta', 'Core', 'Platform', 'Growth', 'Enterprise', 'Mobile', 'Cloud'];
-    const TEAM_SUFFIXES = ['Team', 'Squad', 'Group', 'Unit', 'Division'];
-
-    function generateName(level, index) {
-        if (level === 1) return DEPARTMENTS[index % DEPARTMENTS.length];
-        if (level === 2) return `${TEAM_PREFIXES[index % TEAM_PREFIXES.length]} ${TEAM_SUFFIXES[index % TEAM_SUFFIXES.length]}`;
-        return `Member ${index + 1}`;
-    }
-
-    function generateTreeData(targetCount) {
-        const nodes = [];
-        let id = 1;
-        const l1Count = Math.min(10, Math.ceil(targetCount / 100));
-        const l2PerL1 = Math.min(15, Math.ceil(targetCount / (l1Count * 10)));
-        const l3PerL2 = Math.max(1, Math.floor((targetCount - l1Count - l1Count * l2PerL1) / (l1Count * l2PerL1)));
-
-        for (let i = 0; i < l1Count; i++) {
-            const l1Path = String(i + 1);
-            nodes.push({ id: id++, path: l1Path, parentPath: '', level: 1, name: generateName(1, i), hasChildren: true });
-            for (let j = 0; j < l2PerL1; j++) {
-                const l2Path = `${l1Path}.${j + 1}`;
-                nodes.push({ id: id++, path: l2Path, parentPath: l1Path, level: 2, name: generateName(2, j), hasChildren: l3PerL2 > 0 });
-                for (let k = 0; k < l3PerL2; k++) {
-                    const l3Path = `${l2Path}.${k + 1}`;
-                    nodes.push({ id: id++, path: l3Path, parentPath: l2Path, level: 3, name: `${generateName(2, j)} - ${generateName(3, k)}`, hasChildren: false });
-                    if (nodes.length >= targetCount) break;
-                }
-                if (nodes.length >= targetCount) break;
-            }
-            if (nodes.length >= targetCount) break;
-        }
-        return nodes;
-    }
-
-    window.generateTestData = function() {
-        saveConfig();
-        dataSource = 'synthetic';
-        clearSearch();
-        const t0 = performance.now();
-        treeData = generateTreeData(+$('cfg-node-count').value);
-        metrics.generateTime = performance.now() - t0;
-        metrics.nodeCount = treeData.length;
-        initTree();
-    };
-
-    // ─── Countries + States ──────────────────────────────────────────────
-    const COUNTRIES_URL = 'https://raw.githubusercontent.com/dr5hn/countries-states-cities-database/master/json/countries%2Bstates.json';
-
-    window.loadCountriesTestData = async function() {
-        saveConfig();
-        $('btn-countries').disabled = true;
-        $('btn-countries').textContent = 'Loading...';
-        dataSource = 'countries';
-        clearSearch();
-        try {
-            const t0 = performance.now();
-            const resp = await fetch(COUNTRIES_URL);
-            if (!resp.ok) throw new Error('Network error');
-            const countries = await resp.json();
-            const nodes = [];
-            let id = 1;
-            countries.forEach((c, ci) => {
-                const cp = String(ci + 1);
-                const hasStates = c.states && c.states.length > 0;
-                nodes.push({ id: id++, path: cp, parentPath: '', level: 1, name: c.name, hasChildren: hasStates });
-                if (hasStates) c.states.forEach((s, si) => {
-                    nodes.push({ id: id++, path: `${cp}.${si + 1}`, parentPath: cp, level: 2, name: s.name || s, hasChildren: false });
-                });
-            });
-            treeData = nodes;
-            metrics.generateTime = performance.now() - t0;
-            metrics.nodeCount = treeData.length;
-            initTree();
-        } catch (e) {
-            console.error('Failed to load countries:', e);
-            alert('Failed to load countries data.');
-        }
-        $('btn-countries').disabled = false;
-        $('btn-countries').textContent = 'Load Countries + States (~5K nodes)';
-    };
-
-    window.clearData = function() {
-        treeData = [];
-        if (tree) tree.nodes = [];
-        $('tree-card').style.display = 'none';
-        $('btn-redraw').disabled = true;
-        $('btn-clear').disabled = true;
-        metrics = { generateTime: null, renderStart: null, renderTime: null, nodeCount: 0 };
-        $('metrics-extra').innerHTML = '';
-        updateMetricsUI();
-        clearSearch();
-        dataSource = null;
-    };
-
-    window.redraw = function() {
-        saveConfig();
-        metrics.generateTime = null;
-        initTree();
-    };
-
-    // ─── Timed operations ────────────────────────────────────────────────
-    window.timedExpandAll = function() {
-        const t0 = performance.now();
-        tree.expandAll();
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-            showExtraMetric('m-expand', 'Expand/Collapse', (performance.now() - t0).toFixed(2) + ' ms', 'expand-time');
-        }));
-    };
-    window.timedCollapseAll = function() {
-        const t0 = performance.now();
-        tree.collapseAll();
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-            showExtraMetric('m-expand', 'Expand/Collapse', (performance.now() - t0).toFixed(2) + ' ms', 'expand-time');
-        }));
-    };
-    window.timedExpandOneNode = function() {
-        const node = treeData.find(n => n.level === 2 && n.hasChildren) || treeData.find(n => n.level === 1 && n.hasChildren);
-        if (!node) return;
-        console.log(`[Perf] Expanding: ${node.path}`);
-        const t0 = performance.now();
-        tree.expandNodes(node.path);
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-            const ms = performance.now() - t0;
-            showExtraMetric('m-expand', 'Expand/Collapse', ms.toFixed(2) + ' ms', 'expand-time');
-            console.log(`[Perf] Expand one (${node.path}): ${ms.toFixed(2)}ms`);
-        }));
-    };
-    window.timedCollapseOneNode = function() {
-        const node = treeData.find(n => n.level === 1 && n.hasChildren);
-        if (!node) return;
-        console.log(`[Perf] Collapsing: ${node.path}`);
-        const t0 = performance.now();
-        tree.collapseNodes(node.path);
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-            const ms = performance.now() - t0;
-            showExtraMetric('m-expand', 'Expand/Collapse', ms.toFixed(2) + ' ms', 'expand-time');
-            console.log(`[Perf] Collapse one (${node.path}): ${ms.toFixed(2)}ms`);
-        }));
-    };
-
-    // ─── Update node ─────────────────────────────────────────────────────
-    window.timedUpdateNode = function() {
-        let path = $('update-path').value.trim();
-        if (!path) {
-            const candidates = treeData.filter(n => n.level === 1 || n.level === 2);
-            if (!candidates.length) return;
-            path = candidates[Math.floor(Math.random() * candidates.length)].path;
-        }
-        updateCounter++;
-        const newName = `UPDATED #${updateCounter} (${new Date().toLocaleTimeString()})`;
-        console.log(`[Perf] Updating: ${path} -> "${newName}"`);
-        const t0 = performance.now();
-        tree.updateNode(path, { name: newName });
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-            const ms = performance.now() - t0;
-            showExtraMetric('m-update', 'Update Node', ms.toFixed(2) + ' ms', 'expand-time');
-            $('update-time-display').textContent = ms.toFixed(2) + ' ms';
-        }));
-    };
-
-    // ─── Search ──────────────────────────────────────────────────────────
-    window.toggleSearchMode = function() {
-        clearSearch();
-        searchMode = searchMode === 'filter' ? 'search' : 'filter';
-        const btn = $('search-mode-btn');
-        if (searchMode === 'filter') {
-            btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>';
-            btn.title = 'Filter mode';
-            $('search-input').placeholder = 'Filter nodes...';
-        } else {
-            btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>';
-            btn.title = 'Search mode';
-            $('search-input').placeholder = 'Search nodes... (Enter to find)';
-        }
-    };
-
-    function updateSearchUI() {
-        const hasResults = searchResults.length > 0;
-        const hasInput = $('search-input').value.trim().length > 0;
-        $('search-counter').style.display = hasResults || hasInput ? '' : 'none';
-        $('search-prev').style.display = hasResults ? '' : 'none';
-        $('search-next').style.display = hasResults ? '' : 'none';
-        $('search-clear').style.display = hasInput ? '' : 'none';
-        if (hasResults) {
-            $('search-counter').textContent = `${currentSearchIdx + 1}/${searchResults.length}`;
-            $('search-counter').classList.remove('no-results');
-        } else if (hasInput) {
-            $('search-counter').textContent = '0 results';
-            $('search-counter').classList.add('no-results');
-        }
-    }
-
-    let _filterTimer = null;
-    window.onSearchInput = function() {
-        const val = $('search-input').value;
-        if (searchMode === 'filter') {
-            // Debounce filter to avoid heavy rebuilds on every keystroke
-            clearTimeout(_filterTimer);
-            _filterTimer = setTimeout(() => {
-                const t0 = performance.now();
-                tree.filterNodes(val);
-                searchResults = tree.searchNodes(val) || [];
-                currentSearchIdx = searchResults.length > 0 ? 0 : -1;
-                requestAnimationFrame(() => requestAnimationFrame(() => {
-                    const ms = performance.now() - t0;
-                    showExtraMetric('m-search', 'Search/Filter', ms.toFixed(2) + ' ms', 'search-time');
-                    $('search-time-display').textContent = ms.toFixed(2) + ' ms';
-                }));
-                updateSearchUI();
-            }, 150);
-        } else {
-            searchResults = [];
-            currentSearchIdx = -1;
-            updateSearchUI();
-        }
-    };
-
-    window.onSearchKeydown = function(e) {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            e.shiftKey ? searchPrev() : searchNext();
-        } else if (e.key === 'Escape') {
-            clearSearch();
-        }
-    };
-
-    function executeSearch() {
-        const val = $('search-input').value.trim();
-        if (!val) { searchResults = []; currentSearchIdx = -1; updateSearchUI(); return; }
-        const t0 = performance.now();
-        searchResults = tree.searchNodes(val) || [];
-        const ms = performance.now() - t0;
-        showExtraMetric('m-search', 'Search/Filter', ms.toFixed(2) + ' ms', 'search-time');
-        $('search-time-display').textContent = ms.toFixed(2) + ' ms';
-        currentSearchIdx = searchResults.length > 0 ? 0 : -1;
-        if (currentSearchIdx >= 0) navigateToResult(0);
-        updateSearchUI();
-    }
-
-    function navigateToResult(idx) {
-        if (!searchResults.length) return;
-        currentSearchIdx = idx;
-        const node = searchResults[idx];
-        if (node?.path) {
-            tree.scrollToPath(node.path, { shouldHighlight: true });
-        }
-        updateSearchUI();
-    }
-
-    window.searchNext = function() {
-        if (!searchResults.length) { executeSearch(); return; }
-        navigateToResult((currentSearchIdx + 1) % searchResults.length);
-    };
-    window.searchPrev = function() {
-        if (!searchResults.length) return;
-        navigateToResult((currentSearchIdx - 1 + searchResults.length) % searchResults.length);
-    };
-    window.clearSearch = function() {
-        clearTimeout(_filterTimer);
-        $('search-input').value = '';
-        searchResults = [];
-        currentSearchIdx = -1;
-        tree?.filterNodes('');
-        $('search-time-display').textContent = '';
-        $('m-search')?.remove();
-        updateSearchUI();
-    };
-
-    // ─── Mode toggle ────────────────────────────────────────────────────
-    document.querySelectorAll('#mode-toggle [data-mode]').forEach(el => {
-        el.querySelector('input').addEventListener('change', () => {
-            renderMode = el.dataset.mode;
-            updateModeUI();
-            saveConfig();
-            if (treeData.length > 0) {
-                metrics.generateTime = null;
-                $('m-expand')?.remove();
-                initTree();
-            }
-        });
-    });
-
-    // Config change listeners
-    $('cfg-node-count').addEventListener('input', updateGenerateLabel);
-    $('opt-progressive').addEventListener('change', updateProgressiveUI);
-    $('cfg-search-index').addEventListener('change', updateIndexerUI);
-
-    // ─── Init ────────────────────────────────────────────────────────────
-    applyConfig();
+    // Last, so its replayed input / change events reach the demos' own listeners. Only the
+    // PF01 / PF02 settings persist — not PF04's search box or update path.
+    attachControlsPersistence('performance-rendering', document.getElementById('pf01-panel'));
+    attachControlsPersistence('performance-configuration', document.getElementById('pf02-panel'));
 </script>

@@ -107,3 +107,9 @@
     color: var(--kmwc-text-color-2);
 }
 .search-counter.no-results { color: var(--kmwc-danger-color); }
+
+/* A control-panel select whose options explain themselves ("multiple (Ctrl-toggle, Shift-range…)")
+   is as wide as its longest option; on a phone it shrinks to its column instead of widening the page. */
+.control-panel select {
+    max-width: 100%;
+}

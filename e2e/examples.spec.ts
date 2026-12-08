@@ -62,11 +62,11 @@ test.describe('Localization page (examples-localization.html)', () => {
     await page.locator('#lo03-page').uncheck();
 
     // LO07 — the tree's own translateCallback: Czech plural forms switch with ctx.count (1 / 3 / 5).
-    await page.locator('[data-lo07-term="faktura"]').click();
+    await page.locator('#lo07-faktura').click();
     await expect(out('lo07-out')).toHaveText('announced: 1 výsledek pro „faktura“');
-    await page.locator('[data-lo07-term="smlouva"]').click();
+    await page.locator('#lo07-smlouva').click();
     await expect(out('lo07-out')).toHaveText('announced: 3 výsledky pro „smlouva“');
-    await page.locator('[data-lo07-term="objednavka"]').click();
+    await page.locator('#lo07-objednavka').click();
     await expect(out('lo07-out')).toHaveText('announced: 5 výsledků pro „objednavka“');
 
     expect(consoleErrors).toEqual([]);

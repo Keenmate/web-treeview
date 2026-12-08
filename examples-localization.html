@@ -32,7 +32,7 @@
         <div class="tree-container tree-container-sm"><web-treeview id="lo01-plain" class="lo-tree" expand-level="1"></web-treeview></div>
     </div>
     <div class="output"><div class="output-label">rendered strings</div><pre id="lo01-out"></pre></div>
-    <div class="code-block" data-language="js"><pre><code>el.labels = {
+    <div class="code-block" data-language="js" data-kmwc-snippet><pre><code>el.labels = {
   'labels.noDisplayValue': '(bez názvu)',            // short key
   'web-treeview.ariaLabels.tree': 'Soubory',         // full key
 };
@@ -147,7 +147,7 @@ el.translateCallback = ({ key }) =&gt; (key === 'web-treeview.messages.noData' ?
     </div>
     <div class="tree-container tree-container-sm"><web-treeview id="lo04" class="lo-tree" expand-level="1" loading></web-treeview></div>
     <div class="output"><div class="output-label">accessible name of the loading overlay</div><pre id="lo04-out"></pre></div>
-    <div class="code-block" data-language="js"><pre><code>el.labels = { 'messages.loading': 'Načítání…' };
+    <div class="code-block" data-language="js" data-kmwc-snippet><pre><code>el.labels = { 'messages.loading': 'Načítání…' };
 // → the isLoading overlay's aria-label is "Načítání…" too (ariaLabels.loading was never set)
 // an explicitly set ariaLabels.loading always wins over the twin</code></pre></div>
 </div>
@@ -166,20 +166,20 @@ el.translateCallback = ({ key }) =&gt; (key === 'web-treeview.messages.noData' ?
         wins over the page locale; unset it and the page locale applies again.
     </p>
     <div class="controls"><strong class="muted">page locale</strong>
-        <label><input type="radio" name="lo05-locale" value="" checked> unset (browser)</label>
-        <label><input type="radio" name="lo05-locale" value="de-DE"> de-DE</label>
-        <label><input type="radio" name="lo05-locale" value="cs-CZ"> cs-CZ</label>
-        <label><input type="radio" name="lo05-locale" value="en-IN"> en-IN</label>
+        <label><input type="radio" name="lo05-locale" id="lo05-locale-unset" value="" checked> unset (browser)</label>
+        <label><input type="radio" name="lo05-locale" id="lo05-locale-de-de" value="de-DE"> de-DE</label>
+        <label><input type="radio" name="lo05-locale" id="lo05-locale-cs-cz" value="cs-CZ"> cs-CZ</label>
+        <label><input type="radio" name="lo05-locale" id="lo05-locale-en-in" value="en-IN"> en-IN</label>
         <button type="button" id="lo05-search" class="btn-outline">Search <code>Item</code></button>
     </div>
     <div class="controls"><strong class="muted">element <code>locale</code></strong>
-        <label><input type="radio" name="lo05-el-locale" value="" checked> unset (page locale)</label>
-        <label><input type="radio" name="lo05-el-locale" value="de"> locale="de"</label>
-        <label><input type="radio" name="lo05-el-locale" value="cs"> locale="cs"</label>
+        <label><input type="radio" name="lo05-el-locale" id="lo05-el-locale-unset" value="" checked> unset (page locale)</label>
+        <label><input type="radio" name="lo05-el-locale" id="lo05-el-locale-de" value="de"> locale="de"</label>
+        <label><input type="radio" name="lo05-el-locale" id="lo05-el-locale-cs" value="cs"> locale="cs"</label>
     </div>
     <div class="tree-container tree-container-sm"><web-treeview id="lo05" enable-internal-search-index="true" max-search-result-count="5000"></web-treeview></div>
     <div class="output"><div class="output-label">last screen-reader announcement</div><pre id="lo05-out"></pre></div>
-    <div class="code-block" data-language="js"><pre><code>window.components.locale = { locale: 'de-DE' };
+    <div class="code-block" data-language="js" data-kmwc-snippet><pre><code>window.components.locale = { locale: 'de-DE' };
 el.searchTerm = 'Item';   // announces "Results: 1.234"
 
 // the element's own locale wins over the page one (removeAttribute / null = the page locale again)
@@ -211,24 +211,35 @@ el.setAttribute('locale', 'cs');   // announces "Results: 1 234"</code></pre></d
         1, 3 or 5 nodes; the announcement goes to core's live region (<code>announce()</code>) and the box reads it from there.
         No i18n library needed; with i18next it is the generic bridge of LO03.
     </p>
-    <div class="controls">
-        <button type="button" class="btn-outline" data-lo07-term="faktura">Search <code>faktura</code> (1)</button>
-        <button type="button" class="btn-outline" data-lo07-term="smlouva">Search <code>smlouva</code> (3)</button>
-        <button type="button" class="btn-outline" data-lo07-term="objednavka">Search <code>objednavka</code> (5)</button>
-    </div>
-    <div class="tree-container tree-container-sm"><web-treeview id="lo07"></web-treeview></div>
-    <div class="output"><div class="output-label">last screen-reader announcement</div><pre id="lo07-out"></pre></div>
-    <div class="code-block" data-language="js" data-kmwc-snippet><pre><code>const plural = new Intl.PluralRules('cs');
-const forms = { one: 'výsledek', few: 'výsledky', many: 'výsledku', other: 'výsledků' };
+    <kmwc-demo>
+        <div class="controls">
+            <button type="button" class="btn-outline" id="lo07-faktura" data-kmwc-call="lo07: searchTerm = 'faktura'">Search <code>faktura</code> (1)</button>
+            <button type="button" class="btn-outline" id="lo07-smlouva" data-kmwc-call="lo07: searchTerm = 'smlouva'">Search <code>smlouva</code> (3)</button>
+            <button type="button" class="btn-outline" id="lo07-objednavka" data-kmwc-call="lo07: searchTerm = 'objednavka'">Search <code>objednavka</code> (5)</button>
+        </div>
+        <div class="tree-container tree-container-sm">
+            <web-treeview id="lo07" id-member="id" path-member="path" display-value-member="name" search-value-member="name"></web-treeview>
+        </div>
+        <div class="output"><div class="output-label">last screen-reader announcement</div><pre id="lo07-out"></pre></div>
+        <script type="module" data-kmwc-show>
+            const tree = document.getElementById('lo07');
+            tree.nodes = [
+                { id: 1, path: '1', name: 'Faktura 2026-001' },
+                { id: 2, path: '2', name: 'Smlouva o dílo' },
+                { id: 3, path: '3', name: 'Smlouva o nájmu' },
+                { id: 4, path: '4', name: 'Smlouva kupní' },
+                ...[1, 2, 3, 4, 5].map((n) => ({ id: 10 + n, path: String(10 + n), name: `Objednavka ${n}` })),
+            ];
 
-el.translateCallback = ({ key, params }) =&gt;
-  key === 'web-treeview.ariaLabels.searchResults'
-    ? `${params.ctx.count} ${forms[plural.select(params.ctx.count)]} pro „${params.ctx.searchTerm}“`
-    : null;   // null = not mine → the next layer / English
-
-el.searchTerm = 'smlouva';   // announces "3 výsledky pro „smlouva“"
-
-// with i18next: the one generic bridge of LO03 (ariaLabels.searchResults_one / _few / _other in the app's JSON)</code></pre></div>
+            const plural = new Intl.PluralRules('cs');
+            const forms = { one: 'výsledek', few: 'výsledky', many: 'výsledku', other: 'výsledků' };
+            tree.translateCallback = ({ key, params }) =>
+                key === 'web-treeview.ariaLabels.searchResults'
+                    ? `${params.ctx.count} ${forms[plural.select(params.ctx.count)]} pro „${params.ctx.searchTerm}“`
+                    : null;   // null = not mine → the next layer / English
+            // with i18next: the one generic bridge of LO03 (ariaLabels.searchResults_one / _few / _other in the app's JSON)
+        </script>
+    </kmwc-demo>
 </div>
 
 <script type="module">
@@ -293,7 +304,7 @@ el.searchTerm = 'smlouva';   // announces "3 výsledky pro „smlouva“"
 
     customElements.whenDefined('web-treeview').then(() => {
         // ── Data.
-        for (const el of document.querySelectorAll('web-treeview')) {
+        for (const el of document.querySelectorAll('web-treeview:not(#lo07)')) {
             el.idMember = 'id';
             el.pathMember = 'path';
             el.displayValueMember = 'name';
@@ -369,25 +380,8 @@ el.searchTerm = 'smlouva';   // announces "3 výsledky pro „smlouva“"
             });
         }
 
-        // ── LO07 · Czech plural forms of the search announcement (its own translateCallback).
-        $('lo07').nodes = [
-            { id: 1, path: '1', name: 'Faktura 2026-001' },
-            { id: 2, path: '2', name: 'Smlouva o dílo' },
-            { id: 3, path: '3', name: 'Smlouva o nájmu' },
-            { id: 4, path: '4', name: 'Smlouva kupní' },
-            ...[1, 2, 3, 4, 5].map((n) => ({ id: 10 + n, path: String(10 + n), name: `Objednavka ${n}` })),
-        ];
-        const csPlural = new Intl.PluralRules('cs');
-        const csForms = { one: 'výsledek', few: 'výsledky', many: 'výsledku', other: 'výsledků' };
-        // With i18next: the generic bridge shown in LO03.
-        $('lo07').translateCallback = ({ key, params }) =>
-            key === 'web-treeview.ariaLabels.searchResults'
-                ? `${params.ctx.count} ${csForms[csPlural.select(params.ctx.count)]} pro „${params.ctx.searchTerm}“`
-                : null;
+        // ── LO07 · its own demo script translates; the page reads the announcement.
         listen('lo07');
-        for (const button of document.querySelectorAll('[data-lo07-term]')) {
-            button.addEventListener('click', () => { $('lo07').searchTerm = button.dataset.lo07Term; });
-        }
 
         refreshAll();
     });

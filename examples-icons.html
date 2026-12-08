@@ -22,27 +22,45 @@
         <code>custom-styles</code> attribute (<code>customStyles</code> property) enlarges its icons;
         <code>getCustomStylesCallback</code> wins over it when both are set.
     </p>
-    <label class="toggle-label">
-        <input type="checkbox" id="align-toggle" checked> <span><code>shouldAlignNodeIcons</code> (reserve the column)</span>
-    </label>
+    <kmwc-demo>
+        <div class="controls">
+            <label title="Reserve the icon column on every row, so labels line up whether a node has an icon or not"><input type="checkbox" id="ic01-align" value="true" data-kmwc-unchecked="false" checked
+                data-kmwc-attribute="ic01-tree:align-node-icons"> <code>align-node-icons</code> (reserve the column)</label>
+        </div>
+        <div class="tree-container">
+            <web-treeview id="ic01-tree" expand-level="4" id-member="id" path-member="path" display-value-member="name" sorted
+                icon-member="icon" icon-color-member="color" align-node-icons="true"
+                custom-styles=".wtv__node-icon { font-size: 1.1em; }"></web-treeview>
+        </div>
+        <script type="module" data-kmwc-show>
+            import { twinPeaks } from './examples-data/icons.js';
 
-    <div class="tree-container" id="c1"><web-treeview id="tree1" expand-level="4" icon-member="icon" icon-color-member="color" align-node-icons
-        custom-styles=".wtv__node-icon { font-size: 1.1em; }"></web-treeview></div>
-    <div class="code-block mt-1" data-language="js" data-kmwc-snippet>
-        <pre><code>// page layer: every &lt;web-treeview&gt; on the page
-window.components['web-treeview'].customStyles =
-    '@import url("https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css");';
-
-&lt;!-- instance layer: this tree only, after the page layer --&gt;
-&lt;web-treeview icon-member="icon" custom-styles=".wtv__node-icon { font-size: 1.1em; }"&gt;</code></pre>
-    </div>
+            // The page layer: every <web-treeview> on the page gets FontAwesome in its shadow root
+            // (core also links the @import in <head> so the font registers). The tree's own
+            // custom-styles attribute is the instance layer, after it.
+            window.components['web-treeview'].customStyles =
+                '@import url("https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css");';
+            document.getElementById('ic01-tree').nodes = twinPeaks;
+        </script>
+    </kmwc-demo>
 </div>
 
 <!-- IC02 · Emoji via getIconCallback -->
 <div class="card">
     <h2>IC02 · Emoji via <code>getIconCallback</code></h2>
     <p>An emoji needs no font — the value's text renders directly. Use a callback to derive it.</p>
-    <div class="tree-container" id="c2"><web-treeview id="tree2" expand-level="4"></web-treeview></div>
+    <kmwc-demo>
+        <div class="tree-container">
+            <web-treeview id="ic02-tree" expand-level="4" id-member="id" path-member="path" display-value-member="name" sorted></web-treeview>
+        </div>
+        <script type="module" data-kmwc-show>
+            import { twinPeaks } from './examples-data/icons.js';
+
+            const tree = document.getElementById('ic02-tree');
+            tree.getIconCallback = ({ node }) => node.data?.emoji ?? null;
+            tree.nodes = twinPeaks;
+        </script>
+    </kmwc-demo>
 </div>
 
 <!-- IC03 · Per-node inline SVG via getIconCallback -->
@@ -54,7 +72,23 @@ window.components['web-treeview'].customStyles =
         Color flows from <code>icon-color-member</code> onto the <code>.wtv__node-icon</code> wrapper, so
         <code>stroke="currentColor"</code> tints the SVG.
     </p>
-    <div class="tree-container" id="c3"><web-treeview id="tree3" expand-level="4" icon-color-member="color"></web-treeview></div>
+    <kmwc-demo>
+        <div class="tree-container">
+            <web-treeview id="ic03-tree" expand-level="4" id-member="id" path-member="path" display-value-member="name" sorted
+                icon-color-member="color"></web-treeview>
+        </div>
+        <script type="module" data-kmwc-show>
+            import { twinPeaks } from './examples-data/icons.js';
+
+            const branchSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg>';
+            const leafSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg>';
+
+            const tree = document.getElementById('ic03-tree');
+            // Markup (starts with '<') goes in as is: a different SVG for branches and leaves.
+            tree.getIconCallback = ({ node }) => (Object.keys(node.children ?? {}).length > 0 ? branchSvg : leafSvg);
+            tree.nodes = twinPeaks;
+        </script>
+    </kmwc-demo>
 </div>
 
 <!-- IC04 · Lucide SVGs via iconMember + renderIconCallback -->
@@ -66,19 +100,25 @@ window.components['web-treeview'].customStyles =
         <code>icon-member</code>; <code>renderIconCallback(name, ctx)</code> maps the names it owns to an inline SVG
         with <code>stroke="currentColor"</code> (so <code>icon-color-member</code> tints each glyph) and answers
         <code>null</code> for any other name &mdash; the page-wide <code>window.components.renderIconCallback</code>
-        or the icon-font rule decides then. Built-in names (<code>user</code>, <code>check</code>, &hellip;) never reach
+        (the same function, once for every Keenmate component on the page) or the icon-font rule decides then.
+        Built-in names (<code>user</code>, <code>check</code>, &hellip;) never reach
         the hook, hence the prefix. <code>ctx</code> carries <code>node</code>, the render state and
         <code>controller</code>. Icons from the <a href="https://icons.pureadmin.io" target="_blank" rel="noopener"><code>pure-admin</code></a> Lucide set.
     </p>
-    <div class="tree-container" id="c4"><web-treeview id="tree4" expand-level="4" icon-member="lucide" icon-color-member="color" align-node-icons></web-treeview></div>
-    <div class="code-block" data-language="js">
-        <pre><code>tree.iconMember = 'lucide';
-tree.renderIconCallback = (name, ctx) =>
-    name.startsWith('lucide-') ? lucideSvg(name.slice(7)) : null;
+    <kmwc-demo>
+        <div class="tree-container">
+            <web-treeview id="ic04-tree" expand-level="4" id-member="id" path-member="path" display-value-member="name" sorted
+                icon-member="lucide" icon-color-member="color" align-node-icons="true"></web-treeview>
+        </div>
+        <script type="module" data-kmwc-show>
+            import { twinPeaks, lucideSvg } from './examples-data/icons.js';
 
-// or once for every Keenmate component on the page:
-window.components.renderIconCallback = (name, ctx) => …</code></pre>
-    </div>
+            const tree = document.getElementById('ic04-tree');
+            // The hook owns the `lucide-*` names and answers null for the rest.
+            tree.renderIconCallback = (name) => (name.startsWith('lucide-') ? lucideSvg(name.slice('lucide-'.length)) : null);
+            tree.nodes = twinPeaks;
+        </script>
+    </kmwc-demo>
 </div>
 
 <!-- IC05 · Anything via renderIconCallback + ctx.node -->
@@ -90,77 +130,30 @@ window.components.renderIconCallback = (name, ctx) => …</code></pre>
         <code>icon-color-member</code> onto the wrapper (so <code>currentColor</code> tints the SVG). Here it
         draws the same Lucide names plus a child count on branches.
     </p>
-    <div class="tree-container" id="c5"><web-treeview id="tree5" expand-level="4" icon-member="lucide" icon-color-member="color" align-node-icons></web-treeview></div>
-</div>
+    <kmwc-demo>
+        <div class="tree-container">
+            <web-treeview id="ic05-tree" expand-level="4" id-member="id" path-member="path" display-value-member="name" sorted
+                icon-member="lucide" icon-color-member="color" align-node-icons="true"></web-treeview>
+        </div>
+        <script type="module" data-kmwc-show>
+            import { twinPeaks, lucideSvg } from './examples-data/icons.js';
 
-<script type="module">
-
-    const data = [
-        { id: 1, path: '1', name: 'Twin Peaks', icon: 'fa-solid fa-sitemap', emoji: '🗂️', lucide: 'lucide-map-pin', color: '#7c3aed' },
-        { id: 2, path: '1.1', name: "Sheriff's Department", icon: 'fa-solid fa-building', emoji: '🏢', lucide: 'lucide-shield', color: '#2563eb' },
-        { id: 3, path: '1.1.1', name: 'Sheriff Harry S. Truman', icon: 'fa-solid fa-user-tie', emoji: '👔', lucide: 'lucide-user-star', color: '#059669' },
-        { id: 4, path: '1.1.1.1', name: 'Deputy Tommy "Hawk" Hill', icon: 'fa-solid fa-user', emoji: '👤', lucide: 'lucide-user' },
-        { id: 5, path: '1.1.1.2', name: 'Deputy Andy Brennan', icon: 'fa-solid fa-user', emoji: '👤', lucide: 'lucide-user' },
-        { id: 6, path: '1.2', name: 'Double R Diner', icon: 'fa-solid fa-store', emoji: '🏬', lucide: 'lucide-coffee', color: '#d97706' },
-        { id: 7, path: '1.2.1', name: 'Norma Jennings', icon: 'fa-solid fa-user', emoji: '👤', lucide: 'lucide-user' }
-    ];
-    const hasChildren = (node) => Object.keys(node.children ?? {}).length > 0;
-
-    // Lucide icon inner-markup (from the pure-admin icon library). The renderIconCallback
-    // wraps the named icon's markup in an <svg stroke="currentColor"> so it inherits color.
-    const LUCIDE = {
-        'map-pin': '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
-        'shield': '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
-        'user-star': '<path d="M16.051 12.616a1 1 0 0 1 1.909.024l.737 1.452a1 1 0 0 0 .737.535l1.634.256a1 1 0 0 1 .588 1.806l-1.172 1.168a1 1 0 0 0-.282.866l.259 1.613a1 1 0 0 1-1.541 1.134l-1.465-.75a1 1 0 0 0-.912 0l-1.465.75a1 1 0 0 1-1.539-1.133l.258-1.613a1 1 0 0 0-.282-.866l-1.156-1.153a1 1 0 0 1 .572-1.822l1.633-.256a1 1 0 0 0 .737-.535z"/><path d="M8 15H7a4 4 0 0 0-4 4v2"/><circle cx="10" cy="7" r="4"/>',
-        'coffee': '<path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/>',
-        'user': '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'
-    };
-    const lucideSvg = (key) =>
-        `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${LUCIDE[key] ?? ''}</svg>`;
-
-    customElements.whenDefined('web-treeview').then(() => {
-        // isSorted: the data is already in tree order (= the svelte-treeview page).
-        const common = { idMember: 'id', pathMember: 'path', displayValueMember: 'name', isSorted: true, nodes: data };
-
-        // IC01 — FA classes. The page layer of custom CSS puts FontAwesome into every tree's shadow
-        // root (core also links the @import in <head> so the font registers); tree1's own
-        // `custom-styles` attribute is the instance layer, after it.
-        window.components['web-treeview'].customStyles =
-            '@import url("https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css");';
-        Object.assign(document.getElementById('tree1'), common, { iconMember: 'icon' });
-
-        // IC02 — emoji via callback.
-        Object.assign(document.getElementById('tree2'), common, {
-            getIconCallback: ({ node }) => node.data?.emoji ?? null
-        });
-
-        // IC03 — per-node inline SVG: getIconCallback returns markup (starts with '<' → as is).
-        Object.assign(document.getElementById('tree3'), common, {
-            getIconCallback: ({ node }) => {
-                const branch = hasChildren(node);
-                return branch
-                    ? `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/></svg>`
-                    : `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M6 21v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2"/></svg>`;
-            }
-        });
-
-        // IC04 — Lucide SVGs keyed off iconMember: the hook owns the `lucide-*` names, `null` for the rest.
-        Object.assign(document.getElementById('tree4'), common, {
-            renderIconCallback: (name) => (name.startsWith('lucide-') ? lucideSvg(name.slice('lucide-'.length)) : null)
-        });
-
-        // IC05 — the same names, plus a child-count badge on branches from ctx.node.
-        Object.assign(document.getElementById('tree5'), common, {
-            renderIconCallback: (name, ctx) => {
+            const tree = document.getElementById('ic05-tree');
+            // The same names, plus a child-count badge on branches from ctx.node.
+            tree.renderIconCallback = (name, ctx) => {
                 if (!name.startsWith('lucide-')) return null;
                 const count = Object.keys(ctx.node.children ?? {}).length;
                 const badge = count ? `<sup style="font-size: 0.6rem; margin-left: 1px">${count}</sup>` : '';
                 return lucideSvg(name.slice('lucide-'.length)) + badge;
-            }
-        });
+            };
+            tree.nodes = twinPeaks;
+        </script>
+    </kmwc-demo>
+</div>
 
-        document.getElementById('align-toggle').addEventListener('change', (e) => {
-            document.getElementById('tree1').shouldAlignNodeIcons = e.target.checked;
-        });
-    });
+<script type="module">
+    import { attachControlsPersistence } from '@keenmate/web-components-devkit/examples';
+
+    // Last, so its replayed input / change events reach the demos' own listeners.
+    attachControlsPersistence('icons');
 </script>

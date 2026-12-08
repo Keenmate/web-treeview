@@ -4,45 +4,116 @@
 <link rel="stylesheet" href="examples-local.css">
 
 <!-- Section for section the same page as svelte-treeview's /examples/basic (same data,
-     same buttons, same order), so a tester can run the same steps on both. -->
+     same buttons, same order), so a tester can run the same steps on both. Every tree has
+     `sorted`: the data is already in tree order, so the tree keeps it instead of sorting by name. -->
 
 <!-- BU01 · Simple Tree -->
 <div class="card">
     <h2>BU01 · Simple Tree</h2>
-    <p>A basic tree with hierarchical data using path-based structure. Click nodes to select, click the toggle icon to expand/collapse.</p>
+    <p>
+        A basic tree with hierarchical data using path-based structure. Click nodes to select, click the toggle icon to
+        expand/collapse. The sliders move the three CSS knobs that make a row's left offset; a preset snaps all three.
+    </p>
 
-    <div class="controls">
-        <span class="muted">Display:</span>
-        <button id="indent-condensed" onclick="applyPreset('condensed', this)">Condensed</button>
-        <button id="indent-compact" onclick="applyPreset('compact', this)">Compact</button>
-        <button id="indent-generous" onclick="applyPreset('generous', this)">Generous</button>
-    </div>
+    <kmwc-demo>
+        <div class="control-panel">
+            <div class="control-panel__header">
+                <h3 class="control-panel__title">Row offset</h3>
+                <div class="control-actions">
+                    <button type="button" class="btn-secondary btn-sm" id="bu01-condensed" data-preset="condensed">Condensed</button>
+                    <button type="button" class="btn-secondary btn-sm" id="bu01-compact" data-preset="compact">Compact</button>
+                    <button type="button" class="btn-secondary btn-sm" id="bu01-generous" data-preset="generous">Generous</button>
+                </div>
+            </div>
+            <div class="display-sliders">
+                <label for="bu01-indent">--wtv-indent-size</label>
+                <input type="range" id="bu01-indent" min="0" max="48" step="1" value="16"
+                    data-kmwc-css-variable="--wtv-indent-size" data-kmwc-css-unit="px" data-kmwc-css-target="#bu01-tree">
+                <output for="bu01-indent"></output>
 
-    <div class="display-sliders">
-        <label for="sl-indent">--wtv-indent-size</label>
-        <input type="range" id="sl-indent" min="0" max="48" step="1" value="16">
-        <output id="out-indent">16px</output>
+                <label for="bu01-column">--wtv-toggle-icon-width</label>
+                <input type="range" id="bu01-column" min="0" max="48" step="1" value="20"
+                    data-kmwc-css-variable="--wtv-toggle-icon-width" data-kmwc-css-unit="px" data-kmwc-css-target="#bu01-tree">
+                <output for="bu01-column"></output>
 
-        <label for="sl-column">--wtv-toggle-icon-width</label>
-        <input type="range" id="sl-column" min="0" max="48" step="1" value="20">
-        <output id="out-column">20px</output>
+                <label for="bu01-padding">--wtv-node-padding (left)</label>
+                <input type="range" id="bu01-padding" min="0" max="24" step="1" value="6">
+                <output for="bu01-padding" id="bu01-padding-out"></output>
+            </div>
+        </div>
+        <div class="tree-container">
+            <web-treeview id="bu01-tree" expand-level="1" id-member="id" path-member="path" display-value-member="name" sorted></web-treeview>
+        </div>
+        <div class="css-readout" id="bu01-readout"></div>
+        <div class="output">
+            <div class="output-label">Selected node:</div>
+            <pre id="bu01-selected">Click a node to see selection info</pre>
+        </div>
+        <script type="module" data-kmwc-show="data">
+            import { sampleData } from './examples-data/basic.js';
 
-        <label for="sl-padding">--wtv-node-padding (left)</label>
-        <input type="range" id="sl-padding" min="0" max="24" step="1" value="6">
-        <output id="out-padding">6px</output>
-    </div>
+            const tree = document.getElementById('bu01-tree');
+            // "Work" (1.1) and "Reports" (1.1.1) have no icon, to show label alignment.
+            tree.getIconCallback = ({ node }) => (node.path === '1.1' || node.path === '1.1.1' ? null : node.data?.icon ?? null);
+            tree.nodes = sampleData;
 
-    <div id="indent-readout" class="css-readout"></div>
+            tree.addEventListener('node-click', (event) => {
+                const { node } = event.detail;
+                document.getElementById('bu01-selected').textContent = JSON.stringify({
+                    id: node.data?.id, path: node.path, name: node.data?.name,
+                    level: node.level, hasChildren: node.hasChildren, isExpanded: node.isExpanded,
+                }, null, 2);
+            });
+        </script>
+        <script type="module" data-kmwc-show="row offset">
+            // The indent and toggle-column sliders set their variable on the tree by themselves
+            // (data-kmwc-css-variable). The padding slider moves only the horizontal part of
+            // --wtv-node-padding, so it is set here; the read-out adds the root gap they make.
+            const tree = document.getElementById('bu01-tree');
+            const indent = document.getElementById('bu01-indent');
+            const column = document.getElementById('bu01-column');
+            const padding = document.getElementById('bu01-padding');
+            const PRESETS = {
+                condensed: { indent: 8, column: 16, padding: 4 },
+                compact: { indent: 16, column: 20, padding: 6 },
+                generous: { indent: 32, column: 24, padding: 8 },
+            };
 
-    <div class="tree-container" id="tree1-container">
-        <web-treeview id="tree1"></web-treeview>
-    </div>
+            const createChip = (text, value, isGap = false) => {
+                const chip = Object.assign(document.createElement('code'), { textContent: `${text}: ` });
+                chip.classList.toggle('is-gap', isGap);
+                chip.append(Object.assign(document.createElement('b'), { textContent: `${value}px` }));
+                return chip;
+            };
+            const renderOffset = () => {
+                tree.style.setProperty('--wtv-node-padding', `var(--wtv-spacing-sm) ${padding.value}px`);
+                document.getElementById('bu01-padding-out').textContent = `${padding.value}px`;
+                document.getElementById('bu01-readout').replaceChildren(
+                    createChip('--wtv-indent-size', indent.value),
+                    createChip('--wtv-toggle-icon-width', column.value),
+                    createChip('--wtv-node-padding (left)', padding.value),
+                    createChip('root gap (gutter + padding)', Number(column.value) + Number(padding.value), true),
+                );
+            };
+            for (const slider of [indent, column, padding]) slider.addEventListener('input', renderOffset);
+            for (const button of document.querySelectorAll('[data-preset]')) {
+                button.addEventListener('click', () => {
+                    const preset = PRESETS[button.dataset.preset];
+                    for (const [slider, value] of [[indent, preset.indent], [column, preset.column], [padding, preset.padding]]) {
+                        slider.value = value;
+                        slider.dispatchEvent(new Event('input', { bubbles: true }));
+                    }
+                });
+            }
+            renderOffset();
+        </script>
+    </kmwc-demo>
 
     <div class="note">
         <p class="note-title">What makes a row's left offset</p>
         <p style="margin-bottom:0.5rem">
             A row sits in by <b>toggle gutter + content padding + (level − 1) × indent</b>. The
-            indentation buttons only move <code>--wtv-indent-size</code> — multiplied by
+            indentation presets move <code>--wtv-indent-size</code> — multiplied by
             <code>(level − 1)</code>, so at the <em>root</em> that's × 0 and the root rows never move.
             The fixed part left of every label is the <strong>toggle column</strong>
             (<code>--wtv-toggle-icon-width</code>, reserved on every row so leaf labels align under branch
@@ -60,11 +131,6 @@
             re-flow instantly.
         </p>
     </div>
-
-    <div class="output">
-        <p class="output-label">Selected node:</p>
-        <pre id="tree1-output">Click a node to see selection info</pre>
-    </div>
 </div>
 
 <!-- BU02 · Expand Level -->
@@ -72,19 +138,22 @@
     <h2>BU02 · Expand Level</h2>
     <p>Use <code>expand-level</code> to control how many levels are expanded on initial render. This tree starts with 2 levels expanded; change the number and the tree re-expands from the root down to that depth.</p>
 
-    <div class="controls">
-        <label for="tree2-expand-level">expand-level:</label>
-        <input type="number" id="tree2-expand-level" min="0" max="10" step="1" value="2" class="w-sm">
-        <span class="muted">levels expanded (0 = roots only)</span>
-    </div>
+    <kmwc-demo>
+        <div class="controls">
+            <label for="bu02-level" title="Levels expanded from the root (0 = roots only)"><code>expand-level</code></label>
+            <input type="number" id="bu02-level" min="0" max="10" step="1" value="2" class="w-sm"
+                data-kmwc-attribute="bu02-tree:expand-level">
+            <span class="muted">levels expanded (0 = roots only)</span>
+        </div>
+        <div class="tree-container">
+            <web-treeview id="bu02-tree" expand-level="2" id-member="id" path-member="path" display-value-member="name" sorted></web-treeview>
+        </div>
+        <script type="module" data-kmwc-show>
+            import { orgChart } from './examples-data/basic.js';
 
-    <div class="tree-container" id="tree2-container">
-        <web-treeview id="tree2" expand-level="2"></web-treeview>
-    </div>
-
-    <div class="code-block" data-language="html">
-<pre><code>&lt;web-treeview expand-level="2"&gt;&lt;/web-treeview&gt;</code></pre>
-    </div>
+            document.getElementById('bu02-tree').nodes = orgChart;
+        </script>
+    </kmwc-demo>
 </div>
 
 <!-- BU03 · Accordion Expand -->
@@ -92,17 +161,22 @@
     <h2>BU03 · Accordion Expand</h2>
     <p>With <code>expand-as-accordion="true"</code>, opening one branch automatically collapses its siblings at the same level. Useful when you want only one section open at a time (e.g. file managers, settings panels). User-driven toggles honor it; programmatic <code>expandNodes()</code> calls are unaffected.</p>
 
-    <div class="controls">
-        <label>
-            <input type="checkbox" id="acc-enabled" onchange="applyAccordion()" checked>
-            Accordion mode
-        </label>
-        <button class="btn-outline" onclick="document.getElementById('tree-acc').collapseAll()">Collapse all</button>
-    </div>
+    <kmwc-demo>
+        <div class="controls">
+            <label title="Opening a branch collapses its open siblings"><input type="checkbox" id="bu03-accordion" value="true" checked
+                data-kmwc-attribute="bu03-tree:expand-as-accordion"> <code>expand-as-accordion</code></label>
+            <button type="button" class="btn-outline" data-kmwc-call="bu03-tree: collapseAll()"><code>collapseAll()</code></button>
+        </div>
+        <div class="tree-container">
+            <web-treeview id="bu03-tree" expand-as-accordion="true" expand-level="1"
+                id-member="id" path-member="path" display-value-member="name" sorted icon-member="icon"></web-treeview>
+        </div>
+        <script type="module" data-kmwc-show>
+            import { sampleData } from './examples-data/basic.js';
 
-    <div class="tree-container">
-        <web-treeview id="tree-acc" expand-as-accordion="true" expand-level="1"></web-treeview>
-    </div>
+            document.getElementById('bu03-tree').nodes = sampleData;
+        </script>
+    </kmwc-demo>
     <p class="form-text mt-1">
         Try expanding "Work", then "Personal" &mdash; with accordion on, opening "Personal" auto-collapses "Work". Untick the box and the two sections can stay open together.
     </p>
@@ -111,55 +185,86 @@
 <!-- BU04 · Custom Data Mappings -->
 <div class="card">
     <h2>BU04 · Custom Data Mappings</h2>
-    <p>Map your own data shape to the tree using <code>id-member</code>, <code>path-member</code>, and <code>display-value-member</code> attributes.</p>
+    <p>Map your own data shape to the tree using <code>id-member</code>, <code>path-member</code>, and <code>display-value-member</code> attributes — here <code>categoryId</code>, <code>categoryPath</code> and <code>label</code>.</p>
 
-    <div class="tree-container" id="tree4-container">
-        <web-treeview id="tree4"></web-treeview>
-    </div>
+    <kmwc-demo>
+        <div class="tree-container">
+            <web-treeview id="bu04-tree" expand-level="1" sorted
+                id-member="categoryId" path-member="categoryPath" display-value-member="label"></web-treeview>
+        </div>
+        <script type="module" data-kmwc-show>
+            import { categories } from './examples-data/basic.js';
 
-    <div class="code-block" data-language="js">
-<pre><code>// Your data can use any property names
-const data = [
-  { categoryId: 1, categoryPath: "1", label: "Electronics", ... },
-  { categoryId: 2, categoryPath: "1.1", label: "Phones", ... }
-];
-
-// Map them to tree properties
-element.setAttribute('id-member', 'categoryId');
-element.setAttribute('path-member', 'categoryPath');
-element.setAttribute('display-value-member', 'label');</code></pre>
-    </div>
+            // Your data can use any property names: { categoryId: 1, categoryPath: '1', label: 'Electronics' }, …
+            document.getElementById('bu04-tree').nodes = categories;
+        </script>
+    </kmwc-demo>
 </div>
 
 <!-- BU05 · Events -->
 <div class="card">
     <h2>BU05 · Events</h2>
-    <p>Listen to tree events: <code>node-click</code>, <code>focus-change</code>, <code>nodes-change</code>.</p>
+    <p>Listen to tree events: <code>node-click</code>, <code>focus-change</code>, <code>nodes-change</code>. Each line names the node (its name and path) instead of the whole node object.</p>
 
-    <div class="tree-container" id="tree5-container">
-        <web-treeview id="tree5" expand-level="1"></web-treeview>
-    </div>
+    <kmwc-demo>
+        <div class="control-panel">
+            <div class="control-panel__footer">
+                <div class="control-actions">
+                    <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="bu05-log">Clear log</button>
+                </div>
+            </div>
+        </div>
+        <div class="tree-container">
+            <web-treeview id="bu05-tree" expand-level="1" id-member="id" path-member="path" display-value-member="name" sorted icon-member="icon"></web-treeview>
+        </div>
+        <div class="log-panel log-panel--dark" id="bu05-log" data-empty="Click a node or move the focus…"></div>
+        <script type="module" data-kmwc-show>
+            import { appendLogLine } from '@keenmate/web-components-devkit/examples';
+            import { sampleData } from './examples-data/basic.js';
 
-    <div class="output">
-        <p class="output-label">Event log:</p>
-        <div class="log-panel log-panel--dark" id="tree5-log" data-empty="Click a node or move the focus…"></div>
-    </div>
-    <button onclick="document.getElementById('tree5-log').innerHTML = ''" class="btn-outline mt-1">Clear log</button>
+            const tree = document.getElementById('bu05-tree');
+            tree.nodes = sampleData;
+
+            const log = document.getElementById('bu05-log');
+            const logEvent = (name, node) =>
+                appendLogLine(log, { name, detail: node ? `${node.data?.name} (path: ${node.path})` : undefined });
+            tree.addEventListener('node-click', (event) => logEvent('node-click', event.detail.node));
+            tree.addEventListener('focus-change', (event) => logEvent('focus-change', event.detail.focusedNode));
+            tree.addEventListener('nodes-change', () => logEvent('nodes-change'));
+        </script>
+    </kmwc-demo>
 </div>
 
 <!-- BU06 · Scroll to Path -->
 <div class="card">
     <h2>BU06 · Scroll to Path</h2>
-    <p>Use <code>scrollToPath()</code> to programmatically scroll to and highlight a specific node. Enter a path from the tree below.</p>
+    <p>Use <code>scrollToPath()</code> to programmatically scroll to and highlight a specific node. Enter a path from the tree below (each label shows its path).</p>
 
-    <div class="controls">
-        <input type="text" id="scroll-path" value="1.2.1" placeholder="Enter path (e.g., 1.2.1)">
-        <button onclick="document.getElementById('tree-scroll').scrollToPath(document.getElementById('scroll-path').value, { shouldHighlight: true, behavior: 'smooth', block: 'center' })">Scroll to Path</button>
-    </div>
+    <kmwc-demo>
+        <div class="controls">
+            <label>path <input type="text" id="bu06-path" value="1.2.1" placeholder="Enter path (e.g., 1.2.1)" class="w-sm"></label>
+            <button type="button" data-kmwc-call='bu06-tree: scrollToPath(#bu06-path, { "shouldHighlight": true, "behavior": "smooth", "block": "center" })'
+                data-kmwc-call-output="bu06-calls"><code>scrollToPath(path, { shouldHighlight, behavior, block })</code></button>
+        </div>
+        <div class="tree-container tree-container-tall">
+            <web-treeview id="bu06-tree" expand-level="3" id-member="id" path-member="path" display-value-member="name" sorted icon-member="icon"></web-treeview>
+        </div>
+        <div class="log-panel" id="bu06-calls" data-empty="Calls and their results show here (false = no such node)"></div>
+        <script type="module" data-kmwc-show>
+            import { sampleData } from './examples-data/basic.js';
 
-    <div class="tree-container tree-container-tall">
-        <web-treeview id="tree-scroll" expand-level="3"></web-treeview>
-    </div>
+            const tree = document.getElementById('bu06-tree');
+            // The label shows the path too, so you know what to type.
+            tree.renderNodeCallback = ({ node }) => {
+                const label = document.createElement('span');
+                const path = Object.assign(document.createElement('code'), { textContent: `(${node.path})` });
+                path.style.opacity = '0.6';
+                label.append(`${node.data?.name ?? ''} `, path);
+                return label;
+            };
+            tree.nodes = sampleData;
+        </script>
+    </kmwc-demo>
 
     <div class="note">
         <p class="note-title">Note</p>
@@ -172,88 +277,70 @@ element.setAttribute('display-value-member', 'label');</code></pre>
     <h2>BU07 · Programmatic Expand / Collapse</h2>
     <p>Use <code>expandAll()</code>, <code>collapseAll()</code>, <code>expandNodes(path)</code>, and <code>collapseNodes(path)</code> to control the tree programmatically.</p>
 
-    <div class="controls">
-        <button onclick="document.getElementById('tree-ec').expandAll()">Expand All</button>
-        <button class="secondary" onclick="document.getElementById('tree-ec').collapseAll()">Collapse All</button>
-        <button onclick="document.getElementById('tree-ec').expandNodes('1')">Expand "Documents" (1)</button>
-        <button class="secondary" onclick="document.getElementById('tree-ec').collapseNodes('1')">Collapse "Documents" (1)</button>
-    </div>
+    <kmwc-demo>
+        <div class="controls">
+            <button type="button" data-kmwc-call="bu07-tree: expandAll()"><code>expandAll()</code></button>
+            <button type="button" class="btn-secondary" data-kmwc-call="bu07-tree: collapseAll()"><code>collapseAll()</code></button>
+            <button type="button" data-kmwc-call="bu07-tree: expandNodes('1')"><code>expandNodes('1')</code> — "Documents"</button>
+            <button type="button" class="btn-secondary" data-kmwc-call="bu07-tree: collapseNodes('1')"><code>collapseNodes('1')</code> — "Documents"</button>
+        </div>
+        <div class="tree-container tree-container-tall">
+            <web-treeview id="bu07-tree" expand-level="1" id-member="id" path-member="path" display-value-member="name" sorted icon-member="icon"></web-treeview>
+        </div>
+        <script type="module" data-kmwc-show>
+            import { sampleData } from './examples-data/basic.js';
 
-    <div class="tree-container tree-container-tall">
-        <web-treeview id="tree-ec" expand-level="1"></web-treeview>
-    </div>
-
-    <div class="code-block" data-language="js">
-<pre><code>const tree = document.querySelector('web-treeview');
-
-// Expand/collapse methods
-tree.expandAll();
-tree.collapseAll();
-tree.expandNodes('1');      // Expand specific path
-tree.collapseNodes('1');    // Collapse specific path</code></pre>
-    </div>
+            document.getElementById('bu07-tree').nodes = sampleData;
+        </script>
+    </kmwc-demo>
 </div>
 
 <!-- BU08 · Array Variants -->
 <div class="card">
     <h2>BU08 · Array Variants</h2>
-    <p>All four methods accept either a single path or an array of paths. The array form runs once and emits a single change notification — useful when you need to open or close several places in the tree at the same time.</p>
+    <p>All four methods accept either a single path or an array of paths. The array form runs once and emits a single change notification — useful when you need to open or close several places in the tree at the same time: <code>expandNodes</code> opens spines, <code>expandAll</code> whole subtrees, <code>collapseNodes</code> closes endpoints (spine ancestors stay open), <code>collapseAll</code> whole subtrees.</p>
 
-    <div class="controls">
-        <button onclick="document.getElementById('tree-array').collapseAll()">Reset (collapseAll)</button>
-        <button onclick="document.getElementById('tree-array').expandNodes(['1.1.1', '3.1.2'])">expandNodes(['1.1.1', '3.1.2'])</button>
-        <button onclick="document.getElementById('tree-array').expandAll(['1', '3'])">expandAll(['1', '3'])</button>
-        <button onclick="document.getElementById('tree-array').collapseNodes(['1.1', '3.1'])">collapseNodes(['1.1', '3.1'])</button>
-        <button class="secondary" onclick="document.getElementById('tree-array').collapseAll(['1', '3'])">collapseAll(['1', '3'])</button>
-    </div>
+    <kmwc-demo>
+        <div class="controls">
+            <button type="button" data-kmwc-call="bu08-tree: collapseAll()">Reset (<code>collapseAll()</code>)</button>
+            <button type="button" data-kmwc-call="bu08-tree: expandNodes(['1.1.1', '3.1.2'])"><code>expandNodes(['1.1.1', '3.1.2'])</code></button>
+            <button type="button" data-kmwc-call="bu08-tree: expandAll(['1', '3'])"><code>expandAll(['1', '3'])</code></button>
+            <button type="button" data-kmwc-call="bu08-tree: collapseNodes(['1.1', '3.1'])"><code>collapseNodes(['1.1', '3.1'])</code></button>
+            <button type="button" class="btn-secondary" data-kmwc-call="bu08-tree: collapseAll(['1', '3'])"><code>collapseAll(['1', '3'])</code></button>
+        </div>
+        <div class="tree-container tree-container-tall">
+            <web-treeview id="bu08-tree" expand-level="0" id-member="id" path-member="path" display-value-member="name" sorted icon-member="icon"></web-treeview>
+        </div>
+        <script type="module" data-kmwc-show>
+            import { sampleData } from './examples-data/basic.js';
 
-    <div class="tree-container tree-container-tall">
-        <web-treeview id="tree-array" expand-level="0"></web-treeview>
-    </div>
-
-    <div class="code-block" data-language="js">
-<pre><code>// Open multiple spines in one pass
-tree.expandNodes(['1.1.1', '3.1.2']);
-
-// Open entire subtrees
-tree.expandAll(['1', '3']);
-
-// Close several endpoints (spine ancestors stay open)
-tree.collapseNodes(['1.1', '3.1']);
-
-// Close entire subtrees
-tree.collapseAll(['1', '3']);</code></pre>
-    </div>
+            document.getElementById('bu08-tree').nodes = sampleData;
+        </script>
+    </kmwc-demo>
 </div>
 
 <!-- BU09 · Exclusive Focus -->
 <div class="card">
     <h2>BU09 · Exclusive Focus</h2>
-    <p>Pass <code>{ isExclusive: true }</code> to <code>expandNodes</code> or <code>expandAll</code> to open the target path <em>and</em> collapse everything currently open that isn't on its spine. Equivalent to <code>collapseAll() + expandNodes(path)</code> — but in a single pass with one emit, so listeners and CSS animations don't see the intermediate "all collapsed" state.</p>
+    <p>Pass <code>{ isExclusive: true }</code> to <code>expandNodes</code> or <code>expandAll</code> to open the target path <em>and</em> collapse everything currently open that isn't on its spine. Equivalent to <code>collapseAll() + expandNodes(path)</code> — but in a single pass with one emit, so listeners and CSS animations don't see the intermediate "all collapsed" state. Several paths keep the union of their spines open; <code>expandAll(path, …)</code> opens the target's whole subtree too.</p>
 
-    <div class="controls">
-        <button onclick="document.getElementById('tree-focus').expandAll()">Open everything (reset)</button>
-        <button onclick="document.getElementById('tree-focus').expandNodes('1.1.1', { isExclusive: true })">Focus on 1.1.1</button>
-        <button onclick="document.getElementById('tree-focus').expandNodes(['1.1.1', '3.1.2'], { isExclusive: true })">Focus on 1.1.1 + 3.1.2</button>
-        <button onclick="document.getElementById('tree-focus').expandAll('1', { isExclusive: true })">Focus on whole "Documents" subtree</button>
-        <button onclick="document.getElementById('tree-focus').expandAll('3.1', { isExclusive: true })">Focus on "Web App" subtree</button>
-    </div>
+    <kmwc-demo>
+        <div class="controls">
+            <button type="button" data-kmwc-call="bu09-tree: expandAll()">Open everything (reset)</button>
+            <button type="button" data-kmwc-call='bu09-tree: expandNodes("1.1.1", { "isExclusive": true })'><code>expandNodes('1.1.1', { isExclusive: true })</code></button>
+            <button type="button" data-kmwc-call='bu09-tree: expandNodes(["1.1.1", "3.1.2"], { "isExclusive": true })'><code>expandNodes(['1.1.1', '3.1.2'], …)</code></button>
+            <button type="button" data-kmwc-call='bu09-tree: expandAll("1", { "isExclusive": true })'><code>expandAll('1', …)</code> — "Documents" subtree</button>
+            <button type="button" data-kmwc-call='bu09-tree: expandAll("3.1", { "isExclusive": true })'><code>expandAll('3.1', …)</code> — "Web App" subtree</button>
+        </div>
+        <div class="tree-container tree-container-tall">
+            <web-treeview id="bu09-tree" expand-level="3" id-member="id" path-member="path" display-value-member="name" sorted icon-member="icon"></web-treeview>
+        </div>
+        <script type="module" data-kmwc-show>
+            import { sampleData } from './examples-data/basic.js';
 
-    <div class="tree-container tree-container-tall">
-        <web-treeview id="tree-focus" expand-level="3"></web-treeview>
-    </div>
-
-    <div class="code-block" data-language="js">
-<pre><code>// "Focus" — open this path, close everything else. Single emit.
-tree.expandNodes('1.1.1', { isExclusive: true });
-
-// Multi-focus — union of spines stays open, rest collapses.
-tree.expandNodes(['1.1.1', '3.1.2'], { isExclusive: true });
-
-// "Focus on whole subtree" — opens the spine to the target AND its
-// full subtree; collapses everything outside.
-tree.expandAll('1', { isExclusive: true });</code></pre>
-    </div>
+            document.getElementById('bu09-tree').nodes = sampleData;
+        </script>
+    </kmwc-demo>
 
     <div class="note">
         <p class="note-title">When to use isExclusive</p>
@@ -264,6 +351,7 @@ tree.expandAll('1', { isExclusive: true });</code></pre>
 <!-- BU10 · Expand / Collapse API -->
 <div class="card">
     <h2>BU10 · Expand / Collapse API</h2>
+    <p>The signatures of the methods BU07–BU09 call.</p>
     <div class="code-block" data-language="ts">
 <pre><code>interface ExpandOptions { isExclusive?: boolean; isSilent?: boolean }
 
@@ -285,45 +373,64 @@ collapseAll(paths?: string | string[] | null, options?: ExpandOptions): Promise&
     <h2>BU11 · Row Animation</h2>
     <p>Rows an expand reveals fade and slide in; rows a collapse hides shrink and fade out, then the node really collapses. It is on by default and part of <code>motion</code>: the <code>motion</code> attribute, a <code>data-motion</code> section, the page-wide <code>window.components.motion</code> or the OS reduced-motion setting turn it off together with every other animation. There is no on/off attribute &mdash; to turn off just the rows, set <code>--wtv-row-animation-duration: 0s</code>.</p>
 
-    <div class="controls">
-        <label>Duration (<code>--wtv-row-animation-duration</code>)
-            <select id="ra-speed">
-                <option value="normal">--wtv-transition-normal (default)</option>
-                <option value="slow" selected>--wtv-transition-slow</option>
-                <option value="off">0s (rows off)</option>
-            </select>
-        </label>
-        <label>
-            <input type="checkbox" id="ra-fade">
-            Plain fade (<code>--wtv-row-animation-distance: 0</code>)
-        </label>
-        <label><code>max-animated-row-count</code>
-            <select id="ra-limit">
-                <option value="50" selected>50 (default)</option>
-                <option value="5">5</option>
-                <option value="0">0 (none)</option>
-            </select>
-        </label>
-        <label><code>motion</code>
-            <select id="ra-motion">
-                <option value="auto" selected>auto</option>
-                <option value="smooth">smooth</option>
-                <option value="snappy">snappy</option>
-                <option value="none">none</option>
-            </select>
-        </label>
-    </div>
-    <div class="controls">
-        <button onclick="document.getElementById('tree-ra').expandAll()">Expand all</button>
-        <button class="btn-outline" onclick="collapseRowTree()">await collapseAll()</button>
-        <button onclick="document.getElementById('tree-ra').expandNodes('1')">Expand "Documents" (1)</button>
-        <button class="btn-outline" onclick="document.getElementById('tree-ra').collapseNodes('1')">Collapse "Documents" (1)</button>
-    </div>
+    <kmwc-demo>
+        <div class="controls">
+            <label>Duration (<code>--wtv-row-animation-duration</code>)
+                <select id="bu11-speed" data-kmwc-css-variable="--wtv-row-animation-duration" data-kmwc-css-target="#bu11-tree">
+                    <option value="">--wtv-transition-normal (default)</option>
+                    <option value="var(--wtv-transition-slow)" selected>--wtv-transition-slow</option>
+                    <option value="0s">0s (rows off)</option>
+                </select>
+            </label>
+            <label><input type="checkbox" id="bu11-fade" value="0"
+                data-kmwc-css-variable="--wtv-row-animation-distance" data-kmwc-css-target="#bu11-tree">
+                Plain fade (<code>--wtv-row-animation-distance: 0</code>)</label>
+            <label><code>max-animated-row-count</code>
+                <select id="bu11-limit" data-kmwc-attribute="bu11-tree:max-animated-row-count">
+                    <option value="" selected>50 (default)</option>
+                    <option value="5">5</option>
+                    <option value="0">0 (none)</option>
+                </select>
+            </label>
+            <label><code>motion</code>
+                <select id="bu11-motion" data-kmwc-attribute="bu11-tree:motion">
+                    <option value="" selected>auto (default)</option>
+                    <option value="smooth">smooth</option>
+                    <option value="snappy">snappy</option>
+                    <option value="none">none</option>
+                </select>
+            </label>
+        </div>
+        <div class="controls">
+            <button type="button" data-kmwc-call="bu11-tree: expandAll()"><code>expandAll()</code></button>
+            <button type="button" class="btn-outline" id="bu11-collapse-all"><code>await collapseAll()</code></button>
+            <button type="button" data-kmwc-call="bu11-tree: expandNodes('1')"><code>expandNodes('1')</code> — "Documents"</button>
+            <button type="button" class="btn-outline" data-kmwc-call="bu11-tree: collapseNodes('1')"><code>collapseNodes('1')</code> — "Documents"</button>
+        </div>
+        <div class="tree-container">
+            <web-treeview id="bu11-tree" expand-level="1" id-member="id" path-member="path" display-value-member="name" sorted icon-member="icon"></web-treeview>
+        </div>
+        <div class="output">
+            <div class="output-label">await collapseAll():</div>
+            <pre id="bu11-status">(press await collapseAll())</pre>
+        </div>
+        <script type="module" data-kmwc-show>
+            import { sampleData } from './examples-data/basic.js';
 
-    <div class="tree-container">
-        <web-treeview id="tree-ra" expand-level="1"></web-treeview>
-    </div>
-    <p class="form-text mt-1" id="tree-ra-status"></p>
+            const tree = document.getElementById('bu11-tree');
+            tree.nodes = sampleData;
+
+            // collapseAll() returns a Promise that settles once the rows animated out and the
+            // tree really collapsed (node-collapse / expanded-change fire then).
+            document.getElementById('bu11-collapse-all').addEventListener('click', async () => {
+                const status = document.getElementById('bu11-status');
+                const start = performance.now();
+                status.textContent = 'collapsing…';
+                await tree.collapseAll();
+                status.textContent = `collapsed — the Promise settled after ${Math.round(performance.now() - start)} ms`;
+            });
+        </script>
+    </kmwc-demo>
 
     <div class="code-block" data-language="css">
 <pre><code>/* Rows only — everything else keeps animating */
@@ -342,11 +449,6 @@ web-treeview.my-tree {
 &lt;!-- At most 5 rows animate per expand / collapse; the rest appear / go at once --&gt;
 &lt;web-treeview max-animated-row-count="5"&gt;&lt;/web-treeview&gt;</code></pre>
     </div>
-    <div class="code-block" data-language="js">
-<pre><code>// The collapse applies after the rows animated out — await it before reading state
-await tree.collapseAll();
-await tree.collapseNodes('1');</code></pre>
-    </div>
 
     <p class="form-text mt-1">
         Only expands and collapses animate &mdash; never the first render, a reload, a filter or a re-render. Toggling a node again while its rows are animating out cancels the collapse (it stays open). <code>max-animated-row-count</code> is a performance cap: expanding a node with thousands of children animates just the first rows.
@@ -358,329 +460,90 @@ await tree.collapseNodes('1');</code></pre>
     <h2>BU12 · Large Dataset with Progressive Rendering</h2>
     <p>A tree with 1000+ nodes demonstrating progressive rendering (<code>enable-progressive-render</code>). Nodes are rendered in batches to keep the UI responsive.</p>
 
-    <div class="controls">
-        <button onclick="loadLargeTree(1000)">Load 1,000 nodes</button>
-        <button onclick="loadLargeTree(5000)">Load 5,000 nodes</button>
-        <button class="secondary" onclick="clearLargeTree()">Clear</button>
-    </div>
+    <kmwc-demo>
+        <div class="controls">
+            <button type="button" id="bu12-load-1000">Load 1,000 nodes</button>
+            <button type="button" id="bu12-load-5000">Load 5,000 nodes</button>
+            <button type="button" class="btn-secondary" id="bu12-clear">Clear</button>
+        </div>
+        <div class="tree-container tree-container-lg">
+            <web-treeview id="bu12-tree" enable-progressive-render="true" id-member="id" path-member="path" display-value-member="name" sorted></web-treeview>
+        </div>
+        <div class="output">
+            <div class="output-label">Render stats:</div>
+            <pre id="bu12-stats">Load data to see node counts</pre>
+        </div>
+        <script type="module" data-kmwc-show>
+            import { generateLargeTree } from './examples-data/basic.js';
 
-    <div class="tree-container tree-container-lg" id="tree3-container">
-        <web-treeview id="tree3" enable-progressive-render="true"></web-treeview>
-    </div>
-
-    <div class="output">
-        <p class="output-label">Render stats:</p>
-        <pre id="tree3-output">Load data to see node counts</pre>
-    </div>
+            const tree = document.getElementById('bu12-tree');
+            const stats = document.getElementById('bu12-stats');
+            const load = (count) => {
+                const data = generateLargeTree(count);
+                tree.nodes = data;
+                tree.whenSettled().then(() => {
+                    stats.textContent = `${data.length} nodes loaded · ${tree.getVisibleFlatNodes().length} visible`;
+                });
+            };
+            document.getElementById('bu12-load-1000').addEventListener('click', () => load(1000));
+            document.getElementById('bu12-load-5000').addEventListener('click', () => load(5000));
+            document.getElementById('bu12-clear').addEventListener('click', () => {
+                tree.nodes = [];
+                stats.textContent = 'Load data to see node counts';
+            });
+        </script>
+    </kmwc-demo>
 </div>
 
 <!-- BU13 · Page-wide labels (core /locale) -->
 <div class="card">
     <h2>BU13 · Page-wide labels &mdash; <code>window.components.locale</code></h2>
-    <p>Every UI string goes through core <code>/locale</code>: the instance <code>labels</code> win, then the page-wide flat dictionary <code>window.components.locale.labels['web-treeview.&lt;key&gt;']</code>, then English. Assigning the page object re-renders every live tree &mdash; texts only, expansion and selection are kept. Right-click a node for the built-in menu items, drag a node over another for the floating drop pads (<code>labels.dropBefore</code> / <code>labels.dropAfter</code> / <code>labels.dropChild</code>); the empty tree in the middle keeps its own <code>messages.noData</code>.</p>
+    <p>Every UI string goes through core <code>/locale</code>: the instance <code>labels</code> win, then the page-wide flat dictionary <code>window.components.locale.labels['web-treeview.&lt;key&gt;']</code>, then English. Assigning the page object re-renders every live tree &mdash; texts only, expansion and selection are kept. Right-click a node for the built-in menu items, drag a node over another for the floating drop pads (<code>labels.dropBefore</code> / <code>labels.dropAfter</code> / <code>labels.dropChild</code>); the empty tree in the middle keeps its own <code>messages.noData</code>. The switch is <strong>page-wide</strong>: it translates every tree on this page.</p>
 
-    <div class="controls">
-        <label><input type="radio" name="loc-lang" value="en" checked> English (unset)</label>
-        <label><input type="radio" name="loc-lang" value="cs"> Czech, page-wide</label>
-    </div>
+    <kmwc-demo>
+        <div class="controls">
+            <label><input type="radio" name="bu13-language" id="bu13-language-en" value="en" checked> English (unset)</label>
+            <label><input type="radio" name="bu13-language" id="bu13-language-cs" value="cs"> Czech, page-wide</label>
+        </div>
+        <div class="tree-container">
+            <web-treeview id="bu13-tree" expand-level="1" drag-drop-mode="self" drop-zone-mode="floating"
+                id-member="id" path-member="path" display-value-member="name" sorted icon-member="icon"></web-treeview>
+        </div>
+        <div class="tree-container mt-1">
+            <web-treeview id="bu13-empty-own" labels='{"messages.noData": "My own empty text"}'></web-treeview>
+        </div>
+        <div class="tree-container mt-1">
+            <web-treeview id="bu13-empty-page"></web-treeview>
+        </div>
+        <script type="module" data-kmwc-show>
+            import { sampleData } from './examples-data/basic.js';
 
-    <div class="tree-container">
-        <web-treeview id="tree-locale" expand-level="1" drag-drop-mode="self" drop-zone-mode="floating"></web-treeview>
-    </div>
-    <div class="tree-container mt-1">
-        <web-treeview id="tree-locale-empty" labels='{"messages.noData": "My own empty text"}'></web-treeview>
-    </div>
-    <div class="tree-container mt-1">
-        <web-treeview id="tree-locale-empty-page"></web-treeview>
-    </div>
+            const tree = document.getElementById('bu13-tree');
+            tree.getContextMenuItemsCallback = () => ['copy', 'cut', 'paste', 'delete', 'expand-all', 'collapse-all'];
+            tree.nodes = sampleData;
 
-    <div class="code-block" data-language="js" data-kmwc-snippet>
-<pre><code>window.components.locale = {
-  labels: {
-    'web-treeview.messages.noData': 'Žádná data',
-    'web-treeview.menuItems.copy': 'Kopírovat', 'web-treeview.menuItems.cut': 'Vyjmout',
-    'web-treeview.menuItems.paste': 'Vložit', 'web-treeview.menuItems.delete': 'Smazat',
-    'web-treeview.labels.dropBefore': 'Před', 'web-treeview.labels.dropAfter': 'Za', 'web-treeview.labels.dropChild': 'Dovnitř',
-  },
-  // optional: i18next / ICU for every label (key = the full key, 'web-treeview.menuItems.copy')
-  // translateCallback: ({ key, params }) =&gt; i18next.t(key, { ...params, count: params.ctx?.count }),
-};
-window.components.locale = null;   // back to English</code></pre>
-    </div>
+            const LOCALE_CS = {
+                'web-treeview.messages.noData': 'Žádná data',
+                'web-treeview.menuItems.copy': 'Kopírovat', 'web-treeview.menuItems.cut': 'Vyjmout',
+                'web-treeview.menuItems.paste': 'Vložit', 'web-treeview.menuItems.delete': 'Smazat',
+                'web-treeview.menuItems.expandAll': 'Rozbalit vše', 'web-treeview.menuItems.collapseAll': 'Sbalit vše',
+                'web-treeview.labels.dropBefore': 'Před', 'web-treeview.labels.dropAfter': 'Za', 'web-treeview.labels.dropChild': 'Dovnitř',
+            };
+            // optional: i18next / ICU for every label (key = the full key, 'web-treeview.menuItems.copy'):
+            // translateCallback: ({ key, params }) => i18next.t(key, { ...params, count: params.ctx?.count })
+            for (const radio of document.querySelectorAll('input[name="bu13-language"]')) {
+                radio.addEventListener('change', () => {
+                    window.components.locale = radio.value === 'cs' ? { labels: LOCALE_CS } : null;   // null = back to English
+                });
+            }
+            window.addEventListener('pagehide', () => { window.components.locale = null; });
+        </script>
+    </kmwc-demo>
 </div>
 
 <script type="module">
-    import { appendLogLine, attachControlsPersistence } from '@keenmate/web-components-devkit/examples';
+    import { attachControlsPersistence } from '@keenmate/web-components-devkit/examples';
 
-    // ── Sample Data ──────────────────────────────────────────────────
-
-    // One dataset drives most sections on this page.
-    const sampleData = [
-        { id: 1, path: '1', name: 'Documents', icon: '📁' },
-        { id: 2, path: '1.1', name: 'Work', icon: '💼' },
-        { id: 3, path: '1.1.1', name: 'Reports', icon: '📊' },
-        { id: 4, path: '1.1.2', name: 'Presentations', icon: '📽️' },
-        { id: 5, path: '1.2', name: 'Personal', icon: '🏠' },
-        { id: 6, path: '1.2.1', name: 'Photos', icon: '📷' },
-        { id: 7, path: '1.2.2', name: 'Music', icon: '🎵' },
-        { id: 8, path: '1.2.3', name: 'Videos', icon: '🎬' },
-        { id: 9, path: '2', name: 'Downloads', icon: '⬇️' },
-        { id: 10, path: '2.1', name: 'Software', icon: '💿' },
-        { id: 11, path: '2.2', name: 'Media', icon: '🎞️' },
-        { id: 12, path: '3', name: 'Projects', icon: '🚀' },
-        { id: 13, path: '3.1', name: 'Web App', icon: '🌐' },
-        { id: 14, path: '3.1.1', name: 'Frontend', icon: '🎨' },
-        { id: 15, path: '3.1.2', name: 'Backend', icon: '⚙️' },
-        { id: 16, path: '3.2', name: 'Mobile App', icon: '📱' }
-    ];
-
-    // BU02 — four levels deep, so every expand-level step shows.
-    const orgChart = [
-        { id: 1, path: '1', name: 'CEO - Alice' },
-        { id: 2, path: '1.1', name: 'CTO - Bob' },
-        { id: 3, path: '1.1.1', name: 'Dev Lead - Charlie' },
-        { id: 4, path: '1.1.1.1', name: 'Frontend Dev - Dave' },
-        { id: 5, path: '1.1.1.2', name: 'Backend Dev - Eve' },
-        { id: 6, path: '1.1.1.3', name: 'DevOps - Frank' },
-        { id: 7, path: '1.1.2', name: 'QA Lead - Grace' },
-        { id: 8, path: '1.1.2.1', name: 'QA Engineer - Hank' },
-        { id: 9, path: '1.2', name: 'CFO - Ivy' },
-        { id: 10, path: '1.2.1', name: 'Accountant - Jack' },
-        { id: 11, path: '1.2.2', name: 'Financial Analyst - Kim' },
-        { id: 12, path: '1.3', name: 'COO - Leo' },
-        { id: 13, path: '1.3.1', name: 'HR Manager - Mia' },
-        { id: 14, path: '1.3.2', name: 'Office Manager - Noah' }
-    ];
-
-    // BU04 — your own property names.
-    const categories = [
-        { categoryId: 1, categoryPath: '1', label: 'Electronics' },
-        { categoryId: 2, categoryPath: '1.1', label: 'Phones' },
-        { categoryId: 3, categoryPath: '1.1.1', label: 'Smartphones' },
-        { categoryId: 4, categoryPath: '1.1.2', label: 'Feature Phones' },
-        { categoryId: 5, categoryPath: '1.2', label: 'Laptops' },
-        { categoryId: 6, categoryPath: '1.2.1', label: 'Gaming Laptops' },
-        { categoryId: 7, categoryPath: '1.2.2', label: 'Ultrabooks' },
-        { categoryId: 8, categoryPath: '1.3', label: 'Tablets' },
-        { categoryId: 9, categoryPath: '2', label: 'Clothing' },
-        { categoryId: 10, categoryPath: '2.1', label: 'Men' },
-        { categoryId: 11, categoryPath: '2.1.1', label: 'Shirts' },
-        { categoryId: 12, categoryPath: '2.1.2', label: 'Pants' },
-        { categoryId: 13, categoryPath: '2.2', label: 'Women' },
-        { categoryId: 14, categoryPath: '2.2.1', label: 'Dresses' },
-        { categoryId: 15, categoryPath: '2.2.2', label: 'Skirts' },
-        { categoryId: 16, categoryPath: '3', label: 'Books' },
-        { categoryId: 17, categoryPath: '3.1', label: 'Fiction' },
-        { categoryId: 18, categoryPath: '3.2', label: 'Non-Fiction' }
-    ];
-
-    // BU12 — a large generated dataset.
-    function generateLargeTree(count) {
-        const data = [];
-        let id = 1;
-        const topLevelCount = Math.min(count, 20);
-        const perBranch = Math.floor(count / topLevelCount);
-
-        for (let i = 1; i <= topLevelCount; i++) {
-            data.push({ id: id++, path: `${i}`, name: `Branch ${i}` });
-            const childCount = Math.min(perBranch, 50);
-            for (let j = 1; j <= childCount; j++) {
-                data.push({ id: id++, path: `${i}.${j}`, name: `Item ${i}.${j}` });
-                const subCount = Math.floor((count - topLevelCount * childCount) / (topLevelCount * childCount));
-                for (let k = 1; k <= Math.min(subCount, 10); k++) {
-                    data.push({ id: id++, path: `${i}.${j}.${k}`, name: `Detail ${i}.${j}.${k}` });
-                    if (id > count) break;
-                }
-                if (id > count) break;
-            }
-            if (id > count) break;
-        }
-        return data;
-    }
-
-    // ── Initialize trees ────────────────────────────────────────────
-
-    customElements.whenDefined('web-treeview').then(() => {
-        // Every tree on this page gets isSorted: the data is already in tree order (= the
-        // svelte-treeview page), so the tree keeps it instead of sorting by name.
-        const setup = (id, data, extra = {}) => {
-            const el = document.getElementById(id);
-            Object.assign(el, { idMember: 'id', pathMember: 'path', displayValueMember: 'name', isSorted: true }, extra);
-            el.nodes = data;
-            return el;
-        };
-        const withIcons = { iconMember: 'icon' };
-
-        // BU01: "Work" (1.1) and "Reports" (1.1.1) have no icon, to show label alignment.
-        const tree1 = setup('tree1', sampleData, {
-            expandLevel: 1,
-            getIconCallback: ({ node }) => (node.path === '1.1' || node.path === '1.1.1' ? null : node.data?.icon ?? null)
-        });
-
-        // Display demo: three sliders drive the CSS knobs that compose a row's
-        // left offset. --wtv-indent-size is the per-level indent; --wtv-toggle-icon-width
-        // is the fixed toggle gutter reserved on every row; --wtv-node-padding's
-        // horizontal part is the content's left pad. Setting them inline on the host
-        // inherits into the Shadow DOM and overrides the stylesheet default, so rows
-        // re-flow with no re-render. Presets just snap all three sliders at once.
-        const slIndent = document.getElementById('sl-indent');
-        const slColumn = document.getElementById('sl-column');
-        const slPadding = document.getElementById('sl-padding');
-        const PRESETS = {
-            condensed: { indent: 8,  column: 16, padding: 4 },
-            compact:   { indent: 16, column: 20, padding: 6 },
-            generous:  { indent: 32, column: 24, padding: 8 }
-        };
-
-        // Push the three slider values onto the host as inline CSS variables and
-        // refresh the readout (including the derived root gap = column + left pad).
-        function applySliders() {
-            const indent = +slIndent.value;
-            const column = +slColumn.value;
-            const padding = +slPadding.value;
-            tree1.style.setProperty('--wtv-indent-size', `${indent}px`);
-            tree1.style.setProperty('--wtv-toggle-icon-width', `${column}px`);
-            // Only the horizontal (left/right) part — keep the vertical pad intact.
-            tree1.style.setProperty('--wtv-node-padding', `var(--wtv-spacing-sm) ${padding}px`);
-            document.getElementById('out-indent').textContent = `${indent}px`;
-            document.getElementById('out-column').textContent = `${column}px`;
-            document.getElementById('out-padding').textContent = `${padding}px`;
-            document.getElementById('indent-readout').innerHTML = [
-                `<code>--wtv-indent-size: <b>${indent}px</b></code>`,
-                `<code>--wtv-toggle-icon-width: <b>${column}px</b></code>`,
-                `<code>--wtv-node-padding (left): <b>${padding}px</b></code>`,
-                `<code class="is-gap">root gap (gutter + padding): <b>${column + padding}px</b></code>`
-            ].join('');
-        }
-
-        for (const sl of [slIndent, slColumn, slPadding]) {
-            sl.addEventListener('input', () => {
-                for (const id of ['indent-condensed', 'indent-compact', 'indent-generous']) document.getElementById(id).classList.add('secondary');
-                applySliders();
-            });
-        }
-
-        window.applyPreset = (preset, btn) => {
-            const p = PRESETS[preset];
-            slIndent.value = p.indent;
-            slColumn.value = p.column;
-            slPadding.value = p.padding;
-            for (const id of ['indent-condensed', 'indent-compact', 'indent-generous']) {
-                document.getElementById(id).classList.toggle('secondary', document.getElementById(id) !== btn);
-            }
-            applySliders();
-        };
-        window.applyPreset('compact', document.getElementById('indent-compact'));
-
-        tree1.addEventListener('node-click', (e) => {
-            const { node } = e.detail;
-            document.getElementById('tree1-output').textContent = JSON.stringify({
-                id: node.data?.id,
-                path: node.path,
-                name: node.data?.name,
-                level: node.level,
-                hasChildren: node.hasChildren,
-                isExpanded: node.isExpanded
-            }, null, 2);
-        });
-
-        // BU02: org chart, live expand-level — the number field re-drives expandLevel, which
-        // re-expands the tree from the root down to the requested depth.
-        const tree2 = setup('tree2', orgChart);
-        document.getElementById('tree2-expand-level').addEventListener('input', (e) => {
-            tree2.expandLevel = Math.max(0, Math.min(10, parseInt(e.target.value, 10) || 0));
-        });
-
-        // BU03: accordion
-        const accTree = setup('tree-acc', sampleData, withIcons);
-        window.applyAccordion = function () {
-            const on = document.getElementById('acc-enabled').checked;
-            if (on) accTree.setAttribute('expand-as-accordion', 'true');
-            else accTree.removeAttribute('expand-as-accordion');
-        };
-
-        // BU04: custom member mappings
-        setup('tree4', categories, { idMember: 'categoryId', pathMember: 'categoryPath', displayValueMember: 'label', expandLevel: 1 });
-
-        // BU05: events
-        const tree5 = setup('tree5', sampleData, withIcons);
-        const logEl = document.getElementById('tree5-log');
-        function logEvent(name, node) {
-            appendLogLine(logEl, { name, detail: node ? `${node.data?.name} (path: ${node.path})` : undefined });
-        }
-        tree5.addEventListener('node-click', (e) => logEvent('node-click', e.detail.node));
-        tree5.addEventListener('focus-change', (e) => logEvent('focus-change', e.detail.focusedNode));
-        tree5.addEventListener('nodes-change', () => logEvent('nodes-change'));
-
-        // BU06 – BU09
-        const scrollTree = setup('tree-scroll', sampleData, withIcons);
-        // The label shows the path too, so you know what to type.
-        scrollTree.renderNodeCallback = ({ node }) => {
-            const span = document.createElement('span');
-            const code = document.createElement('code');
-            code.style.opacity = '0.6';
-            code.textContent = `(${node.path})`;
-            span.append(`${node.data?.name ?? ''} `, code);
-            return span;
-        };
-        setup('tree-ec', sampleData, withIcons);
-        setup('tree-array', sampleData, withIcons);
-        setup('tree-focus', sampleData, withIcons);
-
-        // BU11: row animation. The tokens are set inline on the host (they inherit into
-        // the Shadow DOM and override the stylesheet default, like the BU01 sliders).
-        const raTree = setup('tree-ra', sampleData, withIcons);
-        const RA_SPEED = { normal: 'var(--wtv-transition-normal)', slow: 'var(--wtv-transition-slow)', off: '0s' };
-        const applyRowAnimation = () => {
-            raTree.style.setProperty('--wtv-row-animation-duration', RA_SPEED[document.getElementById('ra-speed').value]);
-            if (document.getElementById('ra-fade').checked) raTree.style.setProperty('--wtv-row-animation-distance', '0');
-            else raTree.style.removeProperty('--wtv-row-animation-distance');
-            raTree.setAttribute('max-animated-row-count', document.getElementById('ra-limit').value);
-            raTree.setAttribute('motion', document.getElementById('ra-motion').value);
-        };
-        for (const id of ['ra-speed', 'ra-fade', 'ra-limit', 'ra-motion'])
-            document.getElementById(id).addEventListener('change', applyRowAnimation);
-        applyRowAnimation();
-        // collapseAll() returns a Promise that settles once the rows animated out and the
-        // tree really collapsed (node-collapse / expanded-change fire then).
-        window.collapseRowTree = async () => {
-            const status = document.getElementById('tree-ra-status');
-            const start = performance.now();
-            status.textContent = 'collapsing…';
-            await raTree.collapseAll();
-            status.textContent = `collapsed — the Promise settled after ${Math.round(performance.now() - start)} ms`;
-        };
-
-        // BU12: large dataset (starts empty)
-        const tree3 = setup('tree3', []);
-        window.loadLargeTree = async (count) => {
-            const data = generateLargeTree(count);
-            tree3.nodes = data;
-            await tree3.whenSettled();
-            document.getElementById('tree3-output').textContent =
-                `${data.length} nodes loaded · ${tree3.controller.getVisibleFlatNodes().length} visible`;
-        };
-        window.clearLargeTree = () => {
-            tree3.nodes = [];
-            document.getElementById('tree3-output').textContent = 'Load data to see node counts';
-        };
-
-        // BU13: page-wide labels
-        const localeTree = setup('tree-locale', sampleData, withIcons);
-        localeTree.getContextMenuItemsCallback = () => ['copy', 'cut', 'paste', 'delete', 'expand-all', 'collapse-all'];
-        const LOCALE_CS = {
-            'web-treeview.messages.noData': 'Žádná data',
-            'web-treeview.menuItems.copy': 'Kopírovat', 'web-treeview.menuItems.cut': 'Vyjmout',
-            'web-treeview.menuItems.paste': 'Vložit', 'web-treeview.menuItems.delete': 'Smazat',
-            'web-treeview.menuItems.expandAll': 'Rozbalit vše', 'web-treeview.menuItems.collapseAll': 'Sbalit vše',
-            'web-treeview.labels.dropBefore': 'Před', 'web-treeview.labels.dropAfter': 'Za', 'web-treeview.labels.dropChild': 'Dovnitř',
-        };
-        document.querySelectorAll('input[name="loc-lang"]').forEach((r) => r.addEventListener('change', () => {
-            window.components.locale = r.value === 'cs' ? { labels: LOCALE_CS } : null;
-        }));
-        window.addEventListener('pagehide', () => { window.components.locale = null; });
-
-        // Persist .controls across reloads (shared helper — parity with web-multiselect).
-        attachControlsPersistence('basic');
-    });
+    // Last, so its replayed input / change events reach the demos' own listeners.
+    attachControlsPersistence('basic');
 </script>

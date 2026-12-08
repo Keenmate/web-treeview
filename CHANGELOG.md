@@ -12,6 +12,52 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - core ^1.1.0 (was rc29); the input table uses core's value lists: `tooltip-placement` = `toEnum(PLACEMENTS)` (`/positioning`, was a local copy of the 12 placements), `labels` validates with `isLabels` (`/locale`). Core ^1.1.1 (`isLabels` accepting an unset key, the CEM reading core lists as unions) — done, bumped from npm.
 - Dev tooling (2026-12-08): devkit `^1.0.0-rc23`, Vite 8, `@playwright/test ^1.65`, `engines.node` (the devkit's range) — devkit rc23 needs `vite ^8.4.1`, so the examples image's fresh `npm install` failed with ERESOLVE. `kmwc sync` adds `.github/workflows/release.yml` (a GitHub Release per pushed version tag) and refreshes `Makefile` / `CLAUDE.md`. The lazy-load rejection test names its provoked error with `expectConsoleErrors` (rc23 fails a test on any unclaimed `console.error`).
 
+### Changed — example pages follow the devkit's building blocks (2026-12-08)
+
+- Every live chapter is a `<kmwc-demo>` (its markup and script shown under it, in tabs): switches sit above the tree
+  (a control panel with Reset when there are many), what to watch — read-outs, logs — below it; controls set the
+  tree's attributes (`data-kmwc-attribute`), buttons call its methods (`data-kmwc-call`), logs and read-outs are the
+  kit's (`data-kmwc-event-log`, `data-kmwc-value-readout`, `appendLogLine`); every control is remembered per page.
+  Code blocks that copied a demo are gone; data and callbacks live in the demos' scripts and `examples-data/*.js`.
+  Chapter codes are unchanged.
+- Basic: BU01 a row-offset control panel (kit CSS-variable sliders + presets); attribute and markup-call controls
+  everywhere; copied snippets gone.
+- Context menu: CM01/02/06/07 live demos; CM02 logs `action` events; CM06 offsets are attribute fields; CM07 groups its
+  15 variables with Reset and a CSS read-out, and its colours start at the component default (the menu was forced
+  white in dark mode).
+- Custom layouts: every example a live demo with its own script and shadow CSS; CL04 loading / empty as markup
+  switches, CL05 a `toggle-icon-mode` switch; CL09 actions above, statistics below.
+- Data: DS01–DS09 live demos with member attributes in the markup; branch removals, rename and collapse are markup
+  calls; the DS07 data dump is a kit read-out.
+- Drag & drop: DD01 a control panel of attribute switches on both trees (kit persistence instead of the page's
+  `dropZoneConfig` key), selection read-outs and logs below the trees; DD02 read-outs; copied code blocks gone.
+- Icons: IC01's align switch is an attribute control; the members are markup attributes.
+- Interaction: IN01 a control panel of attribute switches with kit read-outs; key bindings / presets / checkbox policy
+  as attribute controls, navigation and state methods as markup calls; IN05's buttons above each tree.
+- Localization: LO07 is a live demo (its `translateCallback` shown, the search buttons markup calls); LO01–LO06 keep
+  the shared shape (snippets marked as reference, LO05 radio ids).
+- Logging: LG01 is one live registry section — a control panel of the type and category levels, the instance actions,
+  the trees and the registry panel below them (no more patching of the logging methods); LG02 / LG03 are retired into
+  it (codes not reused); LG04's perf switches are a remembered checkbox and select.
+- Performance: PF01 / PF02 are control panels (remembered, Reset); PF04 is the live demo with the benchmark harness in
+  its script; PF03's metrics moved below it, with a log line per measurement.
+- Responsive: read-outs below the tree, `node-title-overflow` as a radio group, no top-level `await` (it blanked the
+  built page).
+- Search: SF02–SF04 settings are attribute controls (`search-term`, `enable-internal-search-index`, the five
+  `filter-scope` trees in markup); SF05's switches in a control panel with a kit log.
+- Theming: no top-level `await`; TH01 / TH04 / TH06 / TH10 switches set attributes or CSS variables through the kit and
+  are remembered; the TH01 winning-signal line and the TH10 switches follow the order rule; the TH03 editor no longer
+  blacks out its colours at load.
+- Tooltips: placement / delay / offset / follow-cursor as attribute switches, the width variables as CSS-variable
+  controls with a read-out, the theme as a `data-theme` radio group.
+- Tree editor: TE01's toolbar is a control panel and an action row above the tree; TE02's buttons above each tree
+  (Copy / Cut as markup calls); TE04's tabs and actions above the trees.
+
+### Internal (2026-12-08)
+
+- Example pages: devkit `^1.0.0-rc23`, Vite 8; a Vite alias resolves `@keenmate/web-treeview` to `src/index.ts`, so
+  the shown scripts import the package by its name (they showed `/src/index.ts`).
+
 ### Changed — BREAKING: `checkboxMode` defaults to `cascade` (2026-12-06, = svelte-treeview)
 
 - `checkboxMode` defaults to `cascade` (was `independent`), matching web-multiselect; set `checkbox-mode="independent"` to keep per-node checks.

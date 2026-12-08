@@ -1108,7 +1108,7 @@
             </div>
         <script type="module" data-kmwc-show>
             import { html, render as litRender } from 'https://esm.run/lit-html@3';
-            import { TreeViewState } from '/src/index.ts';
+            import { TreeViewState } from '@keenmate/web-treeview';
             import notepadppData from './examples-data/notepadpp.json';
 
             // ── ONE headless controller ────────────────────────────────────────
@@ -1575,7 +1575,7 @@
             <pre id="badge-selected"></pre>
         </div>
         <script type="module" data-kmwc-show>
-            import { TreeViewState } from '/src/index.ts';
+            import { TreeViewState } from '@keenmate/web-treeview';
             import { sampleData } from './examples-data/custom-layout.js';
 
             const cloud = new TreeViewState({ data: sampleData, displayValueMember: 'name', expandLevel: 99 });
@@ -1633,7 +1633,7 @@
             </div>
         </div>
         <script type="module" data-kmwc-show>
-            import { TreeViewState } from '/src/index.ts';
+            import { TreeViewState } from '@keenmate/web-treeview';
             import { sampleData } from './examples-data/custom-layout.js';
 
             const api = new TreeViewState({ data: sampleData, displayValueMember: 'name', expandLevel: 1 });
@@ -1715,7 +1715,7 @@
 
 <h3>Headless controller (no element)</h3>
 <div class="code-block" data-language="js" data-kmwc-snippet>
-<pre><code>import { TreeViewState } from '/src/index.ts';
+<pre><code>import { TreeViewState } from '@keenmate/web-treeview';
 
 const ctrl = new TreeViewState({
   data: myData,

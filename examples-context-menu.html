@@ -26,7 +26,7 @@
         </div>
         <div class="log-panel" id="cm01-log" data-empty="Right-click a node to see the context menu"></div>
         <script type="module" data-kmwc-show>
-            import { createMenuDivider } from '/src/index.ts';
+            import { createMenuDivider } from '@keenmate/web-treeview';
             import { appendLogLine } from '@keenmate/web-components-devkit/examples';
             import { fileTree } from './examples-data/context-menu.js';
 
@@ -115,7 +115,7 @@
         </div>
         <div class="log-panel" id="cm02-log" data-empty="Right-click a person to see a rich context menu"></div>
         <script type="module" data-kmwc-show>
-            import { createMenuDivider } from '/src/index.ts';
+            import { createMenuDivider } from '@keenmate/web-treeview';
             import { appendLogLine } from '@keenmate/web-components-devkit/examples';
             import { teamTree, roleColors } from './examples-data/context-menu.js';
 
@@ -386,7 +386,7 @@ type TreeMenuEntry  = TreeMenuItem | MenuDivider | TreeViewAction;</code></pre>
                 context-menu-x-offset="8" context-menu-y-offset="0"></web-treeview>
         </div>
         <script type="module" data-kmwc-show>
-            import { createMenuDivider } from '/src/index.ts';
+            import { createMenuDivider } from '@keenmate/web-treeview';
             import { fileTree } from './examples-data/context-menu.js';
 
             const tree = document.getElementById('cm06-tree');
@@ -487,7 +487,7 @@ type TreeMenuEntry  = TreeMenuItem | MenuDivider | TreeViewAction;</code></pre>
         </div>
         <pre class="log-panel" data-kmwc-css-variables-readout></pre>
         <script type="module" data-kmwc-show>
-            import { createMenuDivider } from '/src/index.ts';
+            import { createMenuDivider } from '@keenmate/web-treeview';
             import { fileTree } from './examples-data/context-menu.js';
 
             const tree = document.getElementById('cm07-tree');

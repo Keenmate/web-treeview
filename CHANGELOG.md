@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 ### Internal (2026-12-07)
 
 - core ^1.1.0 (was rc29); the input table uses core's value lists: `tooltip-placement` = `toEnum(PLACEMENTS)` (`/positioning`, was a local copy of the 12 placements), `labels` validates with `isLabels` (`/locale`). Core ^1.1.1 (`isLabels` accepting an unset key, the CEM reading core lists as unions) — done, bumped from npm.
+- Dev tooling (2026-12-08): devkit `^1.0.0-rc23`, Vite 8, `@playwright/test ^1.65`, `engines.node` (the devkit's range) — devkit rc23 needs `vite ^8.4.1`, so the examples image's fresh `npm install` failed with ERESOLVE. `kmwc sync` adds `.github/workflows/release.yml` (a GitHub Release per pushed version tag) and refreshes `Makefile` / `CLAUDE.md`. The lazy-load rejection test names its provoked error with `expectConsoleErrors` (rc23 fails a test on any unclaimed `console.error`).
 
 ### Changed — BREAKING: `checkboxMode` defaults to `cascade` (2026-12-06, = svelte-treeview)
 

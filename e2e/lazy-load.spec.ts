@@ -1,4 +1,4 @@
-import { test, expect, expectUnchanged, type Page, nodeByPath, nodeContent, logLines, loadFixture } from './fixtures';
+import { test, expect, expectUnchanged, type Page, nodeByPath, nodeContent, logLines, loadFixture, expectConsoleErrors } from './fixtures';
 
 /**
  * Lazy trees + expand/collapse events (/test/lazy-load.html).
@@ -68,13 +68,11 @@ test('returning false keeps the node collapsed (no expand event)', async ({ page
   expect(await log(page)).toEqual(['before:4']);
 });
 
-test('a rejected load keeps the node collapsed, clears the loading state and logs an error', async ({ page }) => {
+test('a rejected load keeps the node collapsed, clears the loading state and logs an error', async ({ page, consoleErrors }) => {
   // core's runBeforeCallbackEager reports the rejection through the element's logger (error level)
-  const errors: string[] = [];
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await load(page, 'reject');
   await toggleOf(page, '1').click();
-  await expect.poll(() => errors.some((e) => e.includes('[TREEVIEW:UI]') && e.includes('beforeExpandCallback threw'))).toBe(true);
+  await expectConsoleErrors(consoleErrors, [/\[TREEVIEW:UI\].*beforeExpandCallback threw/]);
   await expect(toggleOf(page, '1')).not.toHaveClass(/wtv__toggle-icon--loading/);
   await expect(toggleOf(page, '1')).not.toHaveClass(/expanded/);
   await expect(nodeByPath(page, '1')).not.toHaveAttribute('aria-busy', 'true');

@@ -13,114 +13,171 @@
     <h2>CM01 · Callback Approach</h2>
     <p>Right-click any node. <code>getContextMenuItemsCallback(ctx) =&gt; TreeMenuEntry[]</code> builds the menu — <code>ctx</code> is <code>{ node, path, parent, siblings, controller, element }</code> and the entries are core action items. This demo shows shortcuts, a nested submenu, a named divider (<code>createMenuDivider(text)</code>), an <code>isDanger</code> item, <code>isDisabled</code> items (<em>Q2 Report.pdf</em> is read-only; <em>Paste</em> needs a folder) and an <code>isVisible</code>-gated item. An enabled leaf closes the menu after its <code>onClick</code> — no <code>close()</code> needed.</p>
 
-    <div class="controls">
-        <button class="secondary" id="cm1-clear">Clear Log</button>
-    </div>
+    <kmwc-demo>
+        <div class="control-panel">
+            <div class="control-panel__footer">
+                <div class="control-actions">
+                    <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="cm01-log">Clear log</button>
+                </div>
+            </div>
+        </div>
+        <div class="tree-container">
+            <web-treeview id="cm01-tree" icon-set="triangle" id-member="id" path-member="path" display-value-member="name" expand-level="3"></web-treeview>
+        </div>
+        <div class="log-panel" id="cm01-log" data-empty="Right-click a node to see the context menu"></div>
+        <script type="module" data-kmwc-show>
+            import { createMenuDivider } from '/src/index.ts';
+            import { appendLogLine } from '@keenmate/web-components-devkit/examples';
+            import { fileTree } from './examples-data/context-menu.js';
 
-    <div class="tree-container" id="cm1-container">
-        <web-treeview id="cm1-tree" icon-set="triangle"></web-treeview>
-    </div>
+            const tree = document.getElementById('cm01-tree');
+            const logPanel = document.getElementById('cm01-log');
+            const log = (name, detail, variant) => appendLogLine(logPanel, { name, detail, variant });
 
-    <div class="output">
-        <p class="output-label">Activity log</p>
-        <div class="log-panel" id="cm1-log" data-empty="Right-click a node to see the context menu"></div>
-    </div>
+            // Core action items: `text`, `onClick(detail)`, `isDanger`, `children`; dividers via
+            // createMenuDivider(text?). An enabled leaf closes the menu after its onClick.
+            tree.getContextMenuItemsCallback = ({ node }) => {
+                const data = node.data || {};
+                const isFolder = data.type === 'folder';
+                const isReadonly = !!data.readonly;
+                const entries = [];
 
-    <div class="code-block mt-1" data-language="js" data-kmwc-snippet>
-<pre><code>import { createMenuDivider } from '@keenmate/web-treeview';
+                if (isFolder) {
+                    entries.push({ id: 'new-file',   icon: '📄', text: 'New File',   shortcut: 'N',       onClick: () => log('New File', `in "${data.name}"`) });
+                    entries.push({ id: 'new-folder', icon: '📁', text: 'New Folder', shortcut: 'Shift+N', onClick: () => log('New Folder', `in "${data.name}"`) });
+                    entries.push(createMenuDivider());
+                }
 
-tree.getContextMenuItemsCallback = ({ node }) =&gt; {
-    const isFolder = node.data?.type === 'folder';
-    const isReadonly = !!node.data?.readonly;
-    const entries = [];
+                entries.push({ id: 'copy',  icon: '📋', text: 'Copy',  shortcut: 'C', onClick: () => log('Copy', `"${data.name}"`) });
+                entries.push({ id: 'cut',   icon: '✂️', text: 'Cut',   shortcut: 'X', isDisabled: isReadonly, onClick: () => log('Cut', `"${data.name}"`) });
+                entries.push({ id: 'paste', icon: '📥', text: 'Paste', shortcut: 'V', isDisabled: !isFolder,  onClick: () => log('Paste', `into "${data.name}"`) });
 
-    if (isFolder) {
-        entries.push({ id: 'new-file',   icon: '📄', text: 'New File',   shortcut: 'N',       onClick: () =&gt; log(`New file in "${node.data.name}"`) });
-        entries.push({ id: 'new-folder', icon: '📁', text: 'New Folder', shortcut: 'Shift+N', onClick: () =&gt; log(`New folder in "${node.data.name}"`) });
-        entries.push(createMenuDivider());
-    }
+                entries.push({ id: 'export', icon: '📤', text: 'Export As...', children: [
+                    { id: 'json', text: 'JSON', shortcut: 'J', onClick: () => log('Export', `"${data.name}" as JSON`) },
+                    { id: 'xml',  text: 'XML',  shortcut: 'X', onClick: () => log('Export', `"${data.name}" as XML`) },
+                    { id: 'csv',  text: 'CSV',  shortcut: 'C', onClick: () => log('Export', `"${data.name}" as CSV`) },
+                ]});
 
-    entries.push({ id: 'copy',  icon: '📋', text: 'Copy',  shortcut: 'C', onClick: () =&gt; log(`Copied "${node.data.name}"`) });
-    entries.push({ id: 'cut',   icon: '✂️', text: 'Cut',   shortcut: 'X', isDisabled: isReadonly, onClick: () =&gt; log(`Cut "${node.data.name}"`) });
-    entries.push({ id: 'paste', icon: '📥', text: 'Paste', shortcut: 'V', isDisabled: !isFolder,  onClick: () =&gt; log(`Paste into "${node.data.name}"`) });
-
-    entries.push({ id: 'export', icon: '📤', text: 'Export As...', children: [
-        { id: 'json', text: 'JSON', shortcut: 'J', onClick: () =&gt; log('…as JSON') },
-        { id: 'xml',  text: 'XML',  shortcut: 'X', onClick: () =&gt; log('…as XML') },
-        { id: 'csv',  text: 'CSV',  shortcut: 'C', onClick: () =&gt; log('…as CSV') },
-    ]});
-
-    entries.push(createMenuDivider('Danger zone'));
-    entries.push({ id: 'rename', icon: '✏️', text: 'Rename', shortcut: 'F2', isDisabled: isReadonly, onClick: () =&gt; log('rename') });
-    entries.push({ id: 'delete', icon: '🗑️', text: 'Delete', isDanger: true, isDisabled: isReadonly, onClick: () =&gt; log('delete') });
-    entries.push({ id: 'readonly', icon: '🔒', text: 'Read-only file', isDisabled: true, isVisible: isReadonly });
-    return entries;
-};</code></pre>
-    </div>
+                entries.push(createMenuDivider('Danger zone'));
+                entries.push({ id: 'rename', icon: '✏️', text: 'Rename', shortcut: 'F2', isDisabled: isReadonly, onClick: () => log('Rename', `"${data.name}"`) });
+                entries.push({ id: 'delete', icon: '🗑️', text: 'Delete', isDanger: true, isDisabled: isReadonly, onClick: () => log('Delete', `"${data.name}"`, 'danger') });
+                entries.push({ id: 'readonly', icon: '🔒', text: 'Read-only file', isDisabled: true, isVisible: isReadonly });
+                return entries;
+            };
+            tree.nodes = fileTree;
+        </script>
+    </kmwc-demo>
 </div>
 
 <!-- CM02 · Custom Item Render -->
 <div class="card">
     <h2>CM02 · Custom Item Render</h2>
-    <p>web-treeview only. Where svelte-treeview offers a <code>contextMenu</code> snippet with <code>ContextMenuItem</code> / <code>ContextMenuDivider</code> components, web-treeview offers <code>renderContextMenuItemCallback({ node, menuItem, buttonElement, … })</code> — a <strong>fill-or-fall-through</strong> hook. Populate <code>buttonElement</code> to take over an item's inner markup; leave it empty and the component renders the default icon + label + shortcut. The outer item element (classes, ARIA, <code>data-*</code> attrs, disabled state, submenu hover, keyboard) stays component-managed. Right-click a node to preview the controls below.</p>
+    <p>web-treeview only. Where svelte-treeview offers a <code>contextMenu</code> snippet with <code>ContextMenuItem</code> / <code>ContextMenuDivider</code> components, web-treeview offers <code>renderContextMenuItemCallback({ node, menuItem, buttonElement, … })</code> — a <strong>fill-or-fall-through</strong> hook. Populate <code>buttonElement</code> to take over an item's inner markup; leave it empty and the component renders the default icon + label + shortcut. The outer item element (classes, ARIA, <code>data-*</code> attrs, disabled state, submenu hover, keyboard) stays component-managed. The items carry no <code>onClick</code> — every activation fires the <code>action</code> event, logged below. Right-click a person, then try the menu variables above it.</p>
 
-    <div class="controls">
-        <label>
-            <code>--wtv-context-menu-min-width</code>
-            <input type="range" id="cm2-min-width" data-kmwc-css-variable="--wtv-context-menu-min-width" data-kmwc-css-unit="rem" data-kmwc-css-target="#cm2-tree" min="8" max="30" step="0.5" value="22">
-            <output id="cm2-min-width-val" class="muted" for="cm2-min-width">22rem</output>
-        </label>
-        <label>
-            <code>--wtv-context-menu-item-gap</code>
-            <input type="range" id="cm2-gap" data-kmwc-css-variable="--wtv-context-menu-item-gap" data-kmwc-css-unit="px" data-kmwc-css-target="#cm2-tree" min="0" max="16" step="1" value="8">
-            <output id="cm2-gap-val" class="muted" for="cm2-gap">8px</output>
-        </label>
-        <label>
-            <code>--wtv-context-menu-item-padding</code>
-            <select id="cm2-padding" data-kmwc-css-variable="--wtv-context-menu-item-padding" data-kmwc-css-target="#cm2-tree">
-                <option value="2px 8px">Tight</option>
-                <option value="4px 12px">Compact</option>
-                <option value="8px 16px" selected>Default</option>
-                <option value="12px 20px">Spacious</option>
-            </select>
-        </label>
-    </div>
+    <kmwc-demo>
+        <div class="control-panel">
+            <div class="control-panel__header">
+                <h3 class="control-panel__title">Menu variables</h3>
+                <div class="control-actions">
+                    <button type="button" class="btn-secondary btn-sm" data-kmwc-css-variables-reset>Reset</button>
+                </div>
+            </div>
+            <div class="controls">
+                <label>
+                    <code>--wtv-context-menu-min-width</code>
+                    <input type="range" id="cm02-min-width" data-kmwc-css-variable="--wtv-context-menu-min-width" data-kmwc-css-unit="rem" data-kmwc-css-target="#cm02-tree" min="8" max="30" step="0.5" value="22">
+                </label>
+                <output for="cm02-min-width"></output>
+                <label>
+                    <code>--wtv-context-menu-item-gap</code>
+                    <input type="range" id="cm02-gap" data-kmwc-css-variable="--wtv-context-menu-item-gap" data-kmwc-css-unit="px" data-kmwc-css-target="#cm02-tree" min="0" max="16" step="1" value="8">
+                </label>
+                <output for="cm02-gap"></output>
+                <label>
+                    <code>--wtv-context-menu-item-padding</code>
+                    <select id="cm02-padding" data-kmwc-css-variable="--wtv-context-menu-item-padding" data-kmwc-css-target="#cm02-tree">
+                        <option value="">default</option>
+                        <option value="2px 8px">Tight</option>
+                        <option value="4px 12px">Compact</option>
+                        <option value="12px 20px">Spacious</option>
+                    </select>
+                </label>
+            </div>
+            <div class="control-panel__footer">
+                <div class="control-actions">
+                    <button type="button" class="btn-secondary btn-sm" data-kmwc-clear="cm02-log">Clear log</button>
+                </div>
+            </div>
+        </div>
+        <div class="tree-container">
+            <web-treeview id="cm02-tree" icon-set="triangle" id-member="id" path-member="path" display-value-member="name" expand-level="2"
+                context-menu-y-offset="-30"></web-treeview>
+        </div>
+        <div class="log-panel" id="cm02-log" data-empty="Right-click a person to see a rich context menu"></div>
+        <script type="module" data-kmwc-show>
+            import { createMenuDivider } from '/src/index.ts';
+            import { appendLogLine } from '@keenmate/web-components-devkit/examples';
+            import { teamTree, roleColors } from './examples-data/context-menu.js';
 
-    <div class="tree-container" id="cm2-container">
-        <web-treeview id="cm2-tree" icon-set="triangle" style="--wtv-context-menu-min-width: 22rem;"></web-treeview>
-    </div>
+            const tree = document.getElementById('cm02-tree');
 
-    <div class="output">
-        <p class="output-label">Action:</p>
-        <pre id="cm2-log">Right-click a person to see a rich context menu</pre>
-    </div>
+            // One onClick-free menu: every leaf fires the `action` event; it's logged from there.
+            tree.getContextMenuItemsCallback = ({ node }) => {
+                const data = node.data;
+                const isDepartment = data.role === 'department';
+                const items = [
+                    { id: 'profile', icon: '👤', text: isDepartment ? `View ${data.name} team` : `${data.name}'s profile` },
+                ];
+                if (!isDepartment && data.email) {
+                    items.push({ id: 'email', icon: '📧', text: `Email ${data.name}`, shortcut: 'E' });
+                }
+                if (data.invoiceCount > 0) {
+                    items.push({ id: 'invoices', text: 'Invoices', shortcut: 'I' });
+                }
+                if (!isDepartment) {
+                    if (data.role !== 'lead') {
+                        items.push({ id: 'promote', icon: '⬆️', text: 'Promote' });
+                    }
+                    items.push(
+                        createMenuDivider('Danger zone'),
+                        { id: 'remove', icon: '🗑️', text: `Remove ${data.name}`, isDanger: true },
+                    );
+                }
+                return items;
+            };
+            tree.addEventListener('action', ({ detail }) => appendLogLine(document.getElementById('cm02-log'), {
+                name: `action: ${detail.id}`,
+                detail: { name: detail.node.data?.name, role: detail.node.data?.role },
+            }));
 
-    <div class="code-block mt-1" data-language="js" data-kmwc-snippet>
-<pre><code>// Customize specific items; leave the rest to default rendering.
-//   buttonElement populated  → custom rendering
-//   buttonElement left empty → default icon + label + shortcut
-tree.renderContextMenuItemCallback = ({ node, menuItem, buttonElement }) =&gt; {
-    const d = node.data;
-    if (menuItem.id === 'profile') {
-        const initials = d.name.split(' ').map(w =&gt; w[0]).join('');
-        buttonElement.innerHTML = `
-            &lt;span class="avatar"&gt;${initials}&lt;/span&gt;
-            &lt;span class="info"&gt;&lt;span&gt;${d.name}&lt;/span&gt;&lt;span class="role"&gt;${d.role}&lt;/span&gt;&lt;/span&gt;`;
-        return;
-    }
-    if (menuItem.id === 'invoices') {
-        buttonElement.innerHTML = `
-            &lt;span class="km-menu__icon"&gt;🧾&lt;/span&gt;
-            &lt;span class="km-menu__label"&gt;Invoices&lt;/span&gt;
-            &lt;span class="count-chip"&gt;${d.invoiceCount}&lt;/span&gt;`;
-        return;
-    }
-    // no innerHTML set → default rendering for this item
-};
+            // Fill buttonElement to take over an item; leave it empty for the default rendering.
+            tree.renderContextMenuItemCallback = ({ node, menuItem, buttonElement }) => {
+                const data = node.data;
+                const color = roleColors[data.role] || '#6b7280';
 
-// The items carry no onClick — every activation fires the `action` event.
-tree.addEventListener('action', ({ detail }) =&gt; log(detail.id, detail.node));</code></pre>
-    </div>
+                if (menuItem.id === 'profile') {
+                    const initials = data.name.split(' ').map((word) => word[0]).join('');
+                    buttonElement.innerHTML = `
+                        <span data-kmwc-fixed-colors style="width: 28px; height: 28px; border-radius: 50%; background: ${color}; color: white; display: inline-flex; align-items: center; justify-content: center; font-size: 0.7em; font-weight: 600; flex-shrink: 0;">${initials}</span>
+                        <span style="display: flex; flex-direction: column; gap: 1px;">
+                            <span>${data.name}</span>
+                            <span style="font-size: 0.75em; color: ${color}; font-weight: 500;">${data.role}</span>
+                        </span>`;
+                    return;
+                }
+                if (menuItem.id === 'invoices') {
+                    const count = data.invoiceCount;
+                    const chipColor = count > 5 ? '#dc3545' : count > 0 ? '#f59e0b' : '#6b7280';
+                    buttonElement.innerHTML = `
+                        <span class="km-menu__icon">🧾</span>
+                        <span class="km-menu__label">Invoices</span>
+                        <span data-kmwc-fixed-colors style="background: ${chipColor}; color: white; font-size: 0.7em; font-weight: 600; padding: 1px 6px; border-radius: 10px; min-width: 18px; text-align: center;">${count}</span>`;
+                }
+                // everything else: buttonElement stays empty → default rendering
+            };
+            tree.nodes = teamTree;
+        </script>
+    </kmwc-demo>
 </div>
 
 <!-- CM03 · Context Menu Callback API -->
@@ -315,132 +372,142 @@ type TreeMenuEntry  = TreeMenuItem | MenuDivider | TreeViewAction;</code></pre>
 <!-- CM06 · Menu Position Offset -->
 <div class="card">
     <h2>CM06 · Menu Position Offset</h2>
-    <p>Nudge the menu relative to the cursor with <code>contextMenuXOffset</code> (default <code>8</code>) and <code>contextMenuYOffset</code> (default <code>0</code>). Drag the sliders, then right-click a node to see where the menu lands.</p>
+    <p>Nudge the menu relative to the cursor with <code>context-menu-x-offset</code> (<code>contextMenuXOffset</code>, default <code>8</code>) and <code>context-menu-y-offset</code> (<code>contextMenuYOffset</code>, default <code>0</code>), in px. Change the offsets, then right-click a node to see where the menu lands.</p>
 
-    <div class="controls">
-        <label>
-            <code>contextMenuXOffset</code>
-            <input type="range" id="cm6-x" min="-60" max="60" step="1" value="8">
-            <span id="cm6-x-val" class="muted">8px</span>
-        </label>
-        <label>
-            <code>contextMenuYOffset</code>
-            <input type="range" id="cm6-y" min="-60" max="60" step="1" value="0">
-            <span id="cm6-y-val" class="muted">0px</span>
-        </label>
-    </div>
+    <kmwc-demo>
+        <div class="controls">
+            <label title="Pixels right of the cursor (negative: left)"><code>context-menu-x-offset</code>
+                <input type="number" class="w-sm" id="cm06-x" min="-60" max="60" step="1" value="8" data-kmwc-attribute="cm06-tree:context-menu-x-offset"></label>
+            <label title="Pixels below the cursor (negative: above)"><code>context-menu-y-offset</code>
+                <input type="number" class="w-sm" id="cm06-y" min="-60" max="60" step="1" value="0" data-kmwc-attribute="cm06-tree:context-menu-y-offset"></label>
+        </div>
+        <div class="tree-container">
+            <web-treeview id="cm06-tree" icon-set="triangle" id-member="id" path-member="path" display-value-member="name" expand-level="3"
+                context-menu-x-offset="8" context-menu-y-offset="0"></web-treeview>
+        </div>
+        <script type="module" data-kmwc-show>
+            import { createMenuDivider } from '/src/index.ts';
+            import { fileTree } from './examples-data/context-menu.js';
 
-    <div class="tree-container" id="cm6-container">
-        <web-treeview id="cm6-tree" icon-set="triangle"></web-treeview>
-    </div>
-
-    <div class="code-block mt-1" data-language="js">
-<pre><code>tree.getContextMenuItemsCallback = getMenuItems;
-tree.contextMenuXOffset = 8;   // px right of the cursor (default)
-tree.contextMenuYOffset = 0;   // px below the cursor (default)
-
-// or declaratively:
-// &lt;web-treeview context-menu-x-offset="8" context-menu-y-offset="0"&gt;</code></pre>
-    </div>
+            const tree = document.getElementById('cm06-tree');
+            // No onClick needed: an enabled leaf closes the menu on activation.
+            tree.getContextMenuItemsCallback = () => [
+                { id: 'open',   icon: '📂', text: 'Open',   shortcut: 'O' },
+                { id: 'rename', icon: '✏️', text: 'Rename', shortcut: 'F2' },
+                createMenuDivider(),
+                { id: 'delete', icon: '🗑️', text: 'Delete', isDanger: true },
+            ];
+            tree.nodes = fileTree;
+        </script>
+    </kmwc-demo>
 </div>
 
 <!-- CM07 · CSS Customization -->
 <div class="card">
     <h2>CM07 · CSS Customization</h2>
-    <p>The menu is styled through <code>--wtv-context-menu-*</code> custom properties (set on the host element or any ancestor; <code>--km-menu-*</code> on <code>:root</code> styles every Keenmate menu on the page, then the shared <code>--base-*</code> tokens). Drag the controls — they re-style the <strong>menu</strong>, not the tree rows. Right-click a node to preview the changes.</p>
+    <p>The menu is styled through <code>--wtv-context-menu-*</code> custom properties (set on the host element or any ancestor; <code>--km-menu-*</code> on <code>:root</code> styles every Keenmate menu on the page, then the shared <code>--base-*</code> tokens). The controls re-style the <strong>menu</strong>, not the tree rows — right-click a node to preview the changes; the read-out below the tree is the CSS to copy. A colour starts at the component's default and is set only once you pick one.</p>
 
-    <div class="controls">
-        <label>
-            <code>--wtv-context-menu-min-width</code>
-            <input type="range" id="cm7-min-width" data-kmwc-css-variable="--wtv-context-menu-min-width" data-kmwc-css-unit="rem" data-kmwc-css-target="#cm7-tree" min="8" max="30" step="0.5" value="15">
-            <output id="cm7-min-width-val" class="muted" for="cm7-min-width">15rem</output>
-        </label>
-        <label>
-            <code>--wtv-context-menu-font-size</code>
-            <input type="range" id="cm7-font-size" data-kmwc-css-variable="--wtv-context-menu-font-size" data-kmwc-css-unit="px" data-kmwc-css-target="#cm7-tree" min="10" max="24" step="1" value="14">
-            <output id="cm7-font-size-val" class="muted" for="cm7-font-size">14px</output>
-        </label>
-        <label>
-            <code>--wtv-context-menu-icon-width</code>
-            <input type="range" id="cm7-icon-size" data-kmwc-css-variable="--wtv-context-menu-icon-width" data-kmwc-css-unit="px" data-kmwc-css-target="#cm7-tree" min="12" max="32" step="1" value="16">
-            <output id="cm7-icon-size-val" class="muted" for="cm7-icon-size">16px</output>
-        </label>
-        <label>
-            <code>--wtv-context-menu-border-radius</code>
-            <input type="range" id="cm7-radius" data-kmwc-css-variable="--wtv-context-menu-border-radius" data-kmwc-css-unit="px" data-kmwc-css-target="#cm7-tree" min="0" max="16" step="1" value="4">
-            <output id="cm7-radius-val" class="muted" for="cm7-radius">4px</output>
-        </label>
-        <label>
-            <code>--wtv-context-menu-item-gap</code>
-            <input type="range" id="cm7-gap" data-kmwc-css-variable="--wtv-context-menu-item-gap" data-kmwc-css-unit="px" data-kmwc-css-target="#cm7-tree" min="0" max="16" step="1" value="8">
-            <output id="cm7-gap-val" class="muted" for="cm7-gap">8px</output>
-        </label>
-        <label>
-            <code>--wtv-context-menu-disabled-opacity</code>
-            <input type="range" id="cm7-disabled-opacity" data-kmwc-css-variable="--wtv-context-menu-disabled-opacity" data-kmwc-css-target="#cm7-tree" min="0" max="1" step="0.05" value="0.5">
-            <output id="cm7-disabled-opacity-val" class="muted" for="cm7-disabled-opacity">0.5</output>
-        </label>
-        <label>
-            <code>--wtv-context-menu-box-shadow</code>
-            <select id="cm7-shadow" data-kmwc-css-variable="--wtv-context-menu-box-shadow" data-kmwc-css-target="#cm7-tree">
-                <option value="0 2px 10px rgba(0,0,0,0.1)">Light</option>
-                <option value="0 4px 20px rgba(0,0,0,0.2)">Medium</option>
-                <option value="0 8px 30px rgba(0,0,0,0.3)">Heavy</option>
-                <option value="none">None</option>
-            </select>
-        </label>
-        <label>
-            <code>--wtv-context-menu-item-padding</code>
-            <select id="cm7-padding" data-kmwc-css-variable="--wtv-context-menu-item-padding" data-kmwc-css-target="#cm7-tree">
-                <option value="2px 8px">Tight</option>
-                <option value="4px 12px">Compact</option>
-                <option value="8px 16px" selected>Default</option>
-                <option value="12px 20px">Spacious</option>
-                <option value="16px 24px">Large</option>
-            </select>
-        </label>
-        <label>
-            <code>--wtv-context-menu-padding</code>
-            <select id="cm7-menu-padding" data-kmwc-css-variable="--wtv-context-menu-padding" data-kmwc-css-target="#cm7-tree">
-                <option value="0">None</option>
-                <option value="4px 0" selected>Default</option>
-                <option value="8px 0">Large</option>
-            </select>
-        </label>
-        <label>
-            <code>--wtv-context-menu-border</code>
-            <select id="cm7-border" data-kmwc-css-variable="--wtv-context-menu-border" data-kmwc-css-target="#cm7-tree">
-                <option value="1px solid #e2e8f0" selected>Default</option>
-                <option value="2px solid #94a3b8">Thick</option>
-                <option value="1px solid #3b82f6">Accent</option>
-                <option value="none">None</option>
-            </select>
-        </label>
-        <label>
-            <code>--wtv-context-menu-bg</code>
-            <input type="color" id="cm7-bg" data-kmwc-css-variable="--wtv-context-menu-bg" data-kmwc-css-target="#cm7-tree" value="#ffffff">
-        </label>
-        <label>
-            <code>--wtv-context-menu-bg-hover</code>
-            <input type="color" id="cm7-bg-hover" data-kmwc-css-variable="--wtv-context-menu-bg-hover" data-kmwc-css-target="#cm7-tree" value="#f1f5f9">
-        </label>
-        <label>
-            <code>--wtv-context-menu-text-color</code>
-            <input type="color" id="cm7-text" data-kmwc-css-variable="--wtv-context-menu-text-color" data-kmwc-css-target="#cm7-tree" value="#1e293b">
-        </label>
-        <label>
-            <code>--wtv-context-menu-danger-color</code>
-            <input type="color" id="cm7-danger" data-kmwc-css-variable="--wtv-context-menu-danger-color" data-kmwc-css-target="#cm7-tree" value="#dc3545">
-        </label>
-        <label>
-            <code>--wtv-context-menu-divider-color</code>
-            <input type="color" id="cm7-divider" data-kmwc-css-variable="--wtv-context-menu-divider-color" data-kmwc-css-target="#cm7-tree" value="#e2e8f0">
-        </label>
-    </div>
+    <kmwc-demo>
+        <div class="control-panel">
+            <div class="control-panel__header">
+                <h3 class="control-panel__title">Menu variables</h3>
+                <div class="control-actions">
+                    <button type="button" class="btn-secondary btn-sm" data-kmwc-css-variables-reset>Reset</button>
+                </div>
+            </div>
+            <div class="control-row">
+                <fieldset class="control-group">
+                    <legend>Size</legend>
+                    <label><code>--wtv-context-menu-min-width</code>
+                        <input type="range" id="cm07-min-width" data-kmwc-css-variable="--wtv-context-menu-min-width" data-kmwc-css-unit="rem" data-kmwc-css-target="#cm07-tree" min="8" max="30" step="0.5" value="15">
+                        <output for="cm07-min-width"></output></label>
+                    <label><code>--wtv-context-menu-font-size</code>
+                        <input type="range" id="cm07-font-size" data-kmwc-css-variable="--wtv-context-menu-font-size" data-kmwc-css-unit="px" data-kmwc-css-target="#cm07-tree" min="10" max="24" step="1" value="14">
+                        <output for="cm07-font-size"></output></label>
+                    <label><code>--wtv-context-menu-icon-width</code>
+                        <input type="range" id="cm07-icon-size" data-kmwc-css-variable="--wtv-context-menu-icon-width" data-kmwc-css-unit="px" data-kmwc-css-target="#cm07-tree" min="12" max="32" step="1" value="16">
+                        <output for="cm07-icon-size"></output></label>
+                    <label><code>--wtv-context-menu-border-radius</code>
+                        <input type="range" id="cm07-radius" data-kmwc-css-variable="--wtv-context-menu-border-radius" data-kmwc-css-unit="px" data-kmwc-css-target="#cm07-tree" min="0" max="16" step="1" value="4">
+                        <output for="cm07-radius"></output></label>
+                </fieldset>
+                <fieldset class="control-group">
+                    <legend>Spacing</legend>
+                    <label><code>--wtv-context-menu-item-gap</code>
+                        <input type="range" id="cm07-gap" data-kmwc-css-variable="--wtv-context-menu-item-gap" data-kmwc-css-unit="px" data-kmwc-css-target="#cm07-tree" min="0" max="16" step="1" value="8">
+                        <output for="cm07-gap"></output></label>
+                    <label><code>--wtv-context-menu-item-padding</code>
+                        <select id="cm07-padding" data-kmwc-css-variable="--wtv-context-menu-item-padding" data-kmwc-css-target="#cm07-tree">
+                            <option value="">default</option>
+                            <option value="2px 8px">Tight</option>
+                            <option value="4px 12px">Compact</option>
+                            <option value="12px 20px">Spacious</option>
+                            <option value="16px 24px">Large</option>
+                        </select></label>
+                    <label><code>--wtv-context-menu-padding</code>
+                        <select id="cm07-menu-padding" data-kmwc-css-variable="--wtv-context-menu-padding" data-kmwc-css-target="#cm07-tree">
+                            <option value="">default</option>
+                            <option value="0">None</option>
+                            <option value="8px 0">Large</option>
+                        </select></label>
+                </fieldset>
+                <fieldset class="control-group">
+                    <legend>Frame</legend>
+                    <label><code>--wtv-context-menu-box-shadow</code>
+                        <select id="cm07-shadow" data-kmwc-css-variable="--wtv-context-menu-box-shadow" data-kmwc-css-target="#cm07-tree">
+                            <option value="">default</option>
+                            <option value="0 2px 10px rgba(0,0,0,0.1)">Light</option>
+                            <option value="0 4px 20px rgba(0,0,0,0.2)">Medium</option>
+                            <option value="0 8px 30px rgba(0,0,0,0.3)">Heavy</option>
+                            <option value="none">None</option>
+                        </select></label>
+                    <label><code>--wtv-context-menu-border</code>
+                        <select id="cm07-border" data-kmwc-css-variable="--wtv-context-menu-border" data-kmwc-css-target="#cm07-tree">
+                            <option value="">default</option>
+                            <option value="2px solid #94a3b8">Thick</option>
+                            <option value="1px solid #3b82f6">Accent</option>
+                            <option value="none">None</option>
+                        </select></label>
+                    <label><code>--wtv-context-menu-disabled-opacity</code>
+                        <input type="range" id="cm07-disabled-opacity" data-kmwc-css-variable="--wtv-context-menu-disabled-opacity" data-kmwc-css-target="#cm07-tree" min="0" max="1" step="0.05" value="0.5">
+                        <output for="cm07-disabled-opacity"></output></label>
+                </fieldset>
+                <fieldset class="control-group">
+                    <legend>Colours</legend>
+                    <label><input type="color" id="cm07-bg" data-kmwc-css-start-is-default data-kmwc-css-variable="--wtv-context-menu-bg" data-kmwc-css-target="#cm07-tree" value="#ffffff"> <code>--wtv-context-menu-bg</code></label>
+                    <label><input type="color" id="cm07-bg-hover" data-kmwc-css-start-is-default data-kmwc-css-variable="--wtv-context-menu-bg-hover" data-kmwc-css-target="#cm07-tree" value="#f1f5f9"> <code>--wtv-context-menu-bg-hover</code></label>
+                    <label><input type="color" id="cm07-text" data-kmwc-css-start-is-default data-kmwc-css-variable="--wtv-context-menu-text-color" data-kmwc-css-target="#cm07-tree" value="#1e293b"> <code>--wtv-context-menu-text-color</code></label>
+                    <label><input type="color" id="cm07-danger" data-kmwc-css-start-is-default data-kmwc-css-variable="--wtv-context-menu-danger-color" data-kmwc-css-target="#cm07-tree" value="#dc3545"> <code>--wtv-context-menu-danger-color</code></label>
+                    <label><input type="color" id="cm07-divider" data-kmwc-css-start-is-default data-kmwc-css-variable="--wtv-context-menu-divider-color" data-kmwc-css-target="#cm07-tree" value="#e2e8f0"> <code>--wtv-context-menu-divider-color</code></label>
+                </fieldset>
+            </div>
+        </div>
+        <div class="tree-container">
+            <web-treeview id="cm07-tree" icon-set="triangle" id-member="id" path-member="path" display-value-member="name" expand-level="3"></web-treeview>
+        </div>
+        <pre class="log-panel" data-kmwc-css-variables-readout></pre>
+        <script type="module" data-kmwc-show>
+            import { createMenuDivider } from '/src/index.ts';
+            import { fileTree } from './examples-data/context-menu.js';
 
-    <div class="tree-container" id="cm7-container">
-        <web-treeview id="cm7-tree" icon-set="triangle"></web-treeview>
-    </div>
+            const tree = document.getElementById('cm07-tree');
+            tree.getContextMenuItemsCallback = ({ node }) => {
+                const isReadonly = !!node.data?.readonly;
+                return [
+                    { id: 'open',   icon: '📂', text: 'Open',   shortcut: 'O' },
+                    { id: 'copy',   icon: '📋', text: 'Copy',   shortcut: 'C' },
+                    { id: 'rename', icon: '✏️', text: 'Rename', shortcut: 'F2', isDisabled: isReadonly },
+                    { id: 'export', icon: '📤', text: 'Export As...', children: [
+                        { id: 'json', text: 'JSON' },
+                        { id: 'xml',  text: 'XML' },
+                    ]},
+                    createMenuDivider('Danger zone'),
+                    { id: 'delete', icon: '🗑️', text: 'Delete', isDanger: true, isDisabled: isReadonly },
+                ];
+            };
+            tree.nodes = fileTree;
+        </script>
+    </kmwc-demo>
 
     <h3>CSS Classes</h3>
     <table class="reference-table">
@@ -468,197 +535,8 @@ tree.contextMenuYOffset = 0;   // px below the cursor (default)
 </div>
 
 <script type="module">
-    import { createMenuDivider } from '/src/index.ts';
-    import { appendLogLine, attachControlsPersistence } from '@keenmate/web-components-devkit/examples';
+    import { attachControlsPersistence } from '@keenmate/web-components-devkit/examples';
 
-    // ── Sample Data ─────────────────────────────────────────────────
-
-    // Folder/file data with type + readonly (CM01 / CM06 / CM07)
-    const fileTree = [
-        { id: 1, path: '1',     name: 'Documents',     type: 'folder' },
-        { id: 2, path: '1.1',   name: 'Reports',       type: 'folder' },
-        { id: 3, path: '1.1.1', name: 'Q1 Report.pdf', type: 'file' },
-        { id: 4, path: '1.1.2', name: 'Q2 Report.pdf', type: 'file', readonly: true },
-        { id: 5, path: '1.2',   name: 'Notes.txt',     type: 'file' },
-        { id: 6, path: '2',     name: 'Images',        type: 'folder' },
-        { id: 7, path: '2.1',   name: 'Photo.jpg',     type: 'file' },
-        { id: 8, path: '2.2',   name: 'Logo.png',      type: 'file' },
-    ];
-
-    // Team data with role / email / invoiceCount (CM02 node-aware render)
-    const teamTree = [
-        { id: 1, path: '1',   name: 'Engineering',      role: 'department', email: null, invoiceCount: 12 },
-        { id: 2, path: '1.1', name: 'Josef Novák',      role: 'lead',       email: 'josef@company.cz', invoiceCount: 5 },
-        { id: 3, path: '1.2', name: 'Marie Dvořáková',  role: 'developer',  email: 'marie@company.cz', invoiceCount: 3 },
-        { id: 4, path: '1.3', name: 'Tomáš Procházka',  role: 'developer',  email: 'tomas@company.cz', invoiceCount: 0 },
-        { id: 5, path: '2',   name: 'Sales',            role: 'department', email: null, invoiceCount: 24 },
-        { id: 6, path: '2.1', name: 'Eva Svobodová',    role: 'lead',       email: 'eva@company.cz',   invoiceCount: 8 },
-        { id: 7, path: '2.2', name: 'Petr Černý',       role: 'sales',      email: 'petr@company.cz',  invoiceCount: 16 },
-        { id: 8, path: '3',   name: 'Design',           role: 'department', email: null, invoiceCount: 7 },
-        { id: 9, path: '3.1', name: 'Anna Králová',     role: 'designer',   email: 'anna@company.cz',  invoiceCount: 7 },
-    ];
-
-    const roleColors = { lead: '#8b5cf6', developer: '#3b82f6', sales: '#f59e0b', designer: '#ec4899', department: '#6b7280' };
-
-    customElements.whenDefined('web-treeview').then(() => {
-
-        // Shared config helper
-        const configure = (el, data) => {
-            el.nodes = data;
-            el.idMember = 'id';
-            el.pathMember = 'path';
-            el.displayValueMember = 'name';
-            el.expandLevel = 3;
-        };
-
-        // ── CM01 · Callback approach ────────────────────────────────
-        const cm1 = document.getElementById('cm1-tree');
-        configure(cm1, fileTree);
-
-        const cm1LogEl = document.getElementById('cm1-log');
-        const cm1Log = (name, detail, variant) => appendLogLine(cm1LogEl, { name, detail, variant });
-        document.getElementById('cm1-clear').addEventListener('click', () => cm1LogEl.replaceChildren());
-
-        // Core action items: `text`, `onClick(detail)`, `isDanger`, `children`; dividers via
-        // createMenuDivider(text?). An enabled leaf closes the menu after its onClick.
-        cm1.getContextMenuItemsCallback = ({ node }) => {
-            const d = node.data || {};
-            const isFolder = d.type === 'folder';
-            const isReadonly = !!d.readonly;
-            const entries = [];
-
-            if (isFolder) {
-                entries.push({ id: 'new-file',   icon: '📄', text: 'New File',   shortcut: 'N',       onClick: () => cm1Log('New File', `in "${d.name}"`) });
-                entries.push({ id: 'new-folder', icon: '📁', text: 'New Folder', shortcut: 'Shift+N', onClick: () => cm1Log('New Folder', `in "${d.name}"`) });
-                entries.push(createMenuDivider());
-            }
-
-            entries.push({ id: 'copy',  icon: '📋', text: 'Copy',  shortcut: 'C', onClick: () => cm1Log('Copy', `"${d.name}"`) });
-            entries.push({ id: 'cut',   icon: '✂️', text: 'Cut',   shortcut: 'X', isDisabled: isReadonly, onClick: () => cm1Log('Cut', `"${d.name}"`) });
-            entries.push({ id: 'paste', icon: '📥', text: 'Paste', shortcut: 'V', isDisabled: !isFolder,  onClick: () => cm1Log('Paste', `into "${d.name}"`) });
-
-            entries.push({ id: 'export', icon: '📤', text: 'Export As...', children: [
-                { id: 'json', text: 'JSON', shortcut: 'J', onClick: () => cm1Log('Export', `"${d.name}" as JSON`) },
-                { id: 'xml',  text: 'XML',  shortcut: 'X', onClick: () => cm1Log('Export', `"${d.name}" as XML`) },
-                { id: 'csv',  text: 'CSV',  shortcut: 'C', onClick: () => cm1Log('Export', `"${d.name}" as CSV`) },
-            ]});
-
-            entries.push(createMenuDivider('Danger zone'));
-            entries.push({ id: 'rename', icon: '✏️', text: 'Rename', shortcut: 'F2', isDisabled: isReadonly, onClick: () => cm1Log('Rename', `"${d.name}"`) });
-            entries.push({ id: 'delete', icon: '🗑️', text: 'Delete', isDanger: true, isDisabled: isReadonly, onClick: () => cm1Log('Delete', `"${d.name}"`, 'danger') });
-            entries.push({ id: 'readonly', icon: '🔒', text: 'Read-only file', isDisabled: true, isVisible: isReadonly });
-            return entries;
-        };
-
-
-        // ── CM02 · Custom item render ───────────────────────────────
-        const cm2 = document.getElementById('cm2-tree');
-        configure(cm2, teamTree);
-        cm2.expandLevel = 2;
-        cm2.contextMenuYOffset = -30;
-
-        const cm2LogEl = document.getElementById('cm2-log');
-        const cm2Log = (action, node) => {
-            cm2LogEl.textContent = JSON.stringify({ action, name: node.data?.name, role: node.data?.role }, null, 2);
-        };
-
-        // One onClick-free menu: every leaf fires the `action` event; log it from there.
-        cm2.getContextMenuItemsCallback = ({ node }) => {
-            const d = node.data;
-            const isDept = d.role === 'department';
-            const items = [
-                { id: 'profile', icon: '👤', text: isDept ? `View ${d.name} team` : `${d.name}'s profile` },
-            ];
-            if (!isDept && d.email) {
-                items.push({ id: 'email', icon: '📧', text: `Email ${d.name}`, shortcut: 'E' });
-            }
-            if (d.invoiceCount > 0) {
-                items.push({ id: 'invoices', text: 'Invoices', shortcut: 'I' });
-            }
-            if (!isDept) {
-                if (d.role !== 'lead') {
-                    items.push({ id: 'promote', icon: '⬆️', text: 'Promote' });
-                }
-                items.push(
-                    createMenuDivider('Danger zone'),
-                    { id: 'remove', icon: '🗑️', text: `Remove ${d.name}`, isDanger: true },
-                );
-            }
-            return items;
-        };
-        cm2.addEventListener('action', ({ detail }) => cm2Log(detail.id, detail.node));
-
-        cm2.renderContextMenuItemCallback = ({ node, menuItem, buttonElement }) => {
-            const d = node.data;
-            const color = roleColors[d.role] || '#6b7280';
-
-            if (menuItem.id === 'profile') {
-                const initials = d.name.split(' ').map(w => w[0]).join('');
-                buttonElement.innerHTML = `
-                    <span data-kmwc-fixed-colors style="width: 28px; height: 28px; border-radius: 50%; background: ${color}; color: white; display: inline-flex; align-items: center; justify-content: center; font-size: 0.7em; font-weight: 600; flex-shrink: 0;">${initials}</span>
-                    <span style="display: flex; flex-direction: column; gap: 1px;">
-                        <span>${d.name}</span>
-                        <span style="font-size: 0.75em; color: ${color}; font-weight: 500;">${d.role}</span>
-                    </span>`;
-                return;
-            }
-            if (menuItem.id === 'invoices') {
-                const count = d.invoiceCount;
-                const chipColor = count > 5 ? '#dc3545' : count > 0 ? '#f59e0b' : '#6b7280';
-                buttonElement.innerHTML = `
-                    <span class="km-menu__icon">🧾</span>
-                    <span class="km-menu__label">Invoices</span>
-                    <span data-kmwc-fixed-colors style="background: ${chipColor}; color: white; font-size: 0.7em; font-weight: 600; padding: 1px 6px; border-radius: 10px; min-width: 18px; text-align: center;">${count}</span>`;
-                return;
-            }
-            // everything else: leave buttonElement empty → default rendering
-        };
-
-        // CM02 live CSS-variable controls: the devkit's (data-kmwc-css-variable on #cm2-tree, <output for>).
-
-        // ── CM06 · Menu position offset ─────────────────────────────
-        const cm6 = document.getElementById('cm6-tree');
-        configure(cm6, fileTree);
-        // No onClick needed: an enabled leaf closes the menu on activation.
-        cm6.getContextMenuItemsCallback = () => [
-            { id: 'open',   icon: '📂', text: 'Open',   shortcut: 'O' },
-            { id: 'rename', icon: '✏️', text: 'Rename', shortcut: 'F2' },
-            createMenuDivider(),
-            { id: 'delete', icon: '🗑️', text: 'Delete', isDanger: true },
-        ];
-        document.getElementById('cm6-x').addEventListener('input', (e) => {
-            const v = Number(e.target.value);
-            document.getElementById('cm6-x-val').textContent = v + 'px';
-            cm6.contextMenuXOffset = v;
-        });
-        document.getElementById('cm6-y').addEventListener('input', (e) => {
-            const v = Number(e.target.value);
-            document.getElementById('cm6-y-val').textContent = v + 'px';
-            cm6.contextMenuYOffset = v;
-        });
-
-        // ── CM07 · CSS customization ────────────────────────────────
-        const cm7 = document.getElementById('cm7-tree');
-        configure(cm7, fileTree);
-        cm7.getContextMenuItemsCallback = ({ node }) => {
-            const d = node.data || {};
-            const isReadonly = !!d.readonly;
-            return [
-                { id: 'open',   icon: '📂', text: 'Open',   shortcut: 'O' },
-                { id: 'copy',   icon: '📋', text: 'Copy',   shortcut: 'C' },
-                { id: 'rename', icon: '✏️', text: 'Rename', shortcut: 'F2', isDisabled: isReadonly },
-                { id: 'export', icon: '📤', text: 'Export As...', children: [
-                    { id: 'json', text: 'JSON' },
-                    { id: 'xml',  text: 'XML' },
-                ]},
-                createMenuDivider('Danger zone'),
-                { id: 'delete', icon: '🗑️', text: 'Delete', isDanger: true, isDisabled: isReadonly },
-            ];
-        };
-
-        // CM07 live CSS-variable controls: the devkit's (data-kmwc-css-variable on #cm7-tree, <output for>).
-
-        // Persist .controls across reloads (shared helper — parity with web-multiselect).
-        attachControlsPersistence('context-menu');
-    });
+    // Last, so its replayed input / change events reach the demos' own listeners.
+    attachControlsPersistence('context-menu');
 </script>
